@@ -463,7 +463,7 @@ function buildWheel(R, spokes, rimRatio, tube, whitewall){
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(rimR*0.18,rimR*0.18,rimH+0.02,12), MAT.chrome);
   hub.rotation.z=Math.PI/2; spin.add(hub);
   if(whitewall){
-    const wwMat=new THREE.MeshStandardMaterial({color:0xf8fafc, roughness:0.7});
+    const wwMat=new THREE.MeshStandardMaterial({color:0xf8fafc, roughness:0.7, side:THREE.DoubleSide});
     for(const s of [-1,1]){
       const ring=new THREE.Mesh(new THREE.RingGeometry(R-tube*1.95, R-tube*0.9, 30), wwMat);
       ring.position.x=s*(tube*0.88);
@@ -602,9 +602,7 @@ function buildDetailedCar(styleKey, colorHex, isPolice){
     addMesh(g,new THREE.BoxGeometry(W*0.98,0.08,0.14),MAT.chrome,0,prof.sill+0.02,noseZ+0.08,0,0,0,false);
     addMesh(g,new THREE.BoxGeometry(W*0.98,0.08,0.14),MAT.chrome,0,prof.sill+0.02,tailZ-0.08,0,0,0,false);
     addMesh(g,new THREE.BoxGeometry(0.18,0.07,0.03),MAT.chrome,0,prof.hoodY*0.74,noseZ+0.075,0,0,0,false);
-    // hood scoop
     addMesh(g,new THREE.BoxGeometry(0.4,0.06,0.35),paint,0,prof.hoodY+0.05,1.2,0,0,0,false);
-    // rear ducktail
     addMesh(g,new THREE.BoxGeometry(W*0.85,0.05,0.15),paint,0,prof.belt+0.05,tailZ+0.1,0,0,0,false);
   }
   if(styleKey==='bmw2002'){
@@ -739,7 +737,6 @@ function buildBeetle(colorHex){
     addMesh(g,new THREE.SphereGeometry(0.14,14,12),MAT.headlight,s*0.55,0.78,1.78);
     addMesh(g,new THREE.TorusGeometry(0.145,0.02,8,16),chrome,s*0.55,0.78,1.80,0,0,0,false);
     addMesh(g,new THREE.SphereGeometry(0.06,8,8),MAT.tail,s*0.45,0.70,-1.85,0,0,0,false);
-    // side mirrors
     addMesh(g,new THREE.CylinderGeometry(0.012,0.012,0.08,6),chrome,s*0.82,0.98,0.55,0,0,Math.PI/2,false);
     addMesh(g,new THREE.SphereGeometry(0.055,10,8),chrome,s*0.88,0.99,0.55,0,0,0,false);
   }
@@ -983,9 +980,227 @@ function updateTraffic(dt){
   }
 }
 
-const PED_COLORS = [0xdc2626, 0xf59e0b, 0x10b981, 0x3b82f6, 0x8b5cf6, 0xec4899, 0x14b8a6, 0xf97316, 0x84cc16, 0x06b6d4];
-const NPC_LIMIT = 14;
+// ===== HUMANS & GUNS =====
+function buildGunMesh(type){
+  const g=new THREE.Group();
+  const dark=MAT.darkMetal, black=MAT.blackTrim;
+  const wood=new THREE.MeshStandardMaterial({color:0x6b3f22,roughness:0.7});
+  if(type==='pistol'){
+    addMesh(g,new THREE.BoxGeometry(0.045,0.13,0.055),black,0,-0.05,0,0.15,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.05,0.055,0.23),dark,0,0.035,0.10,0,0,0,false);
+  } else if(type==='smg'){
+    addMesh(g,new THREE.BoxGeometry(0.07,0.11,0.36),dark,0,0.02,0.12,0,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.045,0.18,0.07),black,0,-0.10,0.05,0.1,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.05,0.09,0.22),black,0,0.01,-0.17,0,0,0,false);
+    addMesh(g,new THREE.CylinderGeometry(0.018,0.018,0.2,8),dark,0,0.04,0.38,Math.PI/2,0,0,false);
+  } else if(type==='shotgun'){
+    addMesh(g,new THREE.CylinderGeometry(0.026,0.026,0.65,10),dark,0,0.045,0.35,Math.PI/2,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.07,0.07,0.22),wood,0,-0.005,0.22,0,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.055,0.095,0.30),wood,0,-0.03,-0.18,-0.12,0,0,false);
+  } else if(type==='rifle'){
+    addMesh(g,new THREE.BoxGeometry(0.06,0.09,0.44),dark,0,0.02,0.14,0,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.07,0.07,0.22),wood,0,0.02,0.38,0,0,0,false);
+    addMesh(g,new THREE.CylinderGeometry(0.018,0.018,0.4,8),dark,0,0.045,0.66,Math.PI/2,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.05,0.2,0.08),dark,0,-0.10,0.18,0.25,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.05,0.09,0.3),wood,0,0,-0.18,-0.1,0,0,false);
+    addMesh(g,new THREE.BoxGeometry(0.03,0.07,0.06),dark,0,0.09,0.5,0,0,0,false);
+  }
+  g.visible=false;
+  return g;
+}
 
+function addGlassesToHead(head, type){
+  const gm=new THREE.Group(); gm.position.set(0,0.215,0.165);
+  const frameMat=new THREE.MeshStandardMaterial({color:type==='round'?0x1f2937:0xc9a227, roughness:0.3, metalness:0.9});
+  const lensMat=new THREE.MeshStandardMaterial({color:type==='round'?0xff9a00:0x101418, roughness:0.1, metalness:0.2, transparent:true, opacity:type==='round'?0.78:0.92, emissive:type==='round'?0xff7a00:0x000000, emissiveIntensity:type==='round'?0.6:0, side:THREE.DoubleSide});
+  const r=type==='round'?0.048:0.052;
+  for(const sx of [-1,1]){
+    addMesh(gm,new THREE.CircleGeometry(r,18),lensMat,sx*0.068,0,0.012,0,0,0,false);
+    addMesh(gm,new THREE.TorusGeometry(r,0.007,8,20),frameMat,sx*0.068,0,0.014,0,0,0,false);
+    addMesh(gm,new THREE.BoxGeometry(0.006,0.012,0.16),frameMat,sx*0.155,0.005,-0.06,0,0,0,false);
+  }
+  addMesh(gm,new THREE.BoxGeometry(0.035,0.008,0.008),frameMat,0,0.01,0.012,0,0,0,false);
+  head.add(gm);
+}
+
+function buildHuman(look, isPolice){
+  look=look||{};
+  const g=new THREE.Group();
+  const skinC=look.skin!==undefined?look.skin:0xd9a066;
+  const skin=new THREE.MeshStandardMaterial({color:skinC, roughness:0.72, metalness:0.0});
+  const hairMat=new THREE.MeshStandardMaterial({color:look.hair!==undefined?look.hair:0x1f2937, roughness:0.9});
+  const pantsMat=new THREE.MeshStandardMaterial({color:look.pants!==undefined?look.pants:0x1f2937, roughness:0.85, metalness:0.05});
+  const shoeMat=new THREE.MeshStandardMaterial({color:0x0b0c0e, roughness:0.55, metalness:0.1});
+  const shirtMat=new THREE.MeshStandardMaterial({color:look.shirt!==undefined?look.shirt:0xf1f5f9, roughness:0.8});
+  const build=look.build||'suit';
+  const outerC=look.suit!==undefined?look.suit:(look.coat!==undefined?look.coat:(look.tactical!==undefined?look.tactical:0x334155));
+  const outerMat=new THREE.MeshStandardMaterial({color:outerC, roughness: build==='tactical'?0.6:0.72, metalness: build==='tactical'?0.3:0.08});
+  const trimMat=new THREE.MeshStandardMaterial({color:look.trim!==undefined?look.trim:0xd4af37, roughness:0.3, metalness:0.85});
+  const armorMat=new THREE.MeshStandardMaterial({color:look.armor!==undefined?look.armor:0x374151, roughness:0.5, metalness:0.35});
+  const darkMat=MAT.blackTrim;
+
+  addMesh(g,new THREE.BoxGeometry(0.34,0.22,0.22),pantsMat,0,0.93,0);
+
+  function makeLeg(sx){
+    const hip=new THREE.Group(); hip.position.set(sx*0.14,0.92,0); g.add(hip);
+    addMesh(hip,new THREE.CylinderGeometry(0.095,0.085,0.42,10),pantsMat,0,-0.21,0);
+    const knee=new THREE.Group(); knee.position.y=-0.42; hip.add(knee);
+    addMesh(knee,new THREE.CylinderGeometry(0.08,0.07,0.40,10),pantsMat,0,-0.20,0);
+    addMesh(knee,new THREE.BoxGeometry(0.14,0.12,0.28),shoeMat,0,-0.42,0.06);
+    return {hip,knee};
+  }
+  const legL=makeLeg(1), legR=makeLeg(-1);
+
+  const torso=new THREE.Group(); torso.position.y=0.98; g.add(torso);
+  addMesh(torso,new THREE.CylinderGeometry(0.32,0.27,0.58,12),outerMat,0,0.29,0);
+
+  if(build==='suit'){
+    addMesh(torso,new THREE.BoxGeometry(0.17,0.42,0.03),shirtMat,0,0.34,0.235,0,0,0,false);
+    addMesh(torso,new THREE.BoxGeometry(0.09,0.40,0.035),outerMat,-0.10,0.36,0.245,0,0,0.28,false);
+    addMesh(torso,new THREE.BoxGeometry(0.09,0.40,0.035),outerMat,0.10,0.36,0.245,0,0,-0.28,false);
+    addMesh(torso,new THREE.BoxGeometry(0.045,0.24,0.03),new THREE.MeshStandardMaterial({color:0x111827,roughness:.7}),0,0.38,0.255,0,0,0,false);
+    for(let i=0;i<3;i++) addMesh(torso,new THREE.SphereGeometry(0.012,6,6),trimMat,0.02,0.16+i*0.1,0.27,0,0,0,false);
+  } else if(build==='coat'){
+    const skirtMat=outerMat.clone(); skirtMat.side=THREE.DoubleSide;
+    addMesh(torso,new THREE.CylinderGeometry(0.30,0.36,0.68,12,1,true),skirtMat,0,-0.14,0);
+    for(const sx of [-1,1]){
+      addMesh(torso,new THREE.BoxGeometry(0.035,0.68,0.02),trimMat,sx*0.09,-0.14,0.31,0,0,0,false);
+      addMesh(torso,new THREE.BoxGeometry(0.18,0.05,0.22),trimMat,sx*0.32,0.55,0,0,0,0,false);
+    }
+    addMesh(torso,new THREE.CylinderGeometry(0.25,0.27,0.22,12,1,true),skirtMat,0,0.58,0,0,0,0,false);
+    addMesh(torso,new THREE.BoxGeometry(0.10,0.10,0.05),trimMat,0,0.42,0.29,0,0,0.78,false);
+  } else if(build==='tactical'){
+    addMesh(torso,new THREE.BoxGeometry(0.50,0.38,0.16),armorMat,0,0.32,0.20);
+    addMesh(torso,new THREE.BoxGeometry(0.44,0.10,0.14),armorMat,0,0.06,0.20);
+    addMesh(torso,new THREE.BoxGeometry(0.08,0.50,0.03),darkMat,-0.15,0.28,0.29,0,0,0,false);
+    addMesh(torso,new THREE.BoxGeometry(0.08,0.50,0.03),darkMat,0.15,0.28,0.29,0,0,0,false);
+    for(let i=0;i<3;i++) addMesh(torso,new THREE.BoxGeometry(0.10,0.05,0.03),MAT.chrome,0,0.14+i*0.14,0.29,0,0,0,false);
+    for(const sx of [-1,1]) addMesh(torso,new THREE.BoxGeometry(0.16,0.10,0.24),armorMat,sx*0.36,0.58,0,0,0,sx*0.25);
+  }
+
+  function makeArm(sx){
+    const sh=new THREE.Group(); sh.position.set(sx*0.39,1.50,0); g.add(sh);
+    addMesh(sh,new THREE.CylinderGeometry(0.08,0.07,0.36,10),outerMat,0,-0.18,0);
+    const el=new THREE.Group(); el.position.y=-0.36; sh.add(el);
+    addMesh(el,new THREE.CylinderGeometry(0.07,0.06,0.34,10),outerMat,0,-0.17,0);
+    if(build==='suit') addMesh(el,new THREE.CylinderGeometry(0.066,0.066,0.05,10),shirtMat,0,-0.34,0,0,0,0,false);
+    if(build==='tactical') addMesh(el,new THREE.CylinderGeometry(0.088,0.08,0.22,10),armorMat,0,-0.17,0,0,0,0,false);
+    addMesh(el,new THREE.SphereGeometry(0.07,10,8),skin,0,-0.37,0,0,0,0,false);
+    return {sh,el};
+  }
+  const armL=makeArm(1), armR=makeArm(-1);
+
+  const gunMount=new THREE.Group(); gunMount.position.set(0,-0.37,0.02); armR.el.add(gunMount);
+  const guns={};
+  ['pistol','smg','shotgun','rifle'].forEach(k=>{
+    const gg=buildGunMesh(k);
+    gunMount.add(gg); guns[k]=gg;
+  });
+  gunMount.visible=false;
+
+  const head=new THREE.Group(); head.position.set(0,1.52,0); g.add(head);
+  addMesh(head,new THREE.CylinderGeometry(0.07,0.08,0.12,10),skin,0,0.06,0,0,0,0,false);
+  const hc=addMesh(head,new THREE.SphereGeometry(0.16,20,16),skin,0,0.20,0);
+  hc.scale.set(0.95,1.12,1.0);
+  const jaw=addMesh(head,new THREE.SphereGeometry(0.12,16,12),skin,0,0.115,0.015);
+  jaw.scale.set(1,0.85,0.95);
+  addMesh(head,new THREE.ConeGeometry(0.03,0.08,8),skin,0,0.19,0.155,Math.PI/2,0,0,false);
+  for(const sx of [-1,1]){
+    addMesh(head,new THREE.SphereGeometry(0.03,8,8),skin,sx*0.155,0.19,0,0,0,0,false);
+    const eyeW=addMesh(head,new THREE.SphereGeometry(0.028,10,8),new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.4}),sx*0.06,0.215,0.145,0,0,0,false);
+    eyeW.scale.set(1,1,0.6);
+    addMesh(head,new THREE.SphereGeometry(0.012,8,8),darkMat,sx*0.06,0.215,0.167,0,0,0,false);
+    addMesh(head,new THREE.BoxGeometry(0.06,0.012,0.02),hairMat,sx*0.06,0.252,0.15,0,0,0,false);
+  }
+  addMesh(head,new THREE.BoxGeometry(0.06,0.01,0.02),new THREE.MeshStandardMaterial({color:0x5b2a2a,roughness:.8}),0,0.13,0.15,0,0,0,false);
+  if(look.beard){
+    const beard=addMesh(head,new THREE.SphereGeometry(0.164,20,12,0,Math.PI*2,Math.PI*0.62,Math.PI*0.38),hairMat,0,0.20,0,0,0,0,false);
+    beard.scale.set(0.99,1.1,1.02);
+    addMesh(head,new THREE.BoxGeometry(0.085,0.025,0.02),hairMat,0,0.155,0.155,0,0,0,false);
+  }
+  const cap=addMesh(head,new THREE.SphereGeometry(0.168,20,12,0,Math.PI*2,0,Math.PI*0.48),hairMat,0,0.205,-0.005,0,0,0,false);
+  cap.scale.set(1.0,1.1,1.02);
+  const backHair=addMesh(head,new THREE.SphereGeometry(0.15,14,10),hairMat,0,0.17,-0.09,0,0,0,false);
+  backHair.scale.set(0.95,0.95,0.62);
+  if(look.spiky){
+    for(let i=0;i<6;i++){
+      const ang=i/6*Math.PI*2;
+      addMesh(head,new THREE.ConeGeometry(0.035,0.11,6),hairMat,Math.cos(ang)*0.08,0.35,Math.sin(ang)*0.08-0.01,0.2*Math.sin(ang),0,-0.2*Math.cos(ang),false);
+    }
+  }
+  if(look.glasses && look.glasses!=='none') addGlassesToHead(head, look.glasses);
+  if(isPolice){
+    addMesh(head,new THREE.CylinderGeometry(0.17,0.17,0.09,14),new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.7}),0,0.33,0,0,0,0,false);
+    addMesh(head,new THREE.BoxGeometry(0.26,0.02,0.12),darkMat,0,0.29,0.10,0,0,0,false);
+  }
+
+  return {
+    group:g, phase:Math.random()*6, torso, head, legL, legR, armL, armR, gunMount, guns,
+    setWeapon(key){
+      for(const k in guns) guns[k].visible=(k===key);
+      gunMount.visible=!!(key && key!=='fist');
+    }
+  };
+}
+
+function poseHuman(h, dt, moving, running, aiming, aimingWeapon){
+  if(!h) return;
+  h.phase += dt * (moving ? (running?12:8) : 1.6);
+  const sw = moving ? (running?0.9:0.6) : 0;
+  const s=Math.sin(h.phase);
+  h.legL.hip.rotation.x = s*sw;
+  h.legR.hip.rotation.x = -s*sw;
+  h.legL.knee.rotation.x = Math.max(0, -Math.sin(h.phase-0.4))*sw*1.2 + 0.02;
+  h.legR.knee.rotation.x = Math.max(0, Math.sin(h.phase-0.4))*sw*1.2 + 0.02;
+  const armSw=sw*0.8;
+  if(aiming){
+    h.armR.sh.rotation.x = -1.22 + s*0.04;
+    h.armR.sh.rotation.z = -0.05;
+    h.armR.el.rotation.x = -0.05;
+    h.gunMount.rotation.x = 1.22;
+    h.gunMount.visible = true;
+    h.setWeapon(aimingWeapon||'pistol');
+    h.armL.sh.rotation.x = -1.02;
+    h.armL.sh.rotation.z = 0.35;
+    h.armL.el.rotation.x = -0.55;
+  } else {
+    h.armR.sh.rotation.x = s*armSw;
+    h.armR.sh.rotation.z = -0.08;
+    h.armR.el.rotation.x = -0.25 + Math.max(0,Math.sin(h.phase))*0.2;
+    h.gunMount.visible = false;
+    h.armL.sh.rotation.x = -s*armSw;
+    h.armL.sh.rotation.z = 0.08;
+    h.armL.el.rotation.x = -0.25 - Math.max(0,Math.sin(h.phase))*0.2;
+  }
+  h.torso.rotation.y = moving ? s*0.05 : 0;
+  h.head.rotation.x = aiming ? 0 : (moving?0.03:0);
+}
+
+function randomLook(){
+  const skins=[0xe0ac69,0xd9a066,0xc68863,0xf1c27d];
+  const hairs=[0x1f2937,0x3b2416,0x0a0a0a,0x6b4f2a,0x9ca3af];
+  const builds=['suit','coat','tactical'];
+  const build=builds[Math.floor(Math.random()*builds.length)];
+  const cols=[0x334155,0x475569,0x1e293b,0x7c2d12,0x1e3a8a,0x166534,0x6b21a8,0x9f1239];
+  return {
+    build,
+    suit: build==='suit'?cols[Math.floor(Math.random()*cols.length)]:undefined,
+    coat: build==='coat'?cols[Math.floor(Math.random()*cols.length)]:undefined,
+    tactical: build==='tactical'?cols[Math.floor(Math.random()*cols.length)]:undefined,
+    shirt: [0xf1f5f9,0xe2e8f0,0x111827,0x1d4ed8][Math.floor(Math.random()*4)],
+    pants: [0x111827,0x1f2937,0x334155,0x1e3a8a][Math.floor(Math.random()*4)],
+    skin: skins[Math.floor(Math.random()*skins.length)],
+    hair: hairs[Math.floor(Math.random()*hairs.length)],
+    beard: Math.random()<0.4,
+    glasses: Math.random()<0.25?'round':'none',
+    spiky: Math.random()<0.3
+  };
+}
+function policeLook(){
+  return { build:'tactical', tactical:0x1e3a8a, armor:0x1f2937, pants:0x0f172a, shirt:0x1f2937, skin:0xd9a066, hair:0x111827, beard:false, glasses:'none' };
+}
+
+const NPC_LIMIT = 14;
 function spawnNPC(x, z, opts={}){
   if(npcs.length >= NPC_LIMIT) return null;
   const isPolice=!!opts.isPolice;
@@ -1397,7 +1612,6 @@ function openShop(shop){
   $('shopModal').style.display='flex';
 }
 
-// ===== SKY & CLOUDS =====
 function createSkyDome(){
   const skyMat=new THREE.ShaderMaterial({
     side:THREE.BackSide, depthWrite:false, fog:false,
@@ -1619,7 +1833,6 @@ function buildCity(){
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(520,520),roadMat);
   ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
 
-  // Ocean on east
   const wc=document.createElement('canvas'); wc.width=256; wc.height=256;
   const wx=wc.getContext('2d');
   wx.fillStyle='#0c4a6e'; wx.fillRect(0,0,256,256);
@@ -1651,13 +1864,12 @@ function buildCity(){
       slab.position.set(cx,0.11,cz); slab.receiveShadow=true; scene.add(slab);
 
       let skip=false;
-      if(dist<22) skip=true; // downtown core for landmarks
+      if(dist<22) skip=true;
       for(const s of D.shops){ if(Math.hypot(cx-s.x,cz-s.z)<13){ skip=true; break; } }
-      if(Math.hypot(cx-95,cz+95)<14) skip=true; // helipad
-      if(Math.hypot(cx-135,cz)<14) skip=true; // dock
+      if(Math.hypot(cx-95,cz+95)<14) skip=true;
+      if(Math.hypot(cx-135,cz)<14) skip=true;
       if(skip) continue;
 
-      // Park chance
       if(Math.random()<0.09 && dist>40){
         const grass=new THREE.Mesh(new THREE.BoxGeometry(13,0.26,13),new THREE.MeshStandardMaterial({color:0x3f5d3f,roughness:0.95}));
         grass.position.set(cx,0.13,cz); grass.receiveShadow=true; scene.add(grass);
@@ -1669,7 +1881,6 @@ function buildCity(){
         continue;
       }
 
-      // Height by distance
       let h;
       if(dist<55) h=60+Math.random()*65;
       else if(dist<100) h=30+Math.random()*35;
@@ -1693,15 +1904,14 @@ function buildCity(){
       if(h>70){
         const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.18,8,6), metalMat);
         ant.position.set(cx,h+4.8,cz); scene.add(ant);
-        const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.18,8,8), new THREE.MeshBasicMaterial({color:0xff2020}));
-        beacon.position.set(cx,h+9.2,cz); scene.add(beacon);
+        const beaconLight=new THREE.Mesh(new THREE.SphereGeometry(0.18,8,8), new THREE.MeshBasicMaterial({color:0xff2020}));
+        beaconLight.position.set(cx,h+9.2,cz); scene.add(beaconLight);
       }
 
       colliders.push({x:cx,z:cz,hx:w/2+0.3,hz:d/2+0.3});
     }
   }
 
-  // Yellow center lines
   const yellow=new THREE.MeshStandardMaterial({color:0xeab308,roughness:0.7});
   for(let i=-7;i<=7;i++){
     const rc=i*PITCH;
@@ -1710,10 +1920,8 @@ function buildCity(){
     const vl=new THREE.Mesh(new THREE.PlaneGeometry(0.35,400),yellow);
     vl.rotation.x=-Math.PI/2; vl.position.set(rc,0.03,0); scene.add(vl);
   }
-  // White dashes near center
   const white=new THREE.MeshStandardMaterial({color:0xe2e8f0,roughness:0.7});
   for(let i=-2;i<=2;i++){
-    const rc=i*PITCH + PITCH/2*0; // keep at multiple
     const rc2=i*PITCH;
     if(rc2===0) continue;
     for(let t=-7;t<=7;t+=2){
@@ -1724,12 +1932,9 @@ function buildCity(){
     }
   }
 
-  // Street lamps at intersections every 50 units
   for(let i=-3;i<=3;i++){
     for(let j=-3;j<=3;j++){
-      if((i+j)%2===0){
-        createStreetLamp(i*PITCH, j*PITCH);
-      }
+      if((i+j)%2===0) createStreetLamp(i*PITCH, j*PITCH);
     }
   }
 
@@ -1737,7 +1942,6 @@ function buildCity(){
   D.shops.forEach(s=>createShopBuilding(s));
   createHelipad(95, -95);
 
-  // Mountains
   for(let a=0;a<22;a++){
     const ang=(a/22)*Math.PI*2;
     const dist=230+Math.random()*40;
@@ -1754,7 +1958,6 @@ function createLandmarks(){
   const roofMat=new THREE.MeshStandardMaterial({color:0x2a2d3a,roughness:0.8});
   const metalMat=new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:0.8,roughness:0.3});
 
-  // Central mega-tower
   const tower=new THREE.Mesh(new THREE.BoxGeometry(14,130,14), bMats[0]);
   tower.position.y=65; tower.castShadow=true; tower.receiveShadow=true; scene.add(tower);
   const spire=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.8,22,8), metalMat);
@@ -1763,7 +1966,6 @@ function createLandmarks(){
   beaconLight.position.y=152; scene.add(beaconLight);
   colliders.push({x:0,z:0,hx:7.4,hz:7.4});
 
-  // Skyline cluster around downtown
   const cluster=[
     [-22,-16, 11, 100], [22,-24, 12, 118], [-30,10, 10, 88],
     [28,14, 11, 96], [-8,-32, 9, 78], [30,-8, 10, 108],
@@ -2003,7 +2205,6 @@ function drawMinimap(){
   }
   c.fillStyle='rgba(56,189,248,0.35)';
   const wp=toMap(140,-140); c.fillRect(wp[0],0,W,H);
-  // helipad
   const hp=toMap(95,-95);
   if(hp[0]>-10&&hp[0]<W+10&&hp[1]>-10&&hp[1]<H+10){
     c.fillStyle='#facc15'; c.beginPath(); c.arc(hp[0],hp[1],7,0,Math.PI*2); c.fill();
@@ -2386,4 +2587,4 @@ function boot(){
 boot();
 </script>
 </body>
-</html>
+  </html>
