@@ -3,27 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Mehras City</title>
+<title>Mehras City — HD+</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overflow:hidden;background:#05080f;font-family:system-ui,-apple-system,sans-serif;touch-action:none;user-select:none;color:#fff}
 canvas{display:block}
 .ui{position:fixed;z-index:15}
-#stats{top:calc(8px + env(safe-area-inset-top));left:8px;background:rgba(8,12,20,.72);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 11px;font-size:12px;backdrop-filter:blur(6px);min-width:190px}
+#stats{top:calc(8px + env(safe-area-inset-top));left:8px;background:rgba(8,12,20,.78);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 11px;font-size:12px;backdrop-filter:blur(6px);min-width:210px}
 #statsTitle{font-weight:800;font-size:11px;letter-spacing:.4px;color:#ffd24d;margin-bottom:3px}
 #statsLine{font-size:12px;color:#e2e8f0;margin-bottom:5px}
-.barWrap{height:8px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;margin-bottom:3px}
+.barWrap{height:8px;background:rgba(255,255,255,.15);border-radius:5px;overflow:hidden;margin-bottom:3px;position:relative}
 #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e);transition:width .15s}
+#fuelFill{height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#facc15);transition:width .15s}
+#fuelRow{display:flex;justify-content:space-between;font-size:11px;color:#fcd34d;margin-bottom:4px}
 .row{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:2px}
 #stars{font-size:14px;letter-spacing:1px}
 #moneyText{color:#4ade80;font-weight:700}
-#missionBox{top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(310px,48vw);background:rgba(8,12,20,.74);border:1px solid rgba(255,210,77,.5);border-radius:14px;padding:8px 11px;font-size:11.5px;backdrop-filter:blur(6px);text-align:center}
+#weaponText{color:#f87171;font-weight:700;font-size:11px}
+#missionBox{top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(310px,48vw);background:rgba(8,12,20,.78);border:1px solid rgba(255,210,77,.5);border-radius:14px;padding:8px 11px;font-size:11.5px;backdrop-filter:blur(6px);text-align:center}
 #mTitle{font-weight:800;color:#ffd24d;font-size:12px;margin-bottom:2px}
 #mDesc{color:#cbd5e1;margin-bottom:3px;line-height:1.35}
 #mProg{color:#93c5fd;font-weight:600;margin-bottom:2px}
 #mTime{color:#f8fafc;font-weight:700}
-#menuBtn{top:calc(8px + env(safe-area-inset-top));right:8px;background:rgba(15,23,42,.8);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 13px;font-size:12px;font-weight:700;color:#fff}
-#minimapWrap{top:calc(100px + env(safe-area-inset-top));left:8px;width:124px;height:124px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.45);box-shadow:0 4px 16px rgba(0,0,0,.5);background:#0b1220}
+#menuBtn{top:calc(8px + env(safe-area-inset-top));right:8px;background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 13px;font-size:12px;font-weight:700;color:#fff}
+#minimapWrap{top:calc(120px + env(safe-area-inset-top));left:8px;width:124px;height:124px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.45);box-shadow:0 4px 16px rgba(0,0,0,.5);background:#0b1220}
 #minimap{width:124px;height:124px;display:block}
 #speedo{display:none;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(8,12,20,.7);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:6px 14px;text-align:center;backdrop-filter:blur(5px)}
 #spdVal{font-size:24px;font-weight:900;color:#fff;line-height:1}
@@ -38,7 +41,7 @@ canvas{display:block}
 #btnC{right:18px;bottom:calc(112px + env(safe-area-inset-bottom));width:62px;height:62px;background:rgba(126,34,206,.85)}
 #btnJ{right:102px;bottom:calc(26px + env(safe-area-inset-bottom));width:62px;height:62px;background:rgba(217,119,6,.85)}
 #btnR{right:28px;bottom:calc(192px + env(safe-area-inset-bottom));width:54px;height:54px;background:rgba(2,132,199,.85);font-size:12px}
-#banner{position:fixed;top:22%;left:50%;transform:translate(-50%,-20px);z-index:30;pointer-events:none;text-align:center;opacity:0;transition:all .35s;background:rgba(5,8,15,.75);padding:12px 22px;border-radius:16px;border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);max-width:88vw}
+#banner{position:fixed;top:22%;left:50%;transform:translate(-50%,-20px);z-index:30;pointer-events:none;text-align:center;opacity:0;transition:all .35s;background:rgba(5,8,15,.78);padding:12px 22px;border-radius:16px;border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px);max-width:88vw}
 #banner.show{opacity:1;transform:translate(-50%,0)}
 .bTitle{font-size:clamp(18px,4.5vw,26px);font-weight:900;letter-spacing:.5px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .bSub{font-size:12px;color:#cbd5e1;margin-top:4px}
@@ -46,8 +49,8 @@ canvas{display:block}
 #startCard{text-align:center;max-width:420px;width:100%}
 #logo{font-size:clamp(34px,9vw,54px);font-weight:900;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd24d 55%,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(249,115,22,.45))}
 #tag{color:#cbd5e1;font-size:13px;margin:6px 0 18px}
-.bigBtn{display:block;width:100%;margin:9px 0;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(180deg,#2563eb,#1d4ed8);color:#fff;font-size:16px;font-weight:800;letter-spacing:.3px;box-shadow:0 6px 18px rgba(37,99,235,.35)}
-.bigBtn.alt{background:linear-gradient(180deg,#334155,#1e293b);box-shadow:none}
+.bigBtn{display:block;width:100%;margin:9px 0;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(180deg,#2563eb,#1d4ed8);color:#fff;font-size:16px;font-weight:800}
+.bigBtn.alt{background:linear-gradient(180deg,#334155,#1e293b)}
 .qRow{display:flex;gap:8px;margin-top:14px;justify-content:center}
 .qBtn{flex:1;padding:10px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(15,23,42,.8);color:#cbd5e1;font-size:12px;font-weight:700}
 .qBtn.active{background:#16a34a;color:#fff;border-color:#4ade80}
@@ -63,17 +66,27 @@ canvas{display:block}
 .missionItem small{color:#4ade80}
 .missionItem.active{background:#1d4ed8;color:#fff}
 .settingsRow{display:flex;gap:6px;margin-bottom:10px}
-.settingsRow .qBtn{padding:8px 4px}
 .menuActions{display:flex;gap:8px}
 .menuActions button{flex:1;padding:11px;border-radius:10px;border:0;font-weight:700;font-size:13px;color:#fff;background:#2563eb}
 #resetProg{background:#b91c1c}
+#shopPanel{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(3,7,18,.88);padding:14px;backdrop-filter:blur(5px)}
+#shopCard{background:#0f172a;border:1px solid rgba(255,255,255,.2);border-radius:18px;max-width:420px;width:100%;padding:18px}
+#shopCard h2{margin:0 0 6px;color:#ffd24d;font-size:16px}
+#shopCard p{color:#94a3b8;font-size:12px;margin:0 0 12px}
+.shopItem{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:#1e293b;margin-bottom:8px;border:1px solid rgba(255,255,255,.1)}
+.shopItem b{font-size:13px}
+.shopItem small{color:#94a3b8;display:block;font-size:11px;margin-top:2px}
+.shopItem button{padding:7px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;font-weight:700;font-size:12px}
+.shopItem button:disabled{background:#475569;opacity:.6}
+#closeShop{width:100%;margin-top:6px;padding:11px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-weight:700;font-size:13px}
+#hint{position:fixed;bottom:calc(220px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(8,12,20,.85);border:1px solid #4ade80;color:#4ade80;font-size:12px;font-weight:700;padding:8px 14px;border-radius:10px;z-index:20;display:none;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="startScreen">
   <div id="startCard">
     <div id="logo">MEHRAS CITY</div>
-    <div id="tag">Open-World 3D Action • 5 Versions • 50 Missions<br>Mehras • Mehrad • Elyar</div>
+    <div id="tag">Open-World 3D Action • 5 Versions • 50 Missions<br>Cars • Motorcycles • Bikes • Boats • Shops • Gas Stations</div>
     <button id="startBtn" class="bigBtn">START GAME</button>
     <button id="startMenuBtn" class="bigBtn alt">VERSIONS & MISSIONS</button>
     <div class="qRow">
@@ -89,7 +102,9 @@ canvas{display:block}
   <div id="statsLine">Mehras — On Foot</div>
   <div class="barWrap"><div id="hpFill"></div></div>
   <div class="row"><span id="hpText">HP 100</span><span id="moneyText">$0</span></div>
-  <div class="row"><span id="stars">☆☆☆☆☆</span></div>
+  <div id="fuelRow" style="display:none"><span>FUEL</span><span id="fuelText">100%</span></div>
+  <div class="barWrap" id="fuelBar" style="display:none"><div id="fuelFill"></div></div>
+  <div class="row"><span id="stars">☆☆☆☆☆</span><span id="weaponText">Pistol</span></div>
 </div>
 
 <div id="missionBox" class="ui">
@@ -115,6 +130,7 @@ canvas{display:block}
 <div id="btnJ" class="btn">J</div>
 <div id="btnR" class="btn">RUN</div>
 
+<div id="hint"></div>
 <div id="banner"></div>
 
 <div id="menuPanel">
@@ -122,7 +138,7 @@ canvas{display:block}
     <h2>MEHRAS CITY — VERSIONS & MISSIONS</h2>
     <div id="verBtns"></div>
     <div id="missionList"></div>
-    <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Graphics Quality (reloads game)</div>
+    <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Graphics Quality (reloads)</div>
     <div class="settingsRow">
       <button class="qBtn" data-q="high">HIGH</button>
       <button class="qBtn" data-q="medium">MEDIUM</button>
@@ -136,6 +152,15 @@ canvas{display:block}
   </div>
 </div>
 
+<div id="shopPanel">
+  <div id="shopCard">
+    <h2 id="shopTitle">Shop</h2>
+    <p id="shopDesc">Buy items</p>
+    <div id="shopItems"></div>
+    <button id="closeShop">CLOSE</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 
 <script>
@@ -146,11 +171,16 @@ window.MEHRAS_DATA = {
     { id:2, name:"Elyar",  color:0xf59e0b, pants:0x111827, hair:0x111827, glasses:true, walk:6.9, jump:6.9, drive:1.18, power:1.25 }
   ],
   cars: [
-    { id:0, name:"Peykan", color:0xe5e7eb, L:1.00, H:1.00, maxSpeed:21, accel:15, hp:140 },
-    { id:1, name:"Pride",  color:0x9ca3af, L:0.92, H:0.97, maxSpeed:19, accel:14, hp:130 },
-    { id:2, name:"Patrol", color:0x14532d, L:1.02, H:1.16, roofRack:true, maxSpeed:24, accel:16, hp:180 },
-    { id:3, name:"Samand", color:0xcbd5e1, L:1.04, H:1.00, maxSpeed:23, accel:15, hp:160 },
-    { id:4, name:"Benz",   color:0x111827, L:1.12, H:0.94, spoiler:true, maxSpeed:29, accel:19, hp:170 }
+    { id:0, name:"Peykan", kind:"car",  color:0xe5e7eb, L:1.00, H:1.00, maxSpeed:21, accel:15, hp:140, fuelUse:1.0 },
+    { id:1, name:"Pride",  kind:"car",  color:0x9ca3af, L:0.92, H:0.97, maxSpeed:19, accel:14, hp:130, fuelUse:0.9 },
+    { id:2, name:"Patrol", kind:"car",  color:0x14532d, L:1.02, H:1.16, roofRack:true, maxSpeed:24, accel:16, hp:180, fuelUse:1.2 },
+    { id:3, name:"Samand", kind:"car",  color:0xcbd5e1, L:1.04, H:1.00, maxSpeed:23, accel:15, hp:160, fuelUse:1.1 },
+    { id:4, name:"Benz",   kind:"car",  color:0x111827, L:1.12, H:0.94, spoiler:true, maxSpeed:29, accel:19, hp:170, fuelUse:1.4 },
+    { id:5, name:"Ninja",  kind:"moto", color:0x00d4ff, L:0.95, H:0.85, maxSpeed:34, accel:24, hp:70, fuelUse:1.5 },
+    { id:6, name:"Harley", kind:"moto", color:0x8b0000, L:1.05, H:0.88, maxSpeed:30, accel:20, hp:90, fuelUse:1.3 },
+    { id:7, name:"BMX",    kind:"bike", color:0xfacc15, L:0.85, H:0.80, maxSpeed:13, accel:12, hp:50, fuelUse:0 },
+    { id:8, name:"Speedboat", kind:"boat", color:0xf8fafc, L:1.5, H:0.9, maxSpeed:32, accel:18, hp:220, fuelUse:1.6 },
+    { id:9, name:"Yacht",  kind:"boat", color:0x1e40af, L:1.9, H:1.1, maxSpeed:24, accel:14, hp:300, fuelUse:1.8 }
   ],
   districts: [
     { name:"Downtown",   x:0,   z:0,   color:0x4b5563 },
@@ -159,6 +189,18 @@ window.MEHRAS_DATA = {
     { name:"Port",       x:-60, z:-60, color:0x0f766e },
     { name:"Mountain",   x:60,  z:-60, color:0x57534e }
   ],
+  services: [
+    { name:"Gas Station",  kind:"gas",    x:42,  z:42,  color:0x22c55e, price:0.5 },
+    { name:"Repair Shop",  kind:"repair", x:-42, z:42,  color:0x3b82f6, price:1.0 },
+    { name:"Weapon Shop",  kind:"weapon", x:42,  z:-42, color:0xef4444 },
+    { name:"Clothing",     kind:"clothes",x:-42, z:-42, color:0xa855f7 }
+  ],
+  weapons: [
+    { id:0, name:"Pistol",  dmg:26, rate:0.16, price:0,    spread:0.05 },
+    { id:1, name:"SMG",     dmg:14, rate:0.07, price:500,  spread:0.12 },
+    { id:2, name:"Shotgun", dmg:55, rate:0.45, price:800,  spread:0.28 }
+  ],
+  water: { minX: 100, maxX: 200, minZ: -100, maxZ: 100 },
   versions: [
     { id:1, title:"V1: Street Start", missions:[
       {id:1, title:"First Steal", type:"steal_car", car:0, reward:500, time:120, desc:"Steal the Peykan and deliver it to Downtown"},
@@ -292,6 +334,23 @@ T.makePlaza=function(hex){
   return tex(c);
 };
 
+T.makeWater=function(){
+  const c=canvas(256,256), x=c.getContext('2d');
+  x.fillStyle='#1a5fa8'; x.fillRect(0,0,256,256);
+  for(let i=0;i<60;i++){
+    const y=Math.random()*256, w=30+Math.random()*100;
+    x.strokeStyle='rgba(255,255,255,'+(0.1+Math.random()*0.15)+')';
+    x.lineWidth=1+Math.random()*2;
+    x.beginPath();
+    const startX=Math.random()*256;
+    x.moveTo(startX,y);
+    x.bezierCurveTo(startX+w*0.3,y+3,startX+w*0.7,y-3,startX+w,y);
+    x.stroke();
+  }
+  speckle(x,256,256,400,['rgba(255,255,255,0.08)','rgba(0,0,0,0.15)']);
+  return tex(c);
+};
+
 function makeFacade(baseHex){
   const cols=['#6b7480','#7c6a5a','#4f6f6a','#776878','#5d6670'];
   const base=cols[baseHex%cols.length];
@@ -365,7 +424,7 @@ T.getSign=function(text,color){
   if(T._signs[key]) return T._signs[key];
   const c=canvas(512,128), x=c.getContext('2d');
   x.clearRect(0,0,512,128);
-  x.font='900 66px Arial, sans-serif';
+  x.font='900 58px Arial, sans-serif';
   x.textAlign='center'; x.textBaseline='middle';
   x.shadowColor=color; x.shadowBlur=24;
   x.strokeStyle='rgba(0,0,0,0.85)'; x.lineWidth=10; x.strokeText(text,256,66);
@@ -413,12 +472,18 @@ MC.initModels=function(){
     tail:new THREE.MeshStandardMaterial({color:0xff2a2a, emissive:0xff1111, emissiveIntensity:1.6, roughness:0.4}),
     lamp:new THREE.MeshStandardMaterial({color:0xfff2c4, emissive:0xffe6a3, emissiveIntensity:0.15, roughness:0.4}),
     skin:new THREE.MeshStandardMaterial({color:0xe0ac69, roughness:0.75}),
+    skinDark:new THREE.MeshStandardMaterial({color:0xc8956a, roughness:0.8}),
     black:new THREE.MeshStandardMaterial({color:0x0a0a0a, roughness:0.8}),
+    white:new THREE.MeshStandardMaterial({color:0xf8fafc, roughness:0.4}),
+    red:new THREE.MeshStandardMaterial({color:0xdc2626, roughness:0.6}),
+    wood:new THREE.MeshStandardMaterial({color:0x8b5a2b, roughness:0.85}),
+    metal:new THREE.MeshStandardMaterial({color:0x6b7280, roughness:0.4, metalness:0.7}),
     trunk:new THREE.MeshStandardMaterial({color:0x5a3e2b, roughness:0.95}),
     leaf1:new THREE.MeshStandardMaterial({color:0x2f6b3a, roughness:0.9}),
     leaf2:new THREE.MeshStandardMaterial({color:0x3a7d46, roughness:0.9}),
     rock:new THREE.MeshStandardMaterial({color:0x6b5b4a, roughness:1.0}),
-    snow:new THREE.MeshStandardMaterial({color:0xe2e8f0, roughness:0.9})
+    snow:new THREE.MeshStandardMaterial({color:0xe2e8f0, roughness:0.9}),
+    water:new THREE.MeshPhongMaterial({map:T.makeWater(), color:0x3b82f6, shininess:100, specular:0x99ccff, transparent:true, opacity:0.9})
   };
   MC.carBodyMats={};
   MC.facadeMats=T.facades.map(f=>new THREE.MeshStandardMaterial({map:f.map, emissiveMap:f.emissive, emissive:0xffffff, emissiveIntensity:0, roughness:0.82, metalness:0.06}));
@@ -441,51 +506,70 @@ MC.createHumanoid=function(spec){
   const jacketMat=new THREE.MeshStandardMaterial({color:spec.color, roughness:0.65});
   const skin=MC.mats.skin, shoe=MC.mats.black;
   const hairMat=new THREE.MeshStandardMaterial({color:spec.hair||0x151515, roughness:0.9});
+
   function limb(x,y,z,w,h,d,mat){
     const grp=new THREE.Group(); grp.position.set(x,y,z); g.add(grp);
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.y=-h/2; m.castShadow=true; grp.add(m);
     return grp;
   }
+
   const legL=limb(-0.15,0.88,0,0.2,0.72,0.24,pantsMat);
   const legR=limb(0.15,0.88,0,0.2,0.72,0.24,pantsMat);
   [legL,legR].forEach(lg=>{
     const sh=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.12,0.34), shoe);
     sh.position.set(0,-0.78,0.06); lg.add(sh);
   });
+
   const torso=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.64,0.3), jacketMat);
   torso.position.y=1.2; torso.castShadow=true; g.add(torso);
   const stripe=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.6,0.02), MC.mats.black);
   stripe.position.set(0,1.2,0.16); g.add(stripe);
+
   const armL=limb(-0.36,1.47,0,0.16,0.58,0.18,jacketMat);
   const armR=limb(0.36,1.47,0,0.16,0.58,0.18,jacketMat);
   const handGeo=new THREE.SphereGeometry(0.09,6,6);
   [armL,armR].forEach(ar=>{ const h=new THREE.Mesh(handGeo, skin); h.position.y=-0.62; ar.add(h); });
+
   const headG=new THREE.Group(); headG.position.y=1.8; g.add(headG);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.23,12,10), skin);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.23,14,12), skin);
   head.castShadow=true; headG.add(head);
+
+  // === FACE DETAILS ===
+  for(const s of [-1,1]){
+    const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(0.065,10,8), MC.mats.white);
+    eyeWhite.position.set(s*0.085,0.04,0.19); eyeWhite.scale.set(1,1,0.5); headG.add(eyeWhite);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(0.032,8,8), MC.mats.black);
+    pupil.position.set(s*0.085,0.04,0.225); headG.add(pupil);
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.02,0.03), hairMat);
+    brow.position.set(s*0.085,0.135,0.215); headG.add(brow);
+  }
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.11,6), MC.mats.skinDark);
+  nose.rotation.x=-Math.PI/2; nose.position.set(0,-0.01,0.23); headG.add(nose);
+  const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.028,0.02), new THREE.MeshStandardMaterial({color:0x7f1d1d, roughness:0.8}));
+  mouth.position.set(0,-0.095,0.215); headG.add(mouth);
+
   if(spec.cap){
     const capMat=new THREE.MeshStandardMaterial({color:spec.cap, roughness:0.7});
     const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.25,0.14,10), capMat);
     cap.position.y=0.14; headG.add(cap);
     const brim=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.04,0.2), capMat);
     brim.position.set(0,0.08,0.22); headG.add(brim);
+  } else if(spec.glasses){
+    const gl=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.1,0.06), new THREE.MeshStandardMaterial({color:0x050505, roughness:0.2, metalness:0.4}));
+    gl.position.set(0,0.04,0.21); headG.add(gl);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(0.25,12,8,0,Math.PI*2,0,Math.PI*0.5), hairMat);
+    hair.position.y=0.05; headG.add(hair);
   } else {
-    const hr=new THREE.Mesh(new THREE.SphereGeometry(0.245,10,8,0,Math.PI*2,0,Math.PI*0.55), hairMat);
-    hr.position.y=0.04; headG.add(hr);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(0.245,14,10,0,Math.PI*2,0,Math.PI*0.55), hairMat);
+    hair.position.y=0.05; hair.scale.set(1.05,1.1,1.05); headG.add(hair);
+    const hairBack=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8), hairMat);
+    hairBack.position.set(0,-0.02,-0.1); hairBack.scale.set(1,0.8,0.7); headG.add(hairBack);
   }
   if(spec.headband){
-    const hb=new THREE.Mesh(new THREE.CylinderGeometry(0.235,0.235,0.06,12), new THREE.MeshStandardMaterial({color:spec.headband, roughness:0.5}));
+    const hb=new THREE.Mesh(new THREE.CylinderGeometry(0.235,0.235,0.06,14), new THREE.MeshStandardMaterial({color:spec.headband, roughness:0.5}));
     hb.position.y=0.05; headG.add(hb);
   }
-  if(spec.glasses){
-    const gl=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.09,0.06), new THREE.MeshStandardMaterial({color:0x050505, roughness:0.2, metalness:0.3}));
-    gl.position.set(0,0.02,0.2); headG.add(gl);
-  } else {
-    for(const s of [-1,1]){
-      const eye=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.05,0.03), MC.mats.black);
-      eye.position.set(s*0.08,0.03,0.215); headG.add(eye);
-    }
-  }
+
   g.userData={legL,legR,armL,armR,torso,headG,phase:Math.random()*6};
   return g;
 };
@@ -497,11 +581,8 @@ MC.animateHumanoid=function(g,dt,speed,inAir,aiming){
   const s=Math.sin(u.phase)*amp;
   u.legL.rotation.x = inAir? -0.55 : s;
   u.legR.rotation.x = inAir? 0.45 : -s;
-  if(aiming){
-    u.armR.rotation.x = -1.35; u.armL.rotation.x = -1.15;
-  } else {
-    u.armR.rotation.x = -s*0.8; u.armL.rotation.x = s*0.8;
-  }
+  if(aiming){ u.armR.rotation.x = -1.35; u.armL.rotation.x = -1.15; }
+  else { u.armR.rotation.x = -s*0.8; u.armL.rotation.x = s*0.8; }
   u.torso.position.y = 1.2 + Math.abs(Math.sin(u.phase))*0.035*amp;
 };
 
@@ -511,8 +592,14 @@ function getBodyMat(color){
   return MC.carBodyMats[k];
 }
 MC.carGeoCache={};
+
 MC.createCarModel=function(typeId, isPolice, colorOverride){
   const spec=window.MEHRAS_DATA.cars[typeId];
+  const kind=spec.kind||'car';
+  if(kind==='moto') return MC.createMotoModel(typeId, colorOverride);
+  if(kind==='bike') return MC.createBikeModel(typeId, colorOverride);
+  if(kind==='boat') return MC.createBoatModel(typeId, colorOverride);
+
   const L=spec.L||1, H=spec.H||1;
   if(!MC.carGeoCache[typeId]){
     const pts=[[-2.02*L,0.34],[-2.10*L,0.58],[-2.04*L,0.86],[-1.28*L,0.95],[-0.55*L,0.97],[0.65*L,0.95],[1.45*L,0.88],[2.04*L,0.80],[2.10*L,0.56],[2.02*L,0.34]];
@@ -583,6 +670,89 @@ MC.createCarModel=function(typeId, isPolice, colorOverride){
   return g;
 };
 
+MC.createMotoModel=function(typeId, colorOverride){
+  const spec=window.MEHRAS_DATA.cars[typeId];
+  const g=new THREE.Group();
+  const bodyMat=getBodyMat(colorOverride||spec.color);
+  const L=spec.L||1;
+  const tireGeo=new THREE.CylinderGeometry(0.42,0.42,0.16,14); tireGeo.rotateZ(Math.PI/2);
+  const rimGeo=new THREE.CylinderGeometry(0.22,0.22,0.17,10); rimGeo.rotateZ(Math.PI/2);
+  const wheels=[];
+  [[0,0.42,1.05*L,true],[0,0.42,-1.05*L,false]].forEach(p=>{
+    const grp=new THREE.Group(); grp.position.set(p[0],p[1],p[2]); g.add(grp);
+    const spinner=new THREE.Group(); grp.add(spinner);
+    const t=new THREE.Mesh(tireGeo, MC.mats.tire); t.castShadow=true; spinner.add(t);
+    const r=new THREE.Mesh(rimGeo, MC.mats.rim); spinner.add(r);
+    wheels.push({group:grp, spinner:spinner, front:p[3]});
+  });
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.35,1.4*L), bodyMat); body.position.y=0.85; body.castShadow=true; g.add(body);
+  const tank=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.35,0.55), bodyMat); tank.position.set(0,1.1,0.15); tank.castShadow=true; g.add(tank);
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.15,0.7), MC.mats.dark); seat.position.set(0,1.15,-0.4); g.add(seat);
+  const engine=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.4,0.55), MC.mats.metal); engine.position.set(0,0.6,0.05); g.add(engine);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.05,0.05), MC.mats.dark); handle.position.set(0,1.4,0.9); g.add(handle);
+  const frontFork=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.8,0.1), MC.mats.metal); frontFork.position.set(0,0.8,0.95); frontFork.rotation.x=-0.2; g.add(frontFork);
+  const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.7,8), MC.mats.metal); exhaust.rotation.x=Math.PI/2; exhaust.position.set(-0.3,0.5,-0.8); g.add(exhaust);
+  const hl=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,8), MC.mats.head); hl.position.set(0,1.1,1.1); g.add(hl);
+  const tl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.1,0.05), MC.mats.tail); tl.position.set(0,1.05,-1.1); g.add(tl);
+  g.userData={wheels, policeMats:null, policeSprites:null, bodyMat};
+  return g;
+};
+
+MC.createBikeModel=function(typeId, colorOverride){
+  const spec=window.MEHRAS_DATA.cars[typeId];
+  const g=new THREE.Group();
+  const bodyMat=getBodyMat(colorOverride||spec.color);
+  const L=spec.L||1;
+  const tireGeo=new THREE.TorusGeometry(0.32,0.06,6,16);
+  const wheels=[];
+  [[0,0.38,0.9*L,true],[0,0.38,-0.9*L,false]].forEach(p=>{
+    const grp=new THREE.Group(); grp.position.set(p[0],p[1],p[2]); g.add(grp);
+    const spinner=new THREE.Group(); grp.add(spinner);
+    const t=new THREE.Mesh(tireGeo, MC.mats.tire); t.rotation.y=Math.PI/2; spinner.add(t);
+    const spoke=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.6,4), MC.mats.metal); spoke.rotation.z=Math.PI/2; spinner.add(spoke);
+    wheels.push({group:grp, spinner:spinner, front:p[3]});
+  });
+  const tube1=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.9,6), bodyMat); tube1.rotation.x=Math.PI/2.3; tube1.position.set(0,0.8,0.15); g.add(tube1);
+  const tube2=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.9,6), bodyMat); tube2.rotation.x=-Math.PI/2.3; tube2.position.set(0,0.8,-0.15); g.add(tube2);
+  const seatPost=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.5,6), bodyMat); seatPost.position.set(0,0.85,-0.4); g.add(seatPost);
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.08,0.35), MC.mats.dark); seat.position.set(0,1.1,-0.4); g.add(seat);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.04,0.04), MC.mats.dark); handle.position.set(0,1.2,0.85); g.add(handle);
+  const frontFork=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.7,6), bodyMat); frontFork.position.set(0,0.85,0.85); g.add(frontFork);
+  g.userData={wheels, policeMats:null, policeSprites:null, bodyMat};
+  return g;
+};
+
+MC.createBoatModel=function(typeId, colorOverride){
+  const spec=window.MEHRAS_DATA.cars[typeId];
+  const L=spec.L||1.5, H=spec.H||0.9;
+  const g=new THREE.Group();
+  const bodyMat=getBodyMat(colorOverride||spec.color);
+  // Hull via extruded shape
+  const shape=new THREE.Shape();
+  shape.moveTo(-0.7*L, 0);
+  shape.lineTo(-0.5*L, 0.4*H);
+  shape.lineTo(0.6*L, 0.5*H);
+  shape.quadraticCurveTo(0.9*L, 0.3*H, 1.0*L, 0);
+  shape.lineTo(0.6*L, -0.2*H);
+  shape.lineTo(-0.6*L, -0.2*H);
+  shape.lineTo(-0.7*L, 0);
+  const geo=new THREE.ExtrudeGeometry(shape,{depth:2.2, bevelEnabled:true, bevelThickness:0.1, bevelSize:0.15, bevelSegments:2});
+  geo.translate(0,0,-1.1); geo.rotateY(-Math.PI/2);
+  const hull=new THREE.Mesh(geo, bodyMat); hull.position.y=0.5; hull.castShadow=true; g.add(hull);
+  // Deck
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(1.85,0.08,2.2*L), MC.mats.wood); deck.position.y=0.85; g.add(deck);
+  // Cabin
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.7,1.2*L*0.5), bodyMat); cabin.position.set(0,1.2,-0.3*L); g.add(cabin);
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.42,0.35,1.22*L*0.5), MC.mats.glass); win.position.set(0,1.25,-0.3*L); g.add(win);
+  // Motor
+  const motor=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.5,0.4), MC.mats.dark); motor.position.set(0,0.9,-1.1*L); g.add(motor);
+  // Wake
+  const wake=new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.3, side:THREE.DoubleSide}));
+  wake.rotation.x=-Math.PI/2; wake.position.set(0,0.2,-1.5*L); g.add(wake); g.userData.wake=wake;
+  g.userData={wheels:[], policeMats:null, policeSprites:null, bodyMat, wake};
+  return g;
+};
+
 MC.createBuilding=function(variant, w,h,d){
   const g=new THREE.Group();
   const geo=new THREE.BoxGeometry(w,h,d);
@@ -638,6 +808,52 @@ MC.createStreetLamp=function(){
 MC.signMesh=function(text,color,w,h){
   const mat=new THREE.MeshBasicMaterial({map:MC.tex.getSign(text,color), transparent:true, side:THREE.DoubleSide, depthWrite:false, toneMapped:false});
   return new THREE.Mesh(new THREE.PlaneGeometry(w,h), mat);
+};
+
+// ==== SERVICE BUILDINGS ====
+MC.createService=function(service, scene, colliders){
+  const g=new THREE.Group();
+  g.position.set(service.x, 0, service.z);
+  const col=new THREE.Color(service.color);
+
+  // Colored pad
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(8,8,0.12,32), new THREE.MeshStandardMaterial({color:service.color, emissive:service.color, emissiveIntensity:0.4, roughness:0.6}));
+  pad.position.y=0.08; g.add(pad);
+
+  // Glow ring
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(8.2,0.15,8,32), new THREE.MeshBasicMaterial({color:service.color, toneMapped:false, transparent:true, opacity:0.6}));
+  ring.rotation.x=Math.PI/2; ring.position.y=0.16; g.add(ring);
+
+  // Building based on kind
+  if(service.kind==='gas'){
+    const bld=new THREE.Mesh(new THREE.BoxGeometry(5,3.5,4), MC.mats.white); bld.position.set(0,2,-6); bld.castShadow=true; g.add(bld);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(5.4,0.4,4.4), MC.mats.red); roof.position.set(0,4,-6); g.add(roof);
+    const sign=MC.signMesh('GAS','#22c55e',4,1.2); sign.position.set(0,5.2,-6); g.add(sign);
+    for(const px of [-2, 2]){
+      const pump=new THREE.Mesh(new THREE.BoxGeometry(0.8,1.6,0.6), MC.mats.red); pump.position.set(px,1,0); pump.castShadow=true; g.add(pump);
+      const screen=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.05), new THREE.MeshBasicMaterial({color:0x22c55e})); screen.position.set(px,1.3,0.32); g.add(screen);
+    }
+    colliders.push({x:service.x, z:service.z-6, hx:2.7, hz:2.2});
+  } else if(service.kind==='repair'){
+    const bld=new THREE.Mesh(new THREE.BoxGeometry(6,4,5), MC.mats.metal); bld.position.set(0,2,-7); bld.castShadow=true; g.add(bld);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(4,3,0.1), MC.mats.dark); door.position.set(0,1.5,-4.45); g.add(door);
+    const sign=MC.signMesh('REPAIR','#3b82f6',4,1.2); sign.position.set(0,5.5,-7); g.add(sign);
+    // Tool symbols
+    const wrench=new THREE.Mesh(new THREE.BoxGeometry(0.2,1.2,0.1), MC.mats.metal); wrench.position.set(-2,2.5,-4.4); wrench.rotation.z=0.4; g.add(wrench);
+    colliders.push({x:service.x, z:service.z-7, hx:3.2, hz:2.7});
+  } else if(service.kind==='weapon'){
+    const bld=new THREE.Mesh(new THREE.BoxGeometry(5,3.5,4), MC.mats.dark); bld.position.set(0,1.8,-6); bld.castShadow=true; g.add(bld);
+    const sign=MC.signMesh('GUNS','#ef4444',4,1.2); sign.position.set(0,4.8,-6); g.add(sign);
+    const emblem=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.15,0.1), MC.mats.white); emblem.position.set(0,3.8,-4.4); g.add(emblem);
+    colliders.push({x:service.x, z:service.z-6, hx:2.7, hz:2.2});
+  } else if(service.kind==='clothes'){
+    const bld=new THREE.Mesh(new THREE.BoxGeometry(5,3.5,4), new THREE.MeshStandardMaterial({color:0xa855f7, roughness:0.6})); bld.position.set(0,1.8,-6); bld.castShadow=true; g.add(bld);
+    const sign=MC.signMesh('CLOTHES','#a855f7',4,1.2); sign.position.set(0,4.8,-6); g.add(sign);
+    colliders.push({x:service.x, z:service.z-6, hx:2.7, hz:2.2});
+  }
+
+  scene.add(g);
+  return g;
 };
 
 MC.createLandmarks=function(scene, colliders){
@@ -752,7 +968,7 @@ const QUAL={
   low:{pr:1, shadows:false, sm:512, traffic:3, peds:3, cops:2, fog:120}
 };
 let settings={quality:'medium', sound:true};
-try{ const s=JSON.parse(localStorage.getItem('mehras_settings_v3')); if(s) settings=Object.assign(settings,s); }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem('mehras_settings_v4')); if(s) settings=Object.assign(settings,s); }catch(e){}
 const Q=QUAL[settings.quality]||QUAL.medium;
 
 let scene,camera,renderer,sun,hemi,skyMesh,playerSpot;
@@ -761,8 +977,9 @@ let cars=[],peds=[],bullets=[],particles=[],pickups=[],checkpoints=[];
 let colliders=[];
 let beacon,beaconOuterMat,beaconInnerMat,targetMarker;
 let charModels=[],playerRoot;
-const player={x:2,z:16,y:0,vy:0,grounded:true,angle:0,charIdx:0,hp:100,inCar:null};
-const state={started:false,ver:1,missionIdx:0,money:0,wanted:0,timer:0,missionDone:false,missionFailed:false,token:0,curVer:null,curMission:null,drop:null,targetCar:null,stolenTarget:false,pickups:[],checkpoints:[],checkpointIdx:0,objective:null,shootCD:0,shooting:false,nitro:100,boosting:false,camYaw:0,camPitch:-0.28,shake:0,time:0,night:false,crimeTimer:0,copSpawnCD:0,trafficCD:0,pedCD:0,lookIdle:9,lastLookTime:-10,freeRoam:false};
+let waterMesh;
+const player={x:2,z:16,y:0,vy:0,grounded:true,angle:0,charIdx:0,hp:100,inCar:null,weapon:0,ownedWeapons:[true,false,false]};
+const state={started:false,ver:1,missionIdx:0,money:500,wanted:0,timer:0,missionDone:false,missionFailed:false,token:0,curVer:null,curMission:null,drop:null,targetCar:null,stolenTarget:false,pickups:[],checkpoints:[],checkpointIdx:0,objective:null,shootCD:0,shooting:false,nitro:100,boosting:false,camYaw:0,camPitch:-0.28,shake:0,time:0,night:false,crimeTimer:0,copSpawnCD:0,trafficCD:0,pedCD:0,lookIdle:9,lastLookTime:-10,freeRoam:false,nearService:null};
 let joyX=0,joyY=0,joyId=null,joyCX=0,joyCY=0,lookId=null,lookLX=0,lookLY=0;
 let key={},interactReq=0,swapReq=0,jumpReq=0,runHeld=false;
 let camDist=8.2, baseFov=65;
@@ -814,6 +1031,7 @@ const SFX={
   win(){ this.tone('triangle',523,523,0.12,0.14); setTimeout(()=>this.tone('triangle',659,659,0.12,0.14),110); setTimeout(()=>this.tone('triangle',784,784,0.2,0.16),220); setTimeout(()=>this.tone('triangle',1046,1046,0.3,0.16),340); },
   fail(){ this.tone('sawtooth',260,70,0.45,0.16); },
   click(){ this.tone('sine',880,880,0.05,0.08); },
+  cash(){ this.tone('sine',880,1320,0.1,0.12); setTimeout(()=>this.tone('sine',1320,1760,0.1,0.12),80); },
   update(dt,speedRatio,inCar,sirenVol){
     if(!this.ctx) return;
     const t=this.ctx.currentTime;
@@ -831,14 +1049,25 @@ function dist2D(x1,z1,x2,z2){ return Math.hypot(x1-x2,z1-z2); }
 function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function angleDiff(a,b){ let d=(b-a+Math.PI)%(Math.PI*2); if(d<0)d+=Math.PI*2; return d-Math.PI; }
 function lerpAngle(a,b,t){ return a+angleDiff(a,b)*t; }
+function inWater(x,z){
+  return x > D.water.minX && x < D.water.maxX && z > D.water.minZ && z < D.water.maxZ;
+}
 function blocked(x,z,r){
   r=r||1.2;
-  if(Math.abs(x)>96-r || Math.abs(z)>96-r) return true;
+  if(Math.abs(x)>180-r || Math.abs(z)>96-r) return true;
+  if(x>105-r && x<D.water.minX+r) return true; // water barrier
+  if(x>D.water.minX) return true;
   for(let i=0;i<colliders.length;i++){
     const c=colliders[i];
     if(c.r){ if(dist2D(x,z,c.x,c.z)<c.r+r) return true; }
     else { if(Math.abs(x-c.x)<c.hx+r && Math.abs(z-c.z)<c.hz+r) return true; }
   }
+  return false;
+}
+function boatBlocked(x,z,r){
+  r=r||1.5;
+  if(Math.abs(x)>D.water.maxX-r || Math.abs(z)>96-r) return true;
+  if(x < D.water.minX + r) return true;
   return false;
 }
 function districtDrop(d){ return {x:d.x, z:d.z+15}; }
@@ -887,32 +1116,63 @@ function initWorld(){
   playerSpot=new THREE.SpotLight(0xfff2cc,0,48,Math.PI/5.5,0.55,1.1);
   scene.add(playerSpot); scene.add(playerSpot.target);
 
+  // Ground (beach extends to 105)
   const gtex=MC.tex.asphalt.clone(); gtex.needsUpdate=true; gtex.repeat.set(34,34);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(280,280), new THREE.MeshStandardMaterial({map:gtex, roughness:0.98}));
   ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
 
+  // Beach sand between 100 and 105
+  const beachMat=new THREE.MeshStandardMaterial({color:0xd4b88a, roughness:0.95});
+  const beach=new THREE.Mesh(new THREE.BoxGeometry(5,0.05,200), beachMat);
+  beach.position.set(102.5, 0.03, 0); beach.receiveShadow=true; scene.add(beach);
+
+  // === WATER ===
+  const wtex=MC.tex.makeWater(); wtex.repeat.set(12,20);
+  waterMesh=new THREE.Mesh(new THREE.PlaneGeometry(D.water.maxX-D.water.minX, D.water.maxZ-D.water.minZ),
+    new THREE.MeshPhongMaterial({map:wtex, color:0x3b82f6, shininess:130, specular:0x99ccff, transparent:true, opacity:0.92}));
+  waterMesh.rotation.x=-Math.PI/2;
+  waterMesh.position.set((D.water.minX+D.water.maxX)/2, 0.1, 0);
+  scene.add(waterMesh);
+
+  // Docks
+  for(let i=-3;i<=3;i++){
+    const dock=new THREE.Mesh(new THREE.BoxGeometry(6,0.3,5), MC.mats.wood);
+    dock.position.set(102, 0.4, i*25); dock.castShadow=true; dock.receiveShadow=true; scene.add(dock);
+    for(const px of [-2, 2]){
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,1.5,6), MC.mats.wood);
+      post.position.set(102+px, 0.7, i*25+2); post.castShadow=true; scene.add(post);
+    }
+  }
+
+  // Roads (city only, up to 96)
   const rH=new THREE.MeshStandardMaterial({map:MC.tex.roadH, roughness:0.9});
   const rV=new THREE.MeshStandardMaterial({map:MC.tex.roadV, roughness:0.9});
   MC.tex.roadH.repeat.set(210/8,1); MC.tex.roadV.repeat.set(1,210/8);
   for(let i=-5;i<=5;i++){
-    const rh=new THREE.Mesh(new THREE.BoxGeometry(210,0.05,8), rH);
+    const rh=new THREE.Mesh(new THREE.BoxGeometry(200,0.05,8), rH);
     rh.position.set(0,0.028,i*20); rh.receiveShadow=true; scene.add(rh);
-    const rv=new THREE.Mesh(new THREE.BoxGeometry(8,0.05,210), rV);
+    const rv=new THREE.Mesh(new THREE.BoxGeometry(8,0.05,200), rV);
     rv.position.set(i*20,0.032,0); rv.receiveShadow=true; scene.add(rv);
   }
 
+  // Plaza pads
   D.districts.forEach(d=>{
     const pm=new THREE.MeshStandardMaterial({map:MC.tex.makePlaza(d.color), roughness:0.9});
     const pad=new THREE.Mesh(new THREE.CylinderGeometry(24,24,0.18,36), pm);
     pad.position.set(d.x,0.09,d.z); pad.receiveShadow=true; scene.add(pad);
   });
 
+  // Buildings
   for(let bx=-5;bx<=4;bx++){
     for(let bz=-5;bz<=4;bz++){
       const cx=bx*20+10, cz=bz*20+10;
       let nearDistrict=false;
       for(const d of D.districts){ if(dist2D(cx,cz,d.x,d.z)<26){ nearDistrict=true; break; } }
       if(nearDistrict) continue;
+      // Skip near services
+      let nearSvc=false;
+      for(const s of D.services){ if(dist2D(cx,cz,s.x,s.z)<16){ nearSvc=true; break; } }
+      if(nearSvc) continue;
       const slab=new THREE.Mesh(new THREE.BoxGeometry(12,0.12,12), MC.matConcrete);
       slab.position.set(cx,0.06,cz); slab.receiveShadow=true; scene.add(slab);
       const r=Math.random();
@@ -942,6 +1202,7 @@ function initWorld(){
     }
   }
 
+  // Street lamps
   for(let ix=-2;ix<=2;ix++){
     for(let iz=-2;iz<=2;iz++){
       const lx=ix*40+4.9, lz=iz*40+4.9;
@@ -953,8 +1214,15 @@ function initWorld(){
     }
   }
 
+  // Landmarks
   MC.createLandmarks(scene, colliders);
 
+  // Services
+  for(const s of D.services){
+    MC.createService(s, scene, colliders);
+  }
+
+  // Player character models
   playerRoot=new THREE.Group(); scene.add(playerRoot);
   for(let i=0;i<3;i++){
     const m=MC.createHumanoid(D.chars[i]);
@@ -962,10 +1230,18 @@ function initWorld(){
   }
   playerRoot.position.set(player.x,0,player.z);
 
+  // Starter vehicles
   makeCar(0, 12, 14, Math.PI, {category:'parked'});
   makeCar(1, -12, 14, 0, {category:'parked'});
   makeCar(4, 0, 19, Math.PI*0.5, {category:'parked'});
+  makeCar(5, 8, 22, Math.PI, {category:'parked'}); // Ninja moto
+  makeCar(6, -8, 22, 0, {category:'parked'});    // Harley moto
+  makeCar(7, 6, 26, 0, {category:'parked'});     // BMX bike
+  // Boats at docks
+  makeCar(8, 108, 0, 0, {category:'parked'});    // Speedboat
+  makeCar(9, 115, 25, 0, {category:'parked'});   // Yacht
 
+  // Beacon
   beacon=new THREE.Group();
   beaconOuterMat=new THREE.MeshBasicMaterial({color:0xffd21f, transparent:true, opacity:0.24, side:THREE.DoubleSide, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false});
   const outer=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,16,22,1,true), beaconOuterMat); outer.position.y=8; beacon.add(outer);
@@ -989,11 +1265,12 @@ function makeCar(specId,x,z,angle,opts){
   const spec=D.cars[specId];
   const group=MC.createCarModel(specId, !!opts.police, opts.color);
   const car={
-    specId:specId, spec:spec, group:group, x:x, z:z, angle:angle, speed:0,
+    specId:specId, spec:spec, kind:spec.kind||'car', group:group, x:x, z:z, angle:angle, speed:0,
     hp:opts.hp||spec.hp, maxHp:opts.hp||spec.hp,
+    fuel:100,
     category:opts.category||'parked', driverPlayer:false, isTarget:false, isBoss:false, isPolice:!!opts.police,
     wheels:group.userData.wheels, policeMats:group.userData.policeMats, policeSprites:group.userData.policeSprites,
-    shootCD:0.8+Math.random(), steerVis:0, wrecked:false, ai:opts.ai||null
+    shootCD:0.8+Math.random(), steerVis:0, wrecked:false, ai:opts.ai||null, wake:group.userData.wake
   };
   group.position.set(x,0,z); group.rotation.y=angle;
   scene.add(group); cars.push(car); return car;
@@ -1089,6 +1366,7 @@ function explosion(x,z){
 }
 
 function currentChar(){ return D.chars[player.charIdx]; }
+function currentWeapon(){ return D.weapons[player.weapon]; }
 function updatePlayerModel(){
   for(let i=0;i<3;i++) charModels[i].visible=(i===player.charIdx);
 }
@@ -1101,12 +1379,13 @@ function switchCharacter(){
 }
 function enterCar(car){
   if(!car || car.wrecked) return;
+  if(car.kind==='boat' && !inWater(car.x,car.z) && car.x < 95) return;
   if(car.category==='police' || car.category==='traffic'){
     state.wanted=Math.min(5,state.wanted+1); state.crimeTimer=25;
   }
   if(car.isTarget && state.curMission && state.curMission.type==='steal_car' && !state.stolenTarget){
     state.stolenTarget=true;
-    showBanner('CAR STOLEN!','#38bdf8','Deliver it to the drop zone');
+    showBanner('VEHICLE STOLEN!','#38bdf8','Deliver it to the drop zone');
   }
   player.inCar=car; car.driverPlayer=true;
   if(car.category==='traffic'||car.category==='police') car.category='parked';
@@ -1120,9 +1399,11 @@ function exitCar(){
   car.driverPlayer=false; car.speed=0;
   const left={x:-Math.cos(car.angle), z:Math.sin(car.angle)};
   let px=car.x+left.x*2.5, pz=car.z+left.z*2.5;
-  if(blocked(px,pz,0.6)){ px=car.x-left.x*2.5; pz=car.z-left.z*2.5; }
-  if(blocked(px,pz,0.6)){ px=car.x-Math.sin(car.angle)*3.2; pz=car.z-Math.cos(car.angle)*3.2; }
-  player.x=px; player.z=pz; player.y=0; player.vy=0; player.grounded=true;
+  const bf=car.kind==='boat'?boatBlocked:blocked;
+  if(bf(px,pz,0.6)){ px=car.x-left.x*2.5; pz=car.z-left.z*2.5; }
+  if(bf(px,pz,0.6)){ px=car.x-Math.sin(car.angle)*3.2; pz=car.z-Math.cos(car.angle)*3.2; }
+  if(car.kind==='boat' && inWater(px,pz)) { px=102; pz=car.z; }
+  player.x=clamp(px,-92,102); player.z=clamp(pz,-92,92); player.y=0; player.vy=0; player.grounded=true;
   player.inCar=null; playerRoot.visible=true; playerRoot.position.set(player.x,0,player.z);
   SFX.click();
 }
@@ -1242,7 +1523,7 @@ function completeMission(){
   setTimeout(()=>{
     if(tok!==state.token) return;
     if(state.curMission.id===50){
-      showBanner('MEHRAS LEGEND COMPLETE!','#facc15','You conquered all 50 missions. Use Menu to replay.');
+      showBanner('MEHRAS LEGEND COMPLETE!','#facc15','You conquered all 50 missions.');
       state.freeRoam=true; state.timer=9999; updateHUD();
     } else if(state.missionIdx<9){
       startMission(state.ver, state.missionIdx+1);
@@ -1263,7 +1544,7 @@ function failMission(){
   },1600);
 }
 function saveGame(){
-  try{ localStorage.setItem('mehras_save_v3', JSON.stringify({ver:state.ver, missionIdx:state.missionIdx, money:state.money})); }catch(e){}
+  try{ localStorage.setItem('mehras_save_v4', JSON.stringify({ver:state.ver, missionIdx:state.missionIdx, money:state.money})); }catch(e){}
 }
 
 function setNight(night){
@@ -1288,6 +1569,123 @@ function setNight(night){
   }
 }
 
+// =================== SERVICES ===================
+function nearService(){
+  let best=null, bd=8;
+  for(const s of D.services){
+    const d=dist2D(player.x, player.z, s.x, s.z);
+    if(d<bd){ bd=d; best=s; }
+  }
+  return best;
+}
+function refuel(){
+  const car=player.inCar; if(!car||car.fuel>=100) return;
+  const gas=D.services.find(s=>s.kind==='gas');
+  const need=100-car.fuel;
+  const cost=Math.ceil(need*gas.price);
+  if(state.money<cost){ showBanner('NOT ENOUGH MONEY','#ef4444','Need $'+cost); return; }
+  state.money-=cost;
+  car.fuel=100;
+  SFX.cash();
+  showBanner('REFUELED -$'+cost,'#22c55e','Fuel: 100%');
+  saveGame();
+  updateHUD();
+}
+function repairCar(){
+  const car=player.inCar; if(!car||car.hp>=car.maxHp) return;
+  const shop=D.services.find(s=>s.kind==='repair');
+  const need=car.maxHp-car.hp;
+  const cost=Math.ceil(need*shop.price);
+  if(state.money<cost){ showBanner('NOT ENOUGH MONEY','#ef4444','Need $'+cost); return; }
+  state.money-=cost;
+  car.hp=car.maxHp;
+  SFX.cash();
+  showBanner('REPAIRED -$'+cost,'#3b82f6','HP: '+car.maxHp);
+  saveGame();
+  updateHUD();
+}
+function openWeaponShop(){
+  const panel=$('shopPanel');
+  $('shopTitle').textContent='Weapon Shop';
+  $('shopDesc').textContent='Buy weapons with your money';
+  const items=$('shopItems'); items.innerHTML='';
+  D.weapons.forEach((w,i)=>{
+    const owned=player.ownedWeapons[i];
+    const div=document.createElement('div');
+    div.className='shopItem';
+    div.innerHTML='<div><b>'+w.name+'</b><small>DMG '+w.dmg+' • Fire '+w.rate.toFixed(2)+'s'+(owned?' • OWNED':'')+'</small></div>';
+    const btn=document.createElement('button');
+    if(owned){ btn.textContent=player.weapon===i?'SELECTED':'SELECT'; btn.disabled=false; }
+    else { btn.textContent='$'+w.price; btn.disabled=state.money<w.price; }
+    btn.onclick=()=>{
+      if(owned){ player.weapon=i; SFX.click(); showBanner('WEAPON: '+w.name,'#22c55e',''); closeShop(); updateHUD(); return; }
+      if(state.money<w.price) return;
+      state.money-=w.price;
+      player.ownedWeapons[i]=true;
+      player.weapon=i;
+      SFX.cash();
+      saveGame();
+      updateHUD();
+      openWeaponShop();
+    };
+    div.appendChild(btn);
+    items.appendChild(div);
+  });
+  panel.style.display='flex';
+}
+function openClothesShop(){
+  const panel=$('shopPanel');
+  $('shopTitle').textContent='Clothing Store';
+  $('shopDesc').textContent='Switch your character outfit';
+  const items=$('shopItems'); items.innerHTML='';
+  D.chars.forEach((c,i)=>{
+    const div=document.createElement('div');
+    div.className='shopItem';
+    div.innerHTML='<div><b>'+c.name+'</b><small>Walk '+c.walk+' • Drive '+c.drive.toFixed(2)+'</small></div>';
+    const btn=document.createElement('button');
+    btn.textContent=player.charIdx===i?'WEARING':'SELECT';
+    btn.disabled=(player.charIdx===i);
+    btn.onclick=()=>{
+      player.charIdx=i;
+      updatePlayerModel();
+      SFX.click();
+      showBanner('CHARACTER: '+c.name,'#a855f7','');
+      closeShop();
+      updateHUD();
+    };
+    div.appendChild(btn);
+    items.appendChild(div);
+  });
+  panel.style.display='flex';
+}
+function closeShop(){ $('shopPanel').style.display='none'; }
+
+// =================== ACTIONS ===================
+function doAction(){
+  // 1. In vehicle
+  if(player.inCar){
+    const s=nearService();
+    if(s && s.kind==='gas' && player.inCar.kind!=='bike' && player.inCar.kind!=='boat' && player.inCar.fuel<100){ refuel(); return; }
+    if(s && s.kind==='repair' && player.inCar.hp<player.inCar.maxHp){ repairCar(); return; }
+    exitCar(); return;
+  }
+  // 2. On foot: near service
+  const s=nearService();
+  if(s){
+    if(s.kind==='weapon'){ openWeaponShop(); return; }
+    if(s.kind==='clothes'){ openClothesShop(); return; }
+  }
+  // 3. Near vehicle
+  let best=null, bd=7.5;
+  for(const c of cars){
+    if(c.wrecked||c.driverPlayer) continue;
+    const d=dist2D(player.x,player.z,c.x,c.z);
+    if(d<bd){ bd=d; best=c; }
+  }
+  if(best) enterCar(best);
+}
+
+// =================== DAMAGE ===================
 function damagePlayerCar(dmg){
   if(!player.inCar) return;
   const c=player.inCar;
@@ -1327,6 +1725,7 @@ function killPed(idx){
   sparks(p.x,1.1,p.z,7,0xdc2626); SFX.hit();
 }
 
+// =================== SHOOTING ===================
 function spawnBullet(x,y,z,dx,dz,speed,dmg,enemy){
   const mesh=new THREE.Mesh(bulletGeo, enemy?bulletMatE:bulletMatP);
   mesh.position.set(x,y,z); mesh.rotation.y=Math.atan2(dx,dz);
@@ -1336,7 +1735,8 @@ function spawnBullet(x,y,z,dx,dz,speed,dmg,enemy){
 function playerShoot(dt){
   state.shootCD-=dt;
   if(!state.shooting||state.shootCD>0) return;
-  state.shootCD=player.inCar?0.22:0.16;
+  const w=currentWeapon();
+  state.shootCD=w.rate;
   const car=player.inCar;
   let ox,oz,oy,fx,fz;
   if(car){
@@ -1359,7 +1759,14 @@ function playerShoot(dt){
     const dx=best.x-ox, dz=best.z-oz, d=Math.hypot(dx,dz)||1;
     fx=dx/d; fz=dz/d;
   }
-  spawnBullet(ox,oy,oz,fx,fz,62,26,false);
+  const shots = w.id===2 ? 5 : 1;
+  for(let s=0; s<shots; s++){
+    const sp=w.spread;
+    const rx=fx+ (Math.random()-0.5)*sp;
+    const rz=fz+ (Math.random()-0.5)*sp;
+    const rl=Math.hypot(rx,rz)||1;
+    spawnBullet(ox,oy,oz,rx/rl,rz/rl,62,w.dmg,false);
+  }
   SFX.gun();
   spawnParticle(ox+fx*1.1,oy,oz+fz*1.1,fx*4,0.4,fz*4,0xffe066,0.55,0.06,0);
 }
@@ -1376,7 +1783,7 @@ function updateBullets(dt){
     b.life-=dt; b.x+=b.vx*dt; b.z+=b.vz*dt;
     b.mesh.position.set(b.x,b.y,b.z);
     let dead=false;
-    if(b.life<=0 || Math.abs(b.x)>97 || Math.abs(b.z)>97 || blocked(b.x,b.z,0.15)){ dead=true; if(blocked(b.x,b.z,0.15)) sparks(b.x,1.1,b.z,3,0xcccccc); }
+    if(b.life<=0 || Math.abs(b.x)>180 || Math.abs(b.z)>96 || blocked(b.x,b.z,0.15)){ dead=true; if(blocked(b.x,b.z,0.15)) sparks(b.x,1.1,b.z,3,0xcccccc); }
     if(!dead){
       if(b.enemy){
         if(player.inCar){
@@ -1565,6 +1972,17 @@ function updateCarVisuals(dt){
       if(w.front) w.group.rotation.y=c.steerVis||0;
       w.spinner.rotation.x += c.speed*dt/0.36;
     }
+    // Boat wake
+    if(c.wake){
+      const s=Math.min(1,Math.abs(c.speed)/20);
+      c.wake.material.opacity = 0.3*s;
+      c.wake.scale.set(1+s*0.5, 1+s*1.5, 1);
+    }
+    // Boat bobbing
+    if(c.kind==='boat'){
+      c.group.position.y = Math.sin(state.time*2+c.x*0.1)*0.06;
+      c.group.rotation.z = Math.sin(state.time*1.5+c.x*0.2)*0.03;
+    }
   }
 }
 
@@ -1583,7 +2001,7 @@ function updateMission(dt){
   if(m.type==='steal_car'){
     if(!state.stolenTarget && state.targetCar && player.inCar===state.targetCar){
       state.stolenTarget=true;
-      showBanner('CAR STOLEN!','#38bdf8','Take it to the drop zone');
+      showBanner('VEHICLE STOLEN!','#38bdf8','Take it to the drop zone');
     }
     if(state.stolenTarget && state.targetCar && player.inCar===state.targetCar && state.drop){
       if(dist2D(px,pz,state.drop.x,state.drop.z)<9) completeMission();
@@ -1650,13 +2068,24 @@ function updatePlayer(dt){
   if(player.inCar){
     const car=player.inCar;
     const ch=currentChar();
+    const isBoat=car.kind==='boat';
+    const isBike=car.kind==='bike';
+    const isMoto=car.kind==='moto';
+    const checkFn=isBoat?boatBlocked:blocked;
+
+    // Fuel check
+    const hasFuel = isBike || car.fuel > 0;
     const throttle=-mv.y, steer=-mv.x;
-    const boosting=(runHeld && throttle>0.15 && state.nitro>1);
+    const boosting=(runHeld && throttle>0.15 && state.nitro>1 && hasFuel);
     state.boosting=boosting;
     if(boosting){ state.nitro=Math.max(0,state.nitro-26*dt); } else { state.nitro=Math.min(100,state.nitro+12*dt); }
     const maxSp=car.spec.maxSpeed*ch.drive*(boosting?1.32:1);
-    if(throttle>0.05){
-      car.speed += car.spec.accel*ch.drive*(boosting?1.45:1)*throttle*dt;
+
+    // No fuel - can't accelerate (but can coast)
+    const effectiveThrottle = hasFuel ? throttle : 0;
+
+    if(effectiveThrottle>0.05){
+      car.speed += car.spec.accel*ch.drive*(boosting?1.45:1)*effectiveThrottle*dt;
     } else if(throttle<-0.05){
       if(car.speed>0.5) car.speed -= 34*dt;
       else car.speed -= car.spec.accel*0.55*dt;
@@ -1666,35 +2095,51 @@ function updatePlayer(dt){
     car.speed -= car.speed*0.12*dt;
     car.speed = clamp(car.speed, -9, maxSp);
     if(jumpReq>0){ car.speed*=Math.pow(0.03,dt); jumpReq=0; }
-    const turn=2.4*Math.min(1,Math.abs(car.speed)/6)*Math.sign(car.speed||1);
+
+    // Fuel use
+    if(!isBike && Math.abs(car.speed)>0.5){
+      car.fuel = Math.max(0, car.fuel - car.spec.fuelUse*dt*0.9);
+      if(car.fuel<=0 && Math.random()<0.02) showBanner('OUT OF FUEL!','#ef4444','Find a gas station');
+    }
+
+    const turnRate = isMoto ? 3.0 : (isBike ? 3.5 : 2.4);
+    const turn=turnRate*Math.min(1,Math.abs(car.speed)/6)*Math.sign(car.speed||1);
     car.angle += steer*turn*dt;
-    car.steerVis = steer*0.42;
+    car.steerVis = steer*(isMoto?0.5:0.42);
+
     const nx=car.x+Math.sin(car.angle)*car.speed*dt;
     const nz=car.z+Math.cos(car.angle)*car.speed*dt;
     let hit=false;
-    if(!blocked(nx,car.z,1.45)) car.x=nx; else hit=true;
-    if(!blocked(car.x,nz,1.45)) car.z=nz; else hit=true;
-    car.x=clamp(car.x,-92,92); car.z=clamp(car.z,-92,92);
+    if(!checkFn(nx,car.z,isBoat?2.2:1.45)) car.x=nx; else hit=true;
+    if(!checkFn(car.x,nz,isBoat?2.2:1.45)) car.z=nz; else hit=true;
+    if(!isBoat){ car.x=clamp(car.x,-92,102); car.z=clamp(car.z,-92,92); }
+
     if(hit && Math.abs(car.speed)>6){
       sparks(car.x+Math.sin(car.angle)*2,1,car.z+Math.cos(car.angle)*2,5,0xffd166);
       state.shake=Math.max(state.shake,0.22); SFX.hit();
       damagePlayerCar(Math.abs(car.speed)*0.6);
       car.speed*=-0.12;
     } else if(hit) car.speed*=0.25;
-    for(const o of cars){
-      if(o===car||o.wrecked) continue;
-      const d=dist2D(car.x,car.z,o.x,o.z);
-      if(d<3.0 && d>0.01){
-        if(Math.abs(car.speed)>4){ damageCar(o, Math.abs(car.speed)*2.2); damagePlayerCar(Math.abs(car.speed)*0.5); sparks((car.x+o.x)/2,1,(car.z+o.z)/2,4,0xffd166); state.shake=Math.max(state.shake,0.25); }
-        const push=(3.0-d)*0.5;
-        o.x += (o.x-car.x)/(d||1)*push; o.z += (o.z-car.z)/(d||1)*push;
-        car.speed*=0.55;
+
+    // Collisions with other cars (skip if boat)
+    if(!isBoat){
+      for(const o of cars){
+        if(o===car||o.wrecked) continue;
+        if(o.kind==='boat') continue;
+        const d=dist2D(car.x,car.z,o.x,o.z);
+        if(d<3.0 && d>0.01){
+          if(Math.abs(car.speed)>4){ damageCar(o, Math.abs(car.speed)*2.2); damagePlayerCar(Math.abs(car.speed)*0.5); sparks((car.x+o.x)/2,1,(car.z+o.z)/2,4,0xffd166); state.shake=Math.max(state.shake,0.25); }
+          const push=(3.0-d)*0.5;
+          o.x += (o.x-car.x)/(d||1)*push; o.z += (o.z-car.z)/(d||1)*push;
+          car.speed*=0.55;
+        }
+      }
+      for(let j=peds.length-1;j>=0;j--){
+        const p=peds[j];
+        if(dist2D(car.x,car.z,p.x,p.z)<2.0 && Math.abs(car.speed)>3){ killPed(j); }
       }
     }
-    for(let j=peds.length-1;j>=0;j--){
-      const p=peds[j];
-      if(dist2D(car.x,car.z,p.x,p.z)<2.0 && Math.abs(car.speed)>3){ killPed(j); }
-    }
+
     if(boosting && Math.random()<0.8){
       const bx=car.x-Math.sin(car.angle)*2.4, bz=car.z-Math.cos(car.angle)*2.4;
       spawnParticle(bx,0.6,bz,(Math.random()-0.5)*1.5,0.4,(Math.random()-0.5)*1.5,0x38bdf8,0.6,0.25,0);
@@ -1715,7 +2160,7 @@ function updatePlayer(dt){
     let moving=false;
     if(len>0.1){
       dx/=len; dz/=len; moving=true;
-      const nx=clamp(player.x+dx*sp*dt,-92,92), nz=clamp(player.z+dz*sp*dt,-92,92);
+      const nx=clamp(player.x+dx*sp*dt,-92,102), nz=clamp(player.z+dz*sp*dt,-92,92);
       if(!blocked(nx,player.z,0.45)) player.x=nx;
       if(!blocked(player.x,nz,0.45)) player.z=nz;
       player.angle=Math.atan2(dx,dz);
@@ -1819,7 +2264,7 @@ function setupInput(){
   resetJoy();
 
   document.addEventListener('pointerdown', e=>{
-    if(e.target.closest('.ui')||e.target.closest('button')||e.target.closest('#menuPanel')||e.target.closest('#startScreen')) return;
+    if(e.target.closest('.ui')||e.target.closest('button')||e.target.closest('#menuPanel')||e.target.closest('#startScreen')||e.target.closest('#shopPanel')) return;
     if(!state.started) return;
     if(e.clientX < innerWidth*0.46 && e.clientY > innerHeight*0.4 && joyId===null){
       joyId=e.pointerId;
@@ -1870,6 +2315,9 @@ function setupInput(){
     if(e.code==='KeyC'||e.code==='Tab') swapReq++;
     if(e.code==='KeyE') state.shooting=true;
     if(e.code==='ShiftLeft'||e.code==='ShiftRight') runHeld=true;
+    if(e.code==='Digit1'){ player.weapon=0; updateHUD(); }
+    if(e.code==='Digit2'&&player.ownedWeapons[1]){ player.weapon=1; updateHUD(); }
+    if(e.code==='Digit3'&&player.ownedWeapons[2]){ player.weapon=2; updateHUD(); }
   });
   addEventListener('keyup', e=>{
     key[e.code]=false;
@@ -1901,16 +2349,30 @@ function updateHUD(){
   const verTitle=state.curVer?state.curVer.title:'';
   $('statsTitle').textContent='MEHRAS CITY  •  '+verTitle;
   let mode='On Foot';
-  if(player.inCar) mode='Driving '+player.inCar.spec.name;
+  if(player.inCar){
+    const kind=player.inCar.kind;
+    const vtype=kind==='boat'?'Boat':(kind==='moto'?'Moto':(kind==='bike'?'Bike':'Car'));
+    mode='Driving '+player.inCar.spec.name+' ('+vtype+')';
+  }
   $('statsLine').textContent=ch.name+' — '+mode;
   $('hpFill').style.width=Math.max(0,Math.min(100,player.hp))+'%';
   $('hpText').textContent='HP '+Math.max(0,Math.round(player.hp));
   $('moneyText').textContent='$'+state.money;
+  // Fuel
+  const car=player.inCar;
+  const showFuel = car && car.kind!=='bike' && car.kind!=='boat';
+  $('fuelRow').style.display = showFuel?'flex':'none';
+  $('fuelBar').style.display = showFuel?'block':'none';
+  if(showFuel){
+    $('fuelFill').style.width=Math.max(0,Math.min(100,car.fuel))+'%';
+    $('fuelText').textContent=Math.round(car.fuel)+'%';
+  }
   const stars=$('stars');
   let s='';
   for(let i=0;i<5;i++) s += (i<state.wanted?'★':'☆');
   stars.textContent=s;
   stars.style.color=state.wanted>0?'#facc15':'#94a3b8';
+  $('weaponText').textContent=currentWeapon().name;
   if(!m) return;
   $('mTitle').textContent=m.id+'/50 — '+m.title;
   $('mDesc').textContent=m.desc;
@@ -1926,6 +2388,7 @@ function updateHUD(){
   if(state.missionDone) $('mTime').textContent='MISSION COMPLETE';
   else if(state.missionFailed) $('mTime').textContent='FAILED — RETRYING';
   else $('mTime').textContent='TIME '+Math.max(0,Math.ceil(state.timer))+'s';
+  // Speedo
   const sp=$('speedo');
   if(player.inCar){
     sp.style.display='block';
@@ -1934,6 +2397,25 @@ function updateHUD(){
     $('nitroFill').style.width=state.nitro+'%';
   } else {
     sp.style.display='none';
+  }
+  // Context hint
+  const hintEl=$('hint');
+  if(state.started){
+    if(player.inCar){
+      const s=nearService();
+      if(s && s.kind==='gas' && player.inCar.kind!=='bike' && player.inCar.kind!=='boat' && player.inCar.fuel<100){
+        hintEl.textContent='Press F to REFUEL ($'+Math.ceil((100-player.inCar.fuel)*0.5)+')';
+        hintEl.style.display='block';
+      } else if(s && s.kind==='repair' && player.inCar.hp<player.inCar.maxHp){
+        hintEl.textContent='Press F to REPAIR ($'+Math.ceil((player.inCar.maxHp-player.inCar.hp)*1)+')';
+        hintEl.style.display='block';
+      } else { hintEl.style.display='none'; }
+    } else {
+      const s=nearService();
+      if(s && s.kind==='weapon'){ hintEl.textContent='Press F to open WEAPON SHOP'; hintEl.style.display='block'; }
+      else if(s && s.kind==='clothes'){ hintEl.textContent='Press F to open CLOTHING STORE'; hintEl.style.display='block'; }
+      else { hintEl.style.display='none'; }
+    }
   }
 }
 function renderMenu(){
@@ -1962,7 +2444,7 @@ function renderMenu(){
   sb.textContent='Sound: '+(settings.sound?'ON':'OFF');
   sb.onclick=()=>{ settings.sound=!settings.sound; saveSettings(); SFX.setVolume(0.85); sb.textContent='Sound: '+(settings.sound?'ON':'OFF'); };
 }
-function saveSettings(){ try{ localStorage.setItem('mehras_settings_v3', JSON.stringify(settings)); }catch(e){} }
+function saveSettings(){ try{ localStorage.setItem('mehras_settings_v4', JSON.stringify(settings)); }catch(e){} }
 function startFromMenu(verId, idx){
   $('menuPanel').style.display='none';
   if(!state.started){ startGame(verId, idx); }
@@ -1981,9 +2463,11 @@ function setupUI(){
   $('startMenuBtn').onclick=()=>{ SFX.init(); SFX.resume(); $('menuPanel').style.display='flex'; renderMenu(); };
   $('menuBtn').onclick=()=>{ SFX.click(); $('menuPanel').style.display='flex'; renderMenu(); };
   $('closeMenu').onclick=()=>{ SFX.click(); $('menuPanel').style.display='none'; };
+  $('closeShop').onclick=()=>{ SFX.click(); closeShop(); };
   $('resetProg').onclick=()=>{
-    try{ localStorage.removeItem('mehras_save_v3'); }catch(e){}
-    state.money=0; state.ver=1; state.missionIdx=0;
+    try{ localStorage.removeItem('mehras_save_v4'); }catch(e){}
+    state.money=500; state.ver=1; state.missionIdx=0;
+    player.weapon=0; player.ownedWeapons=[true,false,false];
     $('menuPanel').style.display='none';
     if(state.started) startMission(1,0);
     else { $('startScreen').style.display='flex'; }
@@ -2000,19 +2484,26 @@ function drawMinimap(){
   c.save();
   c.beginPath(); c.arc(W/2,H/2,W/2-3,0,Math.PI*2); c.clip();
   c.fillStyle='#0b1220'; c.fillRect(0,0,W,H);
+  // Water area
+  c.fillStyle='#1e40af';
+  const wStart=cWToMap(D.water.minX, 0)[0];
+  c.fillRect(wStart, 0, W, H);
   const sc=(W/2-8)/66;
   const toMap=(x,z)=>[W/2+(x-player.x)*sc, H/2+(z-player.z)*sc];
+  function cWToMap(x,z){ return [W/2+(x-player.x)*sc, H/2+(z-player.z)*sc]; }
+  // Roads (city only)
   c.strokeStyle='#2f3743'; c.lineWidth=6.2*sc;
   const startX=Math.floor((player.x-70)/20)*20;
-  for(let x=startX; x<=player.x+70; x+=20){
+  for(let x=startX; x<=Math.min(96, player.x+70); x+=20){
     const p=toMap(x,player.z);
     c.beginPath(); c.moveTo(p[0],0); c.lineTo(p[0],H); c.stroke();
   }
   const startZ=Math.floor((player.z-70)/20)*20;
   for(let z=startZ; z<=player.z+70; z+=20){
-    const p=toMap(player.x,z);
-    c.beginPath(); c.moveTo(0,p[1]); c.lineTo(W,p[1]); c.stroke();
+    const p=toMap(Math.min(96,player.x),z);
+    c.beginPath(); c.moveTo(0,p[1]); c.lineTo(p[0],p[1]); c.stroke();
   }
+  // Districts
   for(const d of D.districts){
     const p=toMap(d.x,d.z);
     if(p[0]<-30||p[0]>W+30||p[1]<-30||p[1]>H+30) continue;
@@ -2021,11 +2512,21 @@ function drawMinimap(){
     c.beginPath(); c.arc(p[0],p[1],24*sc,0,Math.PI*2); c.fill();
     c.globalAlpha=1;
   }
+  // Services
+  for(const s of D.services){
+    const p=toMap(s.x,s.z);
+    if(p[0]<-10||p[0]>W+10||p[1]<-10||p[1]>H+10) continue;
+    c.fillStyle='#'+new THREE.Color(s.color).getHexString();
+    c.beginPath(); c.arc(p[0],p[1],4,0,Math.PI*2); c.fill();
+    c.strokeStyle='#fff'; c.lineWidth=1.2; c.stroke();
+  }
+  // Objective
   if(state.objective){
     const o=toMap(state.objective.x,state.objective.z);
     c.fillStyle='#ffd21f'; c.beginPath(); c.arc(o[0],o[1],4.2,0,Math.PI*2); c.fill();
     c.strokeStyle='#ffd21f'; c.lineWidth=2; c.beginPath(); c.arc(o[0],o[1],7+Math.sin(state.time*6)*1.5,0,Math.PI*2); c.stroke();
   }
+  // Cars
   for(const car of cars){
     if(car.wrecked) continue;
     const p=toMap(car.x,car.z);
@@ -2033,25 +2534,21 @@ function drawMinimap(){
     if(car===player.inCar) continue;
     if(car.isPolice && state.wanted>0) c.fillStyle=(Math.sin(state.time*18)>0)?'#ef4444':'#3b82f6';
     else if(car.isTarget) c.fillStyle='#f97316';
+    else if(car.kind==='boat') c.fillStyle='#38bdf8';
+    else if(car.kind==='moto') c.fillStyle='#facc15';
+    else if(car.kind==='bike') c.fillStyle='#a3e635';
     else if(car.category==='traffic') c.fillStyle='#94a3b8';
     else c.fillStyle='#64748b';
     c.fillRect(p[0]-2.2,p[1]-2.2,4.4,4.4);
   }
+  // Peds
   c.fillStyle='#cbd5e1';
   for(const p of peds){
     const m=toMap(p.x,p.z);
     if(m[0]<0||m[0]>W||m[1]<0||m[1]>H) continue;
     c.fillRect(m[0]-1,m[1]-1,2,2);
   }
-  if(state.curMission){
-    if(state.curMission.type==='collect'){
-      c.fillStyle='#22c55e';
-      for(const p of state.pickups){ if(p.taken) continue; const m=toMap(p.x,p.z); c.beginPath(); c.arc(m[0],m[1],2.5,0,Math.PI*2); c.fill(); }
-    } else if(state.curMission.type==='race'){
-      const cp=state.checkpoints[state.checkpointIdx];
-      if(cp){ const m=toMap(cp.x,cp.z); c.strokeStyle='#38bdf8'; c.lineWidth=2.5; c.beginPath(); c.arc(m[0],m[1],5,0,Math.PI*2); c.stroke(); }
-    }
-  }
+  // Player arrow
   const pp=toMap(player.x,player.z);
   const ang=player.inCar?player.inCar.angle:player.angle;
   c.save(); c.translate(pp[0],pp[1]); c.rotate(-ang+Math.PI);
@@ -2073,22 +2570,15 @@ function animate(){
     return;
   }
 
+  // Water wave animation
+  if(waterMesh){
+    waterMesh.position.y = 0.1 + Math.sin(state.time*0.8)*0.04;
+  }
+
   updateMission(dt);
 
   if(swapReq>0){ swapReq=0; switchCharacter(); }
-  if(interactReq>0){
-    interactReq=0;
-    if(player.inCar) exitCar();
-    else {
-      let best=null,bd=6.0;
-      for(const c of cars){
-        if(c.wrecked||c.driverPlayer) continue;
-        const d=dist2D(player.x,player.z,c.x,c.z);
-        if(d<bd){ bd=d; best=c; }
-      }
-      if(best) enterCar(best);
-    }
-  }
+  if(interactReq>0){ interactReq=0; doAction(); }
   if(state.shooting) playerShoot(dt);
   else state.shootCD=Math.max(0,state.shootCD-dt);
 
@@ -2125,8 +2615,8 @@ function boot(){
   setupInput();
   setupUI();
   try{
-    const s=JSON.parse(localStorage.getItem('mehras_save_v3'));
-    if(s){ state.ver=s.ver||1; state.missionIdx=s.missionIdx||0; state.money=s.money||0; }
+    const s=JSON.parse(localStorage.getItem('mehras_save_v4'));
+    if(s){ state.ver=s.ver||1; state.missionIdx=s.missionIdx||0; state.money=s.money||500; }
   }catch(e){}
   state.curVer=D.versions.find(v=>v.id===state.ver)||D.versions[0];
   state.curMission=state.curVer.missions[state.missionIdx];
@@ -2141,4 +2631,4 @@ boot();
 })();
 </script>
 </body>
-</html>
+  </html>
