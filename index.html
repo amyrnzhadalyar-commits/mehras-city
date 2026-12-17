@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>DEAD ZONE — Patrick Server</title>
+<title>DEAD ZONE — Patrick Server v3</title>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -61,30 +61,49 @@ button:disabled{opacity:.35;cursor:not-allowed}
 #comboTxt{position:absolute;left:50%;top:112px;transform:translateX(-50%);font-size:20px;font-weight:900;color:#facc15;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s;letter-spacing:1px}
 #comboTxt.show{opacity:1}
 #promptTxt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);font-size:13px;font-weight:900;color:#facc15;background:rgba(0,0,0,.85);padding:10px 20px;border-radius:10px;border:2px solid #facc15;display:none;letter-spacing:1px;text-align:center}
-#voiceBtn{position:absolute;right:14px;bottom:44px;pointer-events:auto;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:800;cursor:pointer;width:auto}
-#voiceBtn.on{background:rgba(34,197,94,.85);border-color:#22c55e}
-#voiceBtn.muted{background:rgba(220,38,38,.85);border-color:#ef4444}
 
-/* Player list panel */
+/* MIC BUTTON — moved to visible spot below minimap */
+#voiceBtn{
+  position:absolute;
+  right:14px;
+  top:210px;
+  pointer-events:auto;
+  padding:10px 16px;
+  border-radius:10px;
+  border:2px solid #22c55e;
+  background:rgba(22,163,74,.85);
+  color:#fff;
+  font-size:12px;
+  font-weight:900;
+  cursor:pointer;
+  width:auto;
+  letter-spacing:1px;
+  box-shadow:0 3px 10px rgba(0,0,0,.5);
+  display:none;
+}
+#voiceBtn.show{display:block}
+#voiceBtn.muted{background:rgba(220,38,38,.85);border-color:#ef4444}
+#voiceBtn.off{background:rgba(0,0,0,.75);border-color:#64748b}
+
+/* PLAYER LIST — always visible in online */
 #playerListPanel{
   position:absolute;
   left:14px;
   top:120px;
-  background:rgba(0,0,0,.72);
-  border:1px solid rgba(255,255,255,.2);
-  border-radius:8px;
+  background:rgba(0,0,0,.78);
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:10px;
   padding:8px 10px;
   min-width:130px;
   max-width:200px;
   display:none;
   font-size:11px;
-  pointer-events:none;
 }
 #playerListPanel.show{display:block}
-#playerListPanel .plp-title{font-size:9px;color:#facc15;font-weight:900;letter-spacing:1px;margin-bottom:4px;text-transform:uppercase}
+#playerListPanel .plp-title{font-size:9px;color:#facc15;font-weight:900;letter-spacing:1.5px;margin-bottom:5px;text-transform:uppercase}
 .plp-item{display:flex;align-items:center;gap:6px;padding:3px 0;color:#e2e8f0;font-weight:700}
-.plp-item .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.4)}
-.plp-item .you{font-size:8px;color:#facc15;margin-left:auto}
+.plp-item .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.5)}
+.plp-item .you{font-size:8px;color:#facc15;margin-left:auto;font-weight:900}
 
 #vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 22%,rgba(0,0,0,.95) 100%)}
 #lowHpVignette{position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,rgba(180,0,0,.85) 100%);opacity:0;transition:opacity .25s}
@@ -129,9 +148,6 @@ body.has-touch #touch{display:block}
 #waitingBox{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);text-align:center;padding:20px}
 #waitingBox.show{display:flex}
 #waitingBox .card{max-width:420px}
-#waitingPlayers{display:grid;gap:6px;margin:12px 0;text-align:left;max-height:180px;overflow:auto}
-.wplayer{padding:8px 12px;border-radius:6px;background:#1a2230;font-size:12px;display:flex;align-items:center;gap:8px}
-.wplayer .dot{width:10px;height:10px;border-radius:50%}
 
 @media (max-width:480px){
   #hpWrap{width:140px}
@@ -140,7 +156,8 @@ body.has-touch #touch{display:block}
   #btnReload{width:50px;height:50px;right:106px}
   #btnDash{width:50px;height:50px;right:26px;bottom:120px}
   #btnSwap{width:50px;height:50px;right:110px;bottom:110px}
-  #playerListPanel{font-size:10px;min-width:110px}
+  #voiceBtn{top:190px;padding:8px 12px;font-size:11px}
+  #playerListPanel{font-size:10px;min-width:110px;top:110px}
 }
 </style>
 </head>
@@ -191,7 +208,7 @@ body.has-touch #touch{display:block}
   <div id="weaponTxt">PISTOL · 12</div>
   <div id="reloadTxt">RELOADING...</div>
   <div id="promptTxt"></div>
-  <button id="voiceBtn">🎤 OFF</button>
+  <button id="voiceBtn" class="off">🎤 MIC OFF</button>
   <div id="playerListPanel">
     <div class="plp-title">👥 بازیکنان</div>
     <div id="plpItems"></div>
@@ -217,7 +234,6 @@ body.has-touch #touch{display:block}
   <div class="card">
     <h2 style="margin:0 0 8px" id="waitingTitle">در حال اتصال...</h2>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">سرور: <b style="color:#4ade80">پاتریک</b></div>
-    <div id="waitingPlayers"></div>
     <div id="waitingHint" style="font-size:11px;color:#64748b;margin-top:8px"></div>
   </div>
 </div>
@@ -249,11 +265,12 @@ const HOUSE = { x: 0, z: 35, hw: 4.5 };
 const FOREST = { x: 55, z: 55, radius: 20 };
 const FARM = { x: -40, z: 35, w: 10, h: 8 };
 const LAKE = { x: -45, z: -35, r: 12 };
+const SHOP = { x: 15, z: 40, w: 10, d: 8 };
 const BOUNDS = { player: 82, zSpawnMin: 86, zSpawnMax: 92, zBound: 92, wallR: 95 };
 
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
-const TOPIC_GAME = 'deadzone_patrick_v2/game';
-const TOPIC_HOST = 'deadzone_patrick_v2/host_id';
+const TOPIC_GAME = 'deadzone_patrick_v3/game';
+const TOPIC_HOST = 'deadzone_patrick_v3/host_id';
 const SERVER_NAME = 'پاتریک';
 
 const ICE_CONFIG = {
@@ -261,8 +278,7 @@ const ICE_CONFIG = {
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
   ]
 };
 
@@ -334,12 +350,10 @@ let spawnList = [], spawnTimer = 0, waveClearT = 0;
 let phase = 'menu';
 let firing = false;
 let playerAnimPhase = 0, time = 0, shakeT = 0, dmgFlashV = 0;
-let ambientTimer = 6;
-let lightningT = 10, lightningFlash = 0;
 let camInsideK = 0;
 let comboCount = 0, comboT = 0;
 let dayFactor = 0, dayTargetFactor = 0, dayTimer = 0;
-let houseRefs = null;
+let houseRefs = null, shopRefs = null;
 let cat = null;
 let door = null;
 let miniCtx = null;
@@ -358,10 +372,11 @@ let peer = null, voiceConns = new Map(), audioEls = new Map();
 let silentStream = null;
 let coinIdCounter = 1;
 let voiceCheckInterval = null;
+let playerListUpdateT = 0;
 
 const colliders = [];
 const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
-const tracersPool = [], bloodPool = [], ambientParticles = [];
+const tracersPool = [], bloodPool = [];
 const farmPlots = [], fishRefs = [];
 const keys = {};
 let joyId = null, joyCX = 0, joyCY = 0, joyX = 0, joyY = 0, joyActive = false;
@@ -393,10 +408,10 @@ const SFX = {
     } catch(e){}
   },
   shoot(kind){
-    if(kind === 'pistol') { this.tone('square', 420, 90, 0.09, 0.13); }
-    else if(kind === 'smg') { this.tone('square', 520, 160, 0.05, 0.09); }
-    else if(kind === 'shotgun') { this.tone('sawtooth', 190, 50, 0.2, 0.17); }
-    else { this.tone('square', 330, 70, 0.12, 0.14); }
+    if(kind === 'pistol') this.tone('square', 420, 90, 0.09, 0.13);
+    else if(kind === 'smg') this.tone('square', 520, 160, 0.05, 0.09);
+    else if(kind === 'shotgun') this.tone('sawtooth', 190, 50, 0.2, 0.17);
+    else this.tone('square', 330, 70, 0.12, 0.14);
   },
   hit(){ this.tone('triangle', 200, 100, 0.05, 0.07); },
   death(){ this.tone('sawtooth', 150, 45, 0.3, 0.13); },
@@ -416,11 +431,12 @@ const SFX = {
   bang(){ this.tone('sine', 80, 40, 0.2, 0.18); },
   breakDoor(){ this.tone('sawtooth', 150, 50, 0.4, 0.18); this.tone('square', 80, 40, 0.5, 0.2, 0.1); },
   boss(){ this.tone('sawtooth', 190, 55, 1.6, 0.2); this.tone('sine', 60, 28, 1.9, 0.24); },
-  err(){ this.tone('sawtooth', 200, 100, 0.15, 0.1); }
+  err(){ this.tone('sawtooth', 200, 100, 0.15, 0.1); },
+  shopBell(){ this.tone('sine', 800, 1000, 0.15, 0.08); this.tone('sine', 1000, 1200, 0.15, 0.07); }
 };
 
 // ============================================================
-//  PLAYER
+//  PLAYER STATE
 // ============================================================
 function freshPlayer(){
   return {
@@ -477,6 +493,9 @@ function resolveCollision(x, z, radius){
 function inHouse(x, z){
   return Math.abs(x - HOUSE.x) < 4.2 && z > HOUSE.z - 4.35 && z < HOUSE.z + 4.35;
 }
+function inShop(x, z){
+  return x > SHOP.x - 4.8 && x < SHOP.x + 4.8 && z > SHOP.z - 3.8 && z < SHOP.z + 4.2;
+}
 
 // ============================================================
 //  THREE INIT
@@ -524,6 +543,7 @@ function initThree(){
   buildArena();
   buildHouse();
   buildDoor();
+  buildShop();
   buildForest();
   buildScatteredTrees();
   buildBushes();
@@ -536,7 +556,6 @@ function initThree(){
   buildFireflies();
   initPools();
   initDmgPool();
-  initAmbientParticles();
 
   aimRing = new THREE.Mesh(
     new THREE.RingGeometry(0.35, 0.48, 24),
@@ -610,11 +629,11 @@ function makeLabelSprite(text, color){
   const c = document.createElement('canvas');
   c.width = 128; c.height = 48;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
   ctx.fillRect(0, 0, 128, 48);
   ctx.strokeStyle = color; ctx.lineWidth = 3;
   ctx.strokeRect(1, 1, 126, 46);
-  ctx.fillStyle = color; ctx.font = 'bold 24px Arial';
+  ctx.fillStyle = color; ctx.font = 'bold 22px Arial';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, 64, 26);
   const tex = new THREE.CanvasTexture(c);
@@ -712,7 +731,6 @@ function buildHouse(){
     new THREE.MeshStandardMaterial({ color: 0x22160c, roughness: 0.95 })
   );
   floor.position.y = 0.06;
-  floor.receiveShadow = true;
   g.add(floor);
 
   const interiorFloor = new THREE.Mesh(
@@ -721,7 +739,6 @@ function buildHouse(){
   );
   interiorFloor.rotation.x = -Math.PI / 2;
   interiorFloor.position.y = 0.14;
-  interiorFloor.receiveShadow = true;
   g.add(interiorFloor);
 
   const wallH = 3, wallT = 0.35;
@@ -738,16 +755,6 @@ function buildHouse(){
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, wallT), wallMat);
   lintel.position.set(0, wallH - 0.275, -half);
   g.add(lintel);
-
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
-  for(const sx of [-1, 1]){
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.44), frameMat);
-    post.position.set(sx * 1.62, 1.25, -half);
-    g.add(post);
-  }
-  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.14, 0.44), frameMat);
-  topBeam.position.set(0, 2.5, -half);
-  g.add(topBeam);
 
   const sWall = new THREE.Mesh(new THREE.BoxGeometry(9, wallH, wallT), southMat);
   sWall.position.set(0, wallH/2, half);
@@ -780,9 +787,6 @@ function buildHouse(){
   const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95 }));
   mattress.position.y = 0.75;
   bed.add(mattress);
-  const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.12, 2.0), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.95 }));
-  blanket.position.set(0, 0.93, 0.45);
-  bed.add(blanket);
   const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9 }));
   pillow.position.set(0, 0.98, -1.1);
   bed.add(pillow);
@@ -791,17 +795,6 @@ function buildHouse(){
   const bedLabel = makeLabelSprite('BED', '#22c55e');
   bedLabel.position.set(-3.15, 2.3, 0);
   g.add(bedLabel);
-
-  // KITCHEN
-  const counter = new THREE.Group();
-  const counterBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 4.0), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.85 }));
-  counterBody.position.y = 0.45;
-  counter.add(counterBody);
-  const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 4.1), new THREE.MeshStandardMaterial({ color: 0x8a8a92, roughness: 0.4, metalness: 0.6 }));
-  counterTop.position.y = 0.94;
-  counter.add(counterTop);
-  counter.position.set(4.05, 0, -1.0);
-  g.add(counter);
 
   // FRIDGE
   const fridge = new THREE.Group();
@@ -819,9 +812,6 @@ function buildHouse(){
   const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7 }));
   stoveBody.position.y = 0.55;
   stove.add(stoveBody);
-  const stoveTop = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.8 }));
-  stoveTop.position.y = 1.15;
-  stove.add(stoveTop);
   const fireGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6600 }));
   fireGlow.position.y = 1.32;
   stove.add(fireGlow);
@@ -845,14 +835,6 @@ function buildHouse(){
   table.position.set(0.5, 0, 2.0);
   g.add(table);
 
-  const rug = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.0, 3.0),
-    new THREE.MeshStandardMaterial({ color: 0x5c1a1a, roughness: 0.95 })
-  );
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.15, -0.5);
-  g.add(rug);
-
   const houseLabel = makeLabelSprite('HOME', '#ffd24d');
   houseLabel.position.set(0, 4.6, 0);
   houseLabel.scale.set(2.8, 1.1, 1);
@@ -866,12 +848,11 @@ function buildHouse(){
   colliders.push({ x: HX + half, z: HZ, hx: wallT/2, hz: 4.5 });
   colliders.push({ x: HX - half, z: HZ, hx: wallT/2, hz: 4.5 });
   colliders.push({ x: HX - 3.15, z: HZ, hx: 1.15, hz: 1.65 });
-  colliders.push({ x: HX + 4.05, z: HZ - 1.0, hx: 0.33, hz: 2.05 });
   colliders.push({ x: HX + 3.4, z: HZ - 3.6, hx: 0.48, hz: 0.42 });
   colliders.push({ x: HX + 3.8, z: HZ + 2.2, hx: 0.52, hz: 0.52 });
   colliders.push({ x: HX + 0.5, z: HZ + 2.0, r: 0.78 });
 
-  houseRefs = { group: g, roof, sWall, southMat, roofMat, interiorLight, fireLight, fireGlow };
+  houseRefs = { group: g, roof, sWall, interiorLight };
 
   cat = buildCat();
   cat.mesh = cat.group;
@@ -905,9 +886,6 @@ function buildDoor(){
     cross.position.set(1.5, 0.6 + i * 1.2, 0);
     group.add(cross);
   }
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), handleMat);
-  handle.position.set(2.6, 1.3, 0.12);
-  group.add(handle);
 
   const lockIndicator = new THREE.Mesh(
     new THREE.SphereGeometry(0.22, 10, 8),
@@ -928,6 +906,304 @@ function buildDoor(){
     targetAngle: -Math.PI * 0.55
   };
   group.rotation.y = door.currentAngle;
+}
+
+// ============================================================
+//  SHOP BUILDING — with shopkeeper, glass fridge, shelves!
+// ============================================================
+function buildShop(){
+  const SX = SHOP.x, SZ = SHOP.z;
+  const W = SHOP.w, D = SHOP.d, H = 4;
+  const halfW = W / 2, halfD = D / 2;
+
+  const g = new THREE.Group();
+  g.position.set(SX, 0, SZ);
+
+  // FLOOR
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(W, 0.15, D),
+    new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 })
+  );
+  floor.position.y = 0.08;
+  g.add(floor);
+
+  // BACK WALL (north side, -z)
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 0.85 });
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.3), wallMat);
+  backWall.position.set(0, H/2, -halfD);
+  g.add(backWall);
+
+  // SIDE WALLS
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, H, D), wallMat);
+  leftWall.position.set(-halfW, H/2, 0);
+  g.add(leftWall);
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, H, D), wallMat);
+  rightWall.position.set(halfW, H/2, 0);
+  g.add(rightWall);
+
+  // ROOF (semi-transparent so player can see inside from above)
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.5, 0.3, D + 0.5),
+    new THREE.MeshStandardMaterial({ color: 0x8b1a1a, roughness: 0.9, transparent: true, opacity: 0.35 })
+  );
+  roof.position.set(0, H + 0.15, 0);
+  g.add(roof);
+
+  // FRONT AWNING (red/white stripes suggestion)
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.8, 0.15, 2.2),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.9 })
+  );
+  awning.position.set(0, H - 0.4, halfD + 1.0);
+  awning.rotation.x = -0.35;
+  g.add(awning);
+
+  // SIGN
+  const sign = makeLabelSprite('SHOP', '#facc15');
+  sign.position.set(0, H + 1.6, 0);
+  sign.scale.set(6.5, 1.7, 1);
+  g.add(sign);
+
+  // ===== COUNTER =====
+  const counterMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(8, 1.0, 0.7), counterMat);
+  counter.position.set(0, 0.5, -halfD + 1.6);
+  g.add(counter);
+  const counterTop = new THREE.Mesh(
+    new THREE.BoxGeometry(8.2, 0.1, 0.85),
+    new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.7 })
+  );
+  counterTop.position.set(0, 1.05, -halfD + 1.6);
+  g.add(counterTop);
+
+  // CASH REGISTER
+  const register = new THREE.Group();
+  const regBase = new THREE.Mesh(
+    new THREE.BoxGeometry(0.6, 0.15, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5, metalness: 0.5 })
+  );
+  regBase.position.y = 0.08;
+  register.add(regBase);
+  const regTop = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.35, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, metalness: 0.6 })
+  );
+  regTop.position.set(0, 0.28, -0.15);
+  regTop.rotation.x = -0.3;
+  register.add(regTop);
+  register.position.set(-3, 1.15, -halfD + 1.6);
+  g.add(register);
+
+  // ===== SHOPKEEPER (behind counter) =====
+  const keeper = new THREE.Group();
+  const kBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.42, 1.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.85 })
+  );
+  kBody.position.y = 0.6;
+  keeper.add(kBody);
+  const kHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.8 })
+  );
+  kHead.position.y = 1.45;
+  keeper.add(kHead);
+  const kHat = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 })
+  );
+  kHat.position.y = 1.72;
+  keeper.add(kHat);
+  const kEyes = new THREE.Group();
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+  const kEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+  kEyeL.position.set(-0.1, 1.47, 0.22);
+  const kEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+  kEyeR.position.set(0.1, 1.47, 0.22);
+  kEyes.add(kEyeL, kEyeR);
+  keeper.add(kEyes);
+  keeper.position.set(0, 0, -halfD + 0.8);
+  g.add(keeper);
+
+  // Keeper label
+  const keeperLabel = makeLabelSprite('SHOPKEEPER', '#4ade80');
+  keeperLabel.position.set(0, 2.2, -halfD + 0.8);
+  keeperLabel.scale.set(2.4, 0.7, 1);
+  g.add(keeperLabel);
+
+  // ===== GLASS FRIDGE (left side) =====
+  const fridge = new THREE.Group();
+  fridge.position.set(-3.5, 0, -halfD + 4.2);
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.4, metalness: 0.6 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x88ccdd, roughness: 0.1, metalness: 0.3,
+    transparent: true, opacity: 0.32
+  });
+
+  // Back panel (dark blue for interior)
+  const fBack = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 3.2, 0.1),
+    new THREE.MeshStandardMaterial({ color: 0x1a3a55, roughness: 0.8, metalness: 0.4 })
+  );
+  fBack.position.set(0, 1.65, -0.75);
+  fridge.add(fBack);
+
+  // Side panels (metal)
+  const fSideL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.2, 1.5), frameMat);
+  fSideL.position.set(-1.3, 1.65, 0);
+  fridge.add(fSideL);
+  const fSideR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.2, 1.5), frameMat);
+  fSideR.position.set(1.3, 1.65, 0);
+  fridge.add(fSideR);
+
+  // Top/bottom
+  const fTop = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.15, 1.6), frameMat);
+  fTop.position.set(0, 3.3, 0);
+  fridge.add(fTop);
+  const fBot = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.15, 1.6), frameMat);
+  fBot.position.set(0, 0.1, 0);
+  fridge.add(fBot);
+
+  // Inside shelves (metallic white)
+  for(let i = 0; i < 3; i++){
+    const shelf = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.04, 1.35),
+      new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.5, metalness: 0.4 })
+    );
+    shelf.position.set(0, 0.7 + i * 0.9, 0);
+    fridge.add(shelf);
+  }
+
+  // === PRODUCTS INSIDE FRIDGE ===
+  const drinkColors = [
+    { c: 0xdc2626, name: 'COLA' },
+    { c: 0x2563eb, name: 'WATER' },
+    { c: 0x16a34a, name: 'JUICE' },
+    { c: 0xf59e0b, name: 'ENERGY' },
+    { c: 0x7c3aed, name: 'SODA' }
+  ];
+  for(let s = 0; s < 3; s++){
+    for(let i = 0; i < 5; i++){
+      const prod = drinkColors[(s * 5 + i) % drinkColors.length];
+      const can = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.1, 0.28, 8),
+        new THREE.MeshStandardMaterial({
+          color: prod.c, roughness: 0.4, metalness: 0.5,
+          emissive: prod.c, emissiveIntensity: 0.25
+        })
+      );
+      can.position.set(-1.0 + i * 0.5, 0.7 + s * 0.9 + 0.19, 0.15);
+      fridge.add(can);
+    }
+  }
+
+  // Glass front door
+  const fGlass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.05, 0.04), glassMat);
+  fGlass.position.set(0, 1.65, 0.78);
+  fridge.add(fGlass);
+
+  // Handle
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), frameMat);
+  handle.position.set(1.15, 1.65, 0.82);
+  fridge.add(handle);
+
+  // Interior light (cyan-blue for fridge feel)
+  const fridgeLight = new THREE.PointLight(0x88ddff, 2.2, 5);
+  fridgeLight.position.set(0, 2.6, 0.1);
+  fridge.add(fridgeLight);
+
+  // Label above
+  const fridgeLabel = makeLabelSprite('FRIDGE', '#38bdf8');
+  fridgeLabel.position.set(0, 3.7, 0.5);
+  fridgeLabel.scale.set(2, 0.65, 1);
+  fridge.add(fridgeLabel);
+
+  g.add(fridge);
+
+  // ===== SHELVES (right side) =====
+  const shelfUnit = new THREE.Group();
+  shelfUnit.position.set(3.5, 0, -halfD + 4.2);
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  const woodDark = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
+
+  // Back panel
+  const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.2, 0.08), woodDark);
+  shelfBack.position.set(0, 1.65, -0.72);
+  shelfUnit.add(shelfBack);
+
+  // Side frames
+  for(const sx of [-1, 1]){
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.2, 1.45), woodMat);
+    frame.position.set(sx * 1.22, 1.65, 0);
+    shelfUnit.add(frame);
+  }
+
+  // Top & bottom
+  const sTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.15, 1.45), woodMat);
+  sTop.position.set(0, 3.3, 0);
+  shelfUnit.add(sTop);
+  const sBot = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.15, 1.45), woodMat);
+  sBot.position.set(0, 0.1, 0);
+  shelfUnit.add(sBot);
+
+  // 4 shelf levels with products
+  const prodColors = [0xfacc15, 0xdc2626, 0x2563eb, 0x16a34a, 0x7c3aed, 0xf59e0b];
+  for(let s = 0; s < 4; s++){
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.05, 1.3), woodMat);
+    shelf.position.set(0, 0.7 + s * 0.72, 0);
+    shelfUnit.add(shelf);
+
+    // Products on each shelf (boxes of ammo/equipment)
+    for(let i = 0; i < 4; i++){
+      const color = prodColors[(s * 4 + i) % prodColors.length];
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.4, 0.32),
+        new THREE.MeshStandardMaterial({
+          color: color, roughness: 0.5, metalness: 0.3,
+          emissive: color, emissiveIntensity: 0.2
+        })
+      );
+      box.position.set(-0.85 + i * 0.55, 0.7 + s * 0.72 + 0.23, 0.15);
+      shelfUnit.add(box);
+    }
+  }
+
+  // Shelf label
+  const shelfLabel = makeLabelSprite('AMMO & GEAR', '#facc15');
+  shelfLabel.position.set(0, 3.7, 0.5);
+  shelfLabel.scale.set(2.2, 0.65, 1);
+  shelfUnit.add(shelfLabel);
+
+  g.add(shelfUnit);
+
+  // SHOP INTERIOR LIGHT
+  const shopLight = new THREE.PointLight(0xffdd88, 3.5, 18);
+  shopLight.position.set(0, 3.8, 0);
+  g.add(shopLight);
+
+  // EXTRA LIGHT for products visibility
+  const productLight = new THREE.PointLight(0xffffff, 1.5, 12);
+  productLight.position.set(0, 2.5, -1);
+  g.add(productLight);
+
+  scene.add(g);
+
+  // === COLLIDERS ===
+  // Back wall
+  colliders.push({ x: SX, z: SZ - halfD, hx: halfW, hz: 0.15 });
+  // Side walls
+  colliders.push({ x: SX - halfW, z: SZ, hx: 0.15, hz: halfD });
+  colliders.push({ x: SX + halfW, z: SZ, hx: 0.15, hz: halfD });
+  // Counter
+  colliders.push({ x: SX, z: SZ - halfD + 1.6, hx: 4, hz: 0.35 });
+  // Fridge
+  colliders.push({ x: SX - 3.5, z: SZ - halfD + 4.2, hx: 1.35, hz: 0.78 });
+  // Shelves
+  colliders.push({ x: SX + 3.5, z: SZ - halfD + 4.2, hx: 1.3, hz: 0.73 });
+
+  shopRefs = { group: g, keeper, fridge, shelfUnit };
 }
 
 function buildCat(){
@@ -979,11 +1255,6 @@ function buildCat(){
   tailGroup.add(tailMesh);
   g.add(tailGroup);
 
-  for(let i = 0; i < 3; i++){
-    const st = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.08), furDark);
-    st.position.set(0, 0.53, -0.12 + i * 0.14);
-    g.add(st);
-  }
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.45, 12),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false })
@@ -1057,19 +1328,6 @@ function updateCat(dt){
 
 function buildFarm(){
   const FX = FARM.x, FZ = FARM.z;
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 });
-  const postGeo = new THREE.BoxGeometry(0.2, 1.0, 0.2);
-  const posts = [
-    [FX-5, FZ-4], [FX+5, FZ-4], [FX-5, FZ+4], [FX+5, FZ+4],
-    [FX, FZ-4], [FX, FZ+4], [FX-5, FZ], [FX+5, FZ]
-  ];
-  posts.forEach(([x, z]) => {
-    const m = new THREE.Mesh(postGeo, postMat);
-    m.position.set(x, 0.5, z);
-    scene.add(m);
-    colliders.push({ x, z, r: 0.18 });
-  });
-
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.95 });
   const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a8a2a, roughness: 0.8, emissive: 0x143814, emissiveIntensity: 0.6 });
   const carrotMat = new THREE.MeshStandardMaterial({ color: 0xff8800, roughness: 0.7, emissive: 0x552200, emissiveIntensity: 0.4 });
@@ -1182,6 +1440,7 @@ function buildForest(){
       if(dist2D(tx, tz, c.x, c.z) < c.r + 1.6){ skip = true; break; }
     }
     if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) skip = true;
+    if(dist2D(tx, tz, SHOP.x, SHOP.z) < 10) skip = true;
     if(skip) continue;
 
     const tree = new THREE.Group();
@@ -1197,13 +1456,6 @@ function buildForest(){
     );
     foliage1.position.y = 4.5;
     tree.add(foliage1);
-    const foliage2 = new THREE.Mesh(
-      new THREE.ConeGeometry(1.5, 2.5, 7),
-      new THREE.MeshStandardMaterial({ color: 0x18321a, roughness: 0.9 })
-    );
-    foliage2.position.y = 6.2;
-    tree.add(foliage2);
-
     tree.position.set(tx, 0, tz);
     scene.add(tree);
     colliders.push({ x: tx, z: tz, r: 0.9 });
@@ -1224,6 +1476,7 @@ function buildScatteredTrees(){
     const tz = Math.sin(a) * r;
     if(dist2D(tx, tz, FOREST.x, FOREST.z) < FOREST.radius + 5) continue;
     if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) continue;
+    if(dist2D(tx, tz, SHOP.x, SHOP.z) < 10) continue;
     if(dist2D(tx, tz, FARM.x, FARM.z) < 9) continue;
     if(dist2D(tx, tz, LAKE.x, LAKE.z) < LAKE.r + 3) continue;
     let skip = false;
@@ -1240,10 +1493,6 @@ function buildScatteredTrees(){
     const f1 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.2, 7), folMat);
     f1.position.y = 4.2;
     tree.add(f1);
-    const f2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.2, 7), folMat);
-    f2.position.y = 5.8;
-    tree.add(f2);
-
     tree.position.set(tx, 0, tz);
     scene.add(tree);
     colliders.push({ x: tx, z: tz, r: 0.85 });
@@ -1254,8 +1503,7 @@ function buildScatteredTrees(){
 function buildBushes(){
   const mats = [
     new THREE.MeshStandardMaterial({ color: 0x142e1a, roughness: 0.95 }),
-    new THREE.MeshStandardMaterial({ color: 0x1a3620, roughness: 0.95 }),
-    new THREE.MeshStandardMaterial({ color: 0x0f2410, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: 0x1a3620, roughness: 0.95 })
   ];
   let placed = 0, tries = 0;
   const max = isMobile ? 20 : 45;
@@ -1266,6 +1514,7 @@ function buildBushes(){
     const bx = Math.cos(a) * r;
     const bz = Math.sin(a) * r;
     if(dist2D(bx, bz, HOUSE.x, HOUSE.z) < 8) continue;
+    if(dist2D(bx, bz, SHOP.x, SHOP.z) < 8) continue;
     if(dist2D(bx, bz, FARM.x, FARM.z) < 8) continue;
     if(dist2D(bx, bz, LAKE.x, LAKE.z) < LAKE.r + 2) continue;
     let skip = false;
@@ -1321,6 +1570,7 @@ function buildGrass(){
     const r = Math.hypot(x, z);
     if(r > BOUNDS.player + 4) continue;
     if(Math.abs(x - HOUSE.x) < HOUSE.hw + 0.8 && Math.abs(z - HOUSE.z) < HOUSE.hw + 0.8) continue;
+    if(Math.abs(x - SHOP.x) < SHOP.w/2 + 0.5 && Math.abs(z - SHOP.z) < SHOP.d/2 + 0.5) continue;
     if(Math.abs(x - FARM.x) < FARM.w/2 && Math.abs(z - FARM.z) < FARM.h/2) continue;
     if(dist2D(x, z, LAKE.x, LAKE.z) < LAKE.r + 1) continue;
     dummy.position.set(x, 0.35 + Math.random() * 0.15, z);
@@ -1345,17 +1595,10 @@ function buildStars(){
     const el = 0.08 + Math.random() * 0.55;
     const phi = Math.PI / 2 - el;
     const r = 420;
-    positions.push(
-      Math.cos(a) * Math.sin(phi) * r,
-      Math.cos(phi) * r,
-      Math.sin(a) * Math.sin(phi) * r
-    );
+    positions.push(Math.cos(a)*Math.sin(phi)*r, Math.cos(phi)*r, Math.sin(a)*Math.sin(phi)*r);
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: 0xffffff, size: 1.8, sizeAttenuation: false,
-    transparent: true, opacity: 0.75, fog: false
-  });
+  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false });
   stars = new THREE.Points(geo, mat);
   scene.add(stars);
 }
@@ -1368,15 +1611,6 @@ function buildMoon(){
   );
   moon.position.set(-160, 190, -290);
   moonGroup.add(moon);
-  const halo = new THREE.Mesh(
-    new THREE.SphereGeometry(34, 20, 14),
-    new THREE.MeshBasicMaterial({
-      color: 0xaabbdd, transparent: true, opacity: 0.15,
-      fog: false, depthWrite: false, blending: THREE.AdditiveBlending
-    })
-  );
-  halo.position.copy(moon.position);
-  moonGroup.add(halo);
   scene.add(moonGroup);
 }
 
@@ -1436,21 +1670,11 @@ function buildHerbNodes(){
       herb.add(stem);
       const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.75, emissive: 0x224422, emissiveIntensity: 0.5 });
       const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), leafMat);
-      leaf1.position.set(0.22, 0.62, 0);
-      leaf1.scale.set(1, 0.4, 1);
+      leaf1.position.set(0.22, 0.62, 0); leaf1.scale.set(1, 0.4, 1);
       herb.add(leaf1);
       const leaf2 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), leafMat);
-      leaf2.position.set(-0.22, 0.62, 0);
-      leaf2.scale.set(1, 0.4, 1);
+      leaf2.position.set(-0.22, 0.62, 0); leaf2.scale.set(1, 0.4, 1);
       herb.add(leaf2);
-      const leaf3 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), leafMat);
-      leaf3.position.set(0, 0.62, 0.22);
-      leaf3.scale.set(1, 0.4, 1);
-      herb.add(leaf3);
-      const glow = new THREE.PointLight(0x4ade80, 0.6, 3);
-      glow.position.y = 0.5;
-      herb.add(glow);
-
       herb.position.set(hx, 0, hz);
       scene.add(herb);
       herbNodes.push({ mesh: herb, x: hx, z: hz, picked: false, respawnT: 0 });
@@ -1459,10 +1683,15 @@ function buildHerbNodes(){
   }
 }
 
-function buildPlayer(){
+// ============================================================
+//  PLAYER MESH
+// ============================================================
+function buildPlayer(skinColor, accentColor){
+  const sc = skinColor !== undefined ? skinColor : mySkin.color;
+  const ac = accentColor !== undefined ? accentColor : mySkin.accent;
   const g = new THREE.Group();
-  const jacket = new THREE.MeshStandardMaterial({ color: mySkin.color, roughness: 0.78 });
-  const pants = new THREE.MeshStandardMaterial({ color: mySkin.accent, roughness: 0.9 });
+  const jacket = new THREE.MeshStandardMaterial({ color: sc, roughness: 0.78 });
+  const pants = new THREE.MeshStandardMaterial({ color: ac, roughness: 0.9 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xc9a074, roughness: 0.8 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.5, metalness: 0.5 });
 
@@ -1567,7 +1796,7 @@ function buildZombieMesh(type){
 }
 
 function initPools(){
-  for(let i=0;i<20;i++){
+  for(let i=0;i<24;i++){
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     const mat = new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0 });
@@ -1586,31 +1815,8 @@ function initPools(){
   }
 }
 
-function initAmbientParticles(){
-  const geo = new THREE.SphereGeometry(0.14, 4, 4);
-  for(let i=0;i<30;i++){
-    const mat = new THREE.MeshBasicMaterial({ color: 0x5a4030, transparent: true, opacity: 0.35, depthWrite: false });
-    const m = new THREE.Mesh(geo, mat);
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.random()*80;
-    m.position.set(Math.cos(a)*r, 0.5 + Math.random()*4, Math.sin(a)*r);
-    scene.add(m);
-    ambientParticles.push({ mesh: m, x: m.position.x, z: m.position.z, y: m.position.y, t: Math.random()*6, sp: 0.4 + Math.random()*0.6 });
-  }
-}
-
-function updateAmbientParticles(dt){
-  for(const p of ambientParticles){
-    p.t += dt * p.sp;
-    p.mesh.position.y = p.y + Math.sin(p.t) * 1.2;
-    p.mesh.position.x = p.x + Math.cos(p.t*0.7) * 2.5;
-    p.mesh.position.z = p.z + Math.sin(p.t*0.5) * 2.5;
-    p.mesh.material.opacity = 0.25 + Math.sin(p.t*1.3)*0.18;
-  }
-}
-
 function initDmgPool(){
-  for(let i=0;i<20;i++){
+  for(let i=0;i<24;i++){
     const canvas = document.createElement('canvas');
     canvas.width = 128; canvas.height = 64;
     const ctx = canvas.getContext('2d');
@@ -1690,7 +1896,7 @@ function spawnBlood(x, y, z, dx, dz, color){
     p.mesh.scale.setScalar(0.7 + Math.random()*0.8);
     p.mat.color.setHex(color || 0xaa1111);
     p.mat.opacity = 1;
-    if(++count >= 4) break;
+    if(++count >= 5) break;
   }
 }
 
@@ -1712,10 +1918,10 @@ function updateBlood(dt){
 // ============================================================
 function zombieStats(type, n){
   switch(type){
-    case 'runner': return { hp: 45 + n*7,  speed: 4.0 + Math.min(1.6, n*0.07), radius: 0.52, dmg: 7 };
-    case 'brute':  return { hp: 220 + n*28, speed: 1.7 + Math.min(0.5, n*0.02), radius: 0.95, dmg: 16 };
-    case 'boss':   return { hp: 420 + n*70, speed: 1.9, radius: 1.15, dmg: 24, boss: true };
-    default:       return { hp: 60 + n*9,  speed: 2.1 + Math.min(1.3, n*0.06), radius: 0.60, dmg: 9 };
+    case 'runner': return { hp: 40 + n*6,  speed: 4.0 + Math.min(1.6, n*0.07), radius: 0.52, dmg: 7 };
+    case 'brute':  return { hp: 180 + n*24, speed: 1.7 + Math.min(0.5, n*0.02), radius: 0.95, dmg: 16 };
+    case 'boss':   return { hp: 350 + n*60, speed: 1.9, radius: 1.15, dmg: 24, boss: true };
+    default:       return { hp: 50 + n*8,  speed: 2.1 + Math.min(1.3, n*0.06), radius: 0.60, dmg: 9 };
   }
 }
 
@@ -1738,14 +1944,15 @@ function spawnZombie(type){
   }
   const z = {
     id: 'z' + myId + '_' + (zombieIdCounter++),
-    type, x: sx, z: sz, hp: st.hp, maxHp: st.hp,
+    type, x: sx, z: sz, targetX: sx, targetZ: sz,
+    hp: st.hp, maxHp: st.hp,
     speed: st.speed, radius: st.radius, dmg: st.dmg,
     boss: !!st.boss, mesh: md.group, parts: md,
     dead: false, deathT: 0,
     fallDir: Math.random() < 0.5 ? 1 : -1,
     flash: 0, attackT: Math.random()*0.4,
     phase: Math.random()*6, lunge: 0,
-    isClient: false
+    isClient: false, targetAngle: 0
   };
   z.mesh.position.set(sx, 0, sz);
   scene.add(z.mesh);
@@ -1754,7 +1961,7 @@ function spawnZombie(type){
   if(isOnline && isHost && mqttClient && mqttClient.connected){
     mqttPublish({
       type: 'zombie_spawn', id: z.id, ztype: type, x: sx, z: sz,
-      hp: st.hp, speed: st.speed, radius: st.radius, dmg: st.dmg, boss: !!st.boss
+      hp: st.hp, radius: st.radius, boss: !!st.boss
     });
   }
   if(type === 'boss'){
@@ -1767,11 +1974,27 @@ function spawnZombie(type){
 
 function updateZombies(dt){
   if(phase !== 'playing') return;
-  // Host and solo simulate zombies
+
+  // ===== CLIENT: interpolate from network =====
   if(isOnline && !isHost){
-    // Client: interpolate towards synced positions
     for(const z of zombies){
-      if(z.dead) continue;
+      if(z.dead){
+        // Death animation
+        z.deathT += dt;
+        if(z.deathT < 0.45){
+          z.mesh.rotation.x = Math.min(Math.PI/2, z.deathT/0.45 * Math.PI/2) * (z.fallDir || 1);
+        }
+        if(z.deathT > 0.6){
+          z.mesh.position.y = -(z.deathT - 0.6) * 1.2;
+        }
+        if(z.deathT > 1.6){
+          scene.remove(z.mesh);
+          const idx = zombies.indexOf(z);
+          if(idx >= 0) zombies.splice(idx, 1);
+        }
+        continue;
+      }
+      // Interpolate towards target
       if(z.targetX !== undefined){
         z.x += (z.targetX - z.x) * Math.min(1, dt * 10);
         z.z += (z.targetZ - z.z) * Math.min(1, dt * 10);
@@ -1789,27 +2012,10 @@ function updateZombies(dt){
         }
       }
     }
-    // Handle death animations
-    for(let i = zombies.length - 1; i >= 0; i--){
-      const z = zombies[i];
-      if(z.dead){
-        z.deathT += dt;
-        if(z.deathT < 0.45){
-          z.mesh.rotation.x = Math.min(Math.PI/2, z.deathT/0.45 * Math.PI/2) * (z.fallDir || 1);
-        }
-        if(z.deathT > 0.6){
-          z.mesh.position.y = -(z.deathT - 0.6) * 1.2;
-        }
-        if(z.deathT > 1.6){
-          scene.remove(z.mesh);
-          zombies.splice(i, 1);
-        }
-      }
-    }
     return;
   }
 
-  // Host/solo simulation
+  // ===== HOST / SOLO: simulate =====
   for(let i = zombies.length - 1; i >= 0; i--){
     const z = zombies[i];
     if(z.dead){
@@ -1827,6 +2033,7 @@ function updateZombies(dt){
       continue;
     }
     if(!player) continue;
+
     const pIn = inHouse(player.x, player.z);
     const zIn = inHouse(z.x, z.z);
 
@@ -1843,7 +2050,7 @@ function updateZombies(dt){
     const dx = targetX - z.x, dz = targetZ - z.z;
     const dist = Math.hypot(dx, dz) || 0.001;
 
-    z.phase += dt * (z.speed * 1.6) * (1 - dayFactor * 0.2);
+    z.phase += dt * (z.speed * 1.6);
 
     if(z.flash > 0){
       z.flash -= dt;
@@ -1871,7 +2078,7 @@ function updateZombies(dt){
         }
       }
     } else {
-      const sp = z.speed * (1 - dayFactor * 0.25);
+      const sp = z.speed;
       z.x += (dx/dist) * sp * dt;
       z.z += (dz/dist) * sp * dt;
       z.mesh.rotation.y = Math.atan2(dx, dz);
@@ -1885,8 +2092,12 @@ function updateZombies(dt){
     z.mesh.rotation.x = z.lunge > 0 ? -0.3 * Math.sin(z.lunge/0.22 * Math.PI) : 0;
     z.mesh.position.x = z.x;
     z.mesh.position.z = z.z;
+    z.targetX = z.x;
+    z.targetZ = z.z;
+    z.targetAngle = z.mesh.rotation.y;
   }
 
+  // Separation
   for(let i=0;i<zombies.length;i++){
     const a = zombies[i];
     if(a.dead) continue;
@@ -1933,11 +2144,11 @@ function showHitVisual(z, dmg, dx, dz){
   SFX.hit();
 }
 
+// HOST-ONLY damage
 function damageZombieHost(z, dmg, dx, dz){
   if(z.dead) return;
   z.hp -= dmg;
   showHitVisual(z, dmg, dx, dz);
-  // Broadcast HP update for immediate feedback
   if(isOnline && isHost && mqttClient && mqttClient.connected){
     mqttPublish({ type: 'zombie_hp', id: z.id, hp: z.hp });
   }
@@ -1945,6 +2156,7 @@ function damageZombieHost(z, dmg, dx, dz){
 }
 
 function killZombieHost(z){
+  if(z.dead) return;
   z.dead = true; z.deathT = 0;
   kills++;
   addCombo();
@@ -2014,16 +2226,11 @@ function updateCoins(dt){
         scene.remove(c.mesh);
         coins.splice(i, 1);
         updateHUD();
-        // Broadcast pickup
         if(isOnline && mqttClient && mqttClient.connected){
           mqttPublish({ type: 'coin_collect', pid: myId, id: c.id });
         }
         continue;
       }
-    } else if(c.noAttract){
-      // Client coin - just visually spin, host handles pickup
-      c.mesh.position.set(c.x, 0.35 + Math.sin(c.t*4)*0.08, c.z);
-      continue;
     }
     c.mesh.position.set(c.x, 0.35 + Math.sin(c.t*4)*0.08, c.z);
   }
@@ -2055,10 +2262,6 @@ function spawnFood(x, z, type){
   );
   box.position.y = 0.35;
   g.add(box);
-  const label = makeLabelSprite(type.toUpperCase(), '#ffffff');
-  label.position.set(0, 1.0, 0);
-  label.scale.set(1.4, 0.5, 1);
-  g.add(label);
   g.position.set(x, 0, z);
   scene.add(g);
   pickups.push({ mesh: g, x, z, t: 0, type: 'food', foodType: type });
@@ -2112,9 +2315,7 @@ function damagePlayer(dmg){
   shakeT = Math.max(shakeT, 0.15);
   SFX.hurt();
   updateHUD();
-  if(player.hp <= 0){
-    gameOver();
-  }
+  if(player.hp <= 0) gameOver();
 }
 
 function addCombo(){
@@ -2248,14 +2449,21 @@ function fire(){
     const endX = hit ? hit.x : player.x + fx * w.range;
     const endZ = hit ? hit.z : player.z + fz * w.range;
     spawnTracer(player.x, 1.3, player.z, endX, 1.3, endZ);
+
     if(hit){
       const dmg = w.dmg * player.dmgMult;
       if(isOnline && !isHost){
-        // Client: show visual locally + send hit to host
+        // CLIENT: local visual + send to host
         showHitVisual(hit.z, dmg, fx, fz);
-        mqttPublish({ type: 'hit_zombie', pid: myId, id: hit.z.id, dmg });
+        // If client thinks zombie should die locally, send force-kill
+        hit.z.hp -= dmg;
+        const forceKill = hit.z.hp <= 0 && !hit.z.dead;
+        mqttPublish({
+          type: 'hit_zombie', pid: myId, id: hit.z.id, dmg,
+          forceKill: forceKill
+        });
       } else {
-        // Host/solo: apply damage
+        // HOST / SOLO: direct damage
         damageZombieHost(hit.z, dmg, fx, fz);
       }
     }
@@ -2264,23 +2472,28 @@ function fire(){
   if(isOnline && mqttClient && mqttClient.connected){
     mqttPublish({
       type: 'shot', pid: myId,
-      x1: player.x, z1: player.z, x2: aimPoint.x, z2: aimPoint.z
+      x1: player.x, z1: player.z,
+      x2: aimPoint.x, z2: aimPoint.z
     });
   }
 
   updateHUD();
 }
 
+// GENEROUS hit detection — bigger radius
 function raycastZombie(ox, oz, dx, dz, range){
   let best = null, bestD = range;
   for(const z of zombies){
     if(z.dead) continue;
-    const t = ((z.x - ox) * dx + (z.z - oz) * dz);
+    const zx = z.targetX !== undefined ? z.targetX : z.x;
+    const zz = z.targetZ !== undefined ? z.targetZ : z.z;
+    const t = ((zx - ox) * dx + (zz - oz) * dz);
     if(t < 0 || t > bestD) continue;
     const px = ox + dx * t;
     const pz = oz + dz * t;
-    const perp = Math.hypot(px - z.x, pz - z.z);
-    if(perp < (z.radius || 0.6) + 0.2){
+    const perp = Math.hypot(px - zx, pz - zz);
+    const hitRadius = (z.radius || 0.6) + 0.5;  // GENEROUS
+    if(perp < hitRadius){
       best = { z, x: px, z: pz };
       bestD = t;
     }
@@ -2343,7 +2556,7 @@ function updatePlayer(dt){
 
   // Aim
   if(isTouch){
-    const nz = nearestZombie(35);
+    const nz = nearestZombie(40);
     if(nz){
       aimPoint.set(nz.x, 0, nz.z);
     } else if(Math.hypot(joyX, joyY) > 0.15){
@@ -2382,14 +2595,19 @@ function updatePrompt(){
   let action = null;
   let text = '';
 
-  if(dist2D(player.x, player.z, HOUSE.x - 3.15, HOUSE.z) < 2.5 && inHouse(player.x, player.z)){
+  // SHOP interaction — anywhere inside shop
+  if(inShop(player.x, player.z)){
+    action = 'shop';
+    text = isTouch ? '🛒 TAP USE TO OPEN SHOP' : '🛒 PRESS F TO TALK TO SHOPKEEPER';
+  }
+  else if(dist2D(player.x, player.z, HOUSE.x - 3.15, HOUSE.z) < 2.5 && inHouse(player.x, player.z)){
     action = 'bed'; text = isTouch ? '🛏️ TAP USE TO SLEEP' : '🛏️ PRESS F TO SLEEP';
   }
   else if(dist2D(player.x, player.z, HOUSE.x + 3.4, HOUSE.z - 3.6) < 2 && inHouse(player.x, player.z)){
     action = 'fridge'; text = isTouch ? '❄️ TAP USE TO OPEN FRIDGE' : '❄️ PRESS F TO OPEN FRIDGE';
   }
   else if(dist2D(player.x, player.z, HOUSE.x + 3.8, HOUSE.z + 2.2) < 2 && inHouse(player.x, player.z)){
-    action = 'stove'; text = isTouch ? '🍲 TAP USE TO COOK' : '🍲 PRESS F TO COOK GHORMEH';
+    action = 'stove'; text = isTouch ? '🍲 TAP USE TO COOK' : '🍲 PRESS F TO COOK';
   }
   else if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2){
     action = 'cat'; text = isTouch ? '🐱 TAP USE TO PET CAT' : '🐱 PRESS F TO PET CAT';
@@ -2431,6 +2649,10 @@ function updatePrompt(){
 function doAction(){
   const a = window.currentAction;
   if(!a || !player) return;
+  if(a === 'shop'){
+    openShop();
+    return;
+  }
   if(a === 'bed'){
     if(player.sleepCd > 0){ SFX.err(); return; }
     player.sleepCd = 5;
@@ -2454,7 +2676,7 @@ function doAction(){
       player.food.herb--;
       player.food.ghormeh++;
       SFX.fridge();
-      showBanner('🍲 GHORMEH SABZI', '#ea580c', 'Cooked! +1 ghormeh');
+      showBanner('🍲 GHORMEH SABZI', '#ea580c', 'Cooked!');
       updateHUD();
     } else {
       SFX.err();
@@ -2530,15 +2752,15 @@ function updateDayNight(dt){
 }
 
 // ============================================================
-//  WAVES
+//  WAVES — MORE ZOMBIES!
 // ============================================================
 function startWave(){
   if(!isSoloMode && isOnline && !isHost) return;
   spawnList = [];
-  const count = 5 + wave * 2;
-  const types = ['walker'];
-  if(wave >= 3) types.push('runner');
-  if(wave >= 5) types.push('brute');
+  const count = 12 + wave * 5;  // MORE zombies
+  const types = ['walker', 'walker'];
+  if(wave >= 2) types.push('runner');
+  if(wave >= 4) types.push('brute');
   if(wave % 5 === 0) types.push('boss');
   for(let i = 0; i < count; i++){
     spawnList.push(types[Math.floor(Math.random() * types.length)]);
@@ -2546,7 +2768,7 @@ function startWave(){
   spawnTimer = 0;
   waveClearT = 0;
   SFX.wave();
-  showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
+  showBanner('WAVE ' + wave, '#ffd24d', count + ' zombies incoming!');
   updateHUD();
 
   if(isOnline && isHost && mqttClient && mqttClient.connected){
@@ -2563,7 +2785,7 @@ function updateWaves(dt){
     if(spawnTimer <= 0){
       const t = spawnList.shift();
       spawnZombie(t);
-      spawnTimer = 0.3;
+      spawnTimer = 0.2;  // FASTER spawn
     }
   } else {
     const alive = zombies.filter(z => !z.dead).length;
@@ -2625,21 +2847,28 @@ function updatePlayerListUI(){
   const panel = $('playerListPanel');
   const items = $('plpItems');
   if(!panel || !items) return;
+
   if(!isOnline){
     panel.classList.remove('show');
     return;
   }
+
   panel.classList.add('show');
+
   const html = [];
   if(player){
     const skin = SKINS.find(s => s.id === player.skin) || SKINS[0];
-    html.push(`<div class="plp-item"><span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${player.name}<span class="you">(شما)</span></div>`);
+    html.push(`<div class="plp-item"><span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${escapeHtml(player.name)}<span class="you">شما</span></div>`);
   }
   for(const rp of remotePlayers.values()){
     const skin = SKINS.find(s => s.id === rp.skin) || SKINS[0];
-    html.push(`<div class="plp-item"><span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${rp.name || 'بازیکن'}</div>`);
+    html.push(`<div class="plp-item"><span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${escapeHtml(rp.name || 'Player')}</div>`);
   }
   items.innerHTML = html.join('');
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 function updateMinimap(){
@@ -2647,25 +2876,35 @@ function updateMinimap(){
   miniCtx.clearRect(0, 0, 130, 130);
   const scale = 130 / 200;
   const cx = 65, cz = 65;
-  miniCtx.fillStyle = '#ef4444';
-  miniCtx.beginPath();
-  miniCtx.arc(cx + player.x * scale, cz + player.z * scale, 4, 0, Math.PI * 2);
-  miniCtx.fill();
+
+  // Shop marker
   miniCtx.fillStyle = '#facc15';
+  miniCtx.fillRect(cx + (SHOP.x - 5) * scale, cz + (SHOP.z - 4) * scale, 10 * scale, 8 * scale);
+
+  // House marker
+  miniCtx.fillStyle = '#22c55e';
+  miniCtx.fillRect(cx + (HOUSE.x - 4) * scale, cz + (HOUSE.z - 4) * scale, 8 * scale, 8 * scale);
+
+  // Remote players
+  miniCtx.fillStyle = '#38bdf8';
   for(const rp of remotePlayers.values()){
     miniCtx.beginPath();
     miniCtx.arc(cx + rp.x * scale, cz + rp.z * scale, 3, 0, Math.PI * 2);
     miniCtx.fill();
   }
-  miniCtx.fillStyle = '#22c55e';
+  // Zombies
+  miniCtx.fillStyle = '#ef4444';
   for(const z of zombies){
     if(z.dead) continue;
     miniCtx.beginPath();
     miniCtx.arc(cx + z.x * scale, cz + z.z * scale, 2, 0, Math.PI * 2);
     miniCtx.fill();
   }
-  miniCtx.fillStyle = '#facc15';
-  miniCtx.fillRect(cx + (HOUSE.x - 5) * scale, cz + (HOUSE.z - 5) * scale, 10 * scale, 10 * scale);
+  // Local player
+  miniCtx.fillStyle = '#ffffff';
+  miniCtx.beginPath();
+  miniCtx.arc(cx + player.x * scale, cz + player.z * scale, 4, 0, Math.PI * 2);
+  miniCtx.fill();
 }
 
 function showBanner(title, color, sub){
@@ -2676,11 +2915,12 @@ function showBanner(title, color, sub){
 }
 
 // ============================================================
-//  SHOP
+//  SHOP MODAL
 // ============================================================
 function openShop(){
   if(phase !== 'playing' && phase !== 'shop') return;
   $('shopModal').classList.add('show');
+  SFX.shopBell();
   renderShop();
 }
 
@@ -2815,7 +3055,7 @@ function applyUpgrade(id){
 }
 
 // ============================================================
-//  VOICE CHAT (PeerJS)
+//  VOICE CHAT
 // ============================================================
 function getSilentStream(){
   if(silentStream) return silentStream;
@@ -2831,8 +3071,6 @@ function getSilentStream(){
     silentStream = dest.stream;
     return silentStream;
   } catch(e){
-    console.warn('Silent stream failed:', e);
-    // Fallback: empty stream
     silentStream = new MediaStream();
     return silentStream;
   }
@@ -2849,35 +3087,18 @@ function voicePeerId(pid){
 function ensurePeer(){
   if(peer) return;
   try {
-    peer = new Peer(voicePeerId(myId), {
-      config: ICE_CONFIG,
-      debug: 1
-    });
+    peer = new Peer(voicePeerId(myId), { config: ICE_CONFIG, debug: 1 });
     peer.on('open', (id) => {
       console.log('Voice peer ready:', id);
-      // Call anyone we haven't called
       callAllPeers();
     });
     peer.on('call', (call) => {
-      console.log('Incoming call from:', call.peer);
-      try {
-        call.answer(getCurrentStream());
-      } catch(e){
-        console.warn('Answer failed:', e);
-        return;
-      }
-      call.on('stream', (stream) => {
-        attachRemoteAudio(call.peer, stream);
-      });
-      call.on('close', () => {
-        const pid = call.peer.replace('patrick_v_', '');
-        voiceConns.delete(pid);
-      });
+      try { call.answer(getCurrentStream()); } catch(e){ return; }
+      call.on('stream', (stream) => attachRemoteAudio(call.peer, stream));
+      call.on('close', () => voiceConns.delete(call.peer.replace('patrick_v_', '')));
       call.on('error', (e) => console.warn('Call error:', e));
     });
-    peer.on('error', (err) => {
-      console.warn('Peer error:', err);
-    });
+    peer.on('error', (err) => console.warn('Peer error:', err));
   } catch(e){
     console.warn('Peer creation failed:', e);
   }
@@ -2913,9 +3134,7 @@ function callPeer(theirPid, stream){
     call.on('stream', (s) => attachRemoteAudio(theirPid, s));
     call.on('close', () => voiceConns.delete(theirPid));
     call.on('error', (e) => { console.warn('Voice call error:', e); voiceConns.delete(theirPid); });
-  } catch(e){
-    console.warn('Call failed:', e);
-  }
+  } catch(e){}
 }
 
 function replaceMicTrackInConns(){
@@ -2927,12 +3146,8 @@ function replaceMicTrackInConns(){
       const pc = call.peerConnection;
       if(!pc) continue;
       const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
-      if(sender){
-        sender.replaceTrack(newTrack).catch(e => console.warn('Replace track failed:', e));
-      }
-    } catch(e){
-      console.warn('Replace error:', e);
-    }
+      if(sender) sender.replaceTrack(newTrack).catch(() => {});
+    } catch(e){}
   }
 }
 
@@ -2941,21 +3156,17 @@ async function toggleMic(){
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micEnabled = true;
-      $('voiceBtn').textContent = '🎤 ON';
-      $('voiceBtn').className = 'on';
-      // Setup peer if not yet
+      $('voiceBtn').textContent = '🎤 MIC ON';
+      $('voiceBtn').className = '';
+      $('voiceBtn').classList.add('on');
       ensurePeer();
-      // Replace silent track with real mic in existing connections
       setTimeout(() => {
         replaceMicTrackInConns();
         callAllPeers();
       }, 200);
-      // Periodic check for new peers
       if(voiceCheckInterval) clearInterval(voiceCheckInterval);
       voiceCheckInterval = setInterval(() => {
-        if(micEnabled && peer && peer.open){
-          callAllPeers();
-        }
+        if(micEnabled && peer && peer.open) callAllPeers();
       }, 3000);
       showBanner('🎤 MIC ON', '#22c55e', 'Others can hear you');
     } catch(e){
@@ -2964,12 +3175,11 @@ async function toggleMic(){
       SFX.err();
     }
   } else {
-    // Toggle mute
     const t = micStream && micStream.getAudioTracks()[0];
     if(t){
       t.enabled = !t.enabled;
       if(t.enabled){
-        $('voiceBtn').textContent = '🎤 ON';
+        $('voiceBtn').textContent = '🎤 MIC ON';
         $('voiceBtn').className = 'on';
         showBanner('🎤 UNMUTED', '#22c55e', '');
       } else {
@@ -3113,7 +3323,6 @@ function animate(){
     updateDoor(dt);
     updateDayNight(dt);
     updateFireflies(dt);
-    updateAmbientParticles(dt);
     updateTracers(dt);
     updateBlood(dt);
     updateDmgNumbers(dt);
@@ -3128,6 +3337,13 @@ function animate(){
     if(shakeT > 0) shakeT -= dt;
 
     if(isOnline) updateNetwork(dt);
+
+    // Update player list every 500ms
+    playerListUpdateT += dt;
+    if(playerListUpdateT > 0.5){
+      playerListUpdateT = 0;
+      updatePlayerListUI();
+    }
 
     updateHUD();
     updateMinimap();
@@ -3168,9 +3384,7 @@ function setupMQTT(isHostCandidate){
     mqttClient = mqtt.connect(MQTT_BROKER, { clientId, clean: true, connectTimeout: 8000, reconnectPeriod: 0 });
 
     let connected = false;
-    const timeout = setTimeout(() => {
-      if(!connected){ reject(new Error('timeout')); }
-    }, 10000);
+    const timeout = setTimeout(() => { if(!connected) reject(new Error('timeout')); }, 10000);
 
     mqttClient.on('connect', () => {
       connected = true;
@@ -3225,13 +3439,12 @@ function handleNetMessage(data){
   // ============ HOST ============
   if(isHost){
     if(data.type === 'join_request'){
-      // Send full state
       setTimeout(() => {
         mqttPublish({
           type: 'welcome',
           hostId: myId,
           wave, kills,
-          zombies: zombies.filter(z => !z.dead).map(z => ({ id: z.id, ztype: z.type, x: z.x, z: z.z, hp: z.hp, angle: z.mesh.rotation.y })),
+          zombies: zombies.filter(z => !z.dead).map(z => ({ id: z.id, ztype: z.type, x: z.x, z: z.z, hp: z.hp, angle: z.mesh.rotation.y, radius: z.radius })),
           coins: coins.map(c => ({ id: c.id, x: c.x, z: c.z, value: c.value })),
           players: Array.from(remotePlayers.values()).map(p => ({ pid: p.pid, x: p.x, z: p.z, angle: p.angle, skin: p.skin, name: p.name, hp: p.hp }))
         });
@@ -3240,20 +3453,26 @@ function handleNetMessage(data){
     else if(data.type === 'player_state'){
       if(!remotePlayers.has(data.pid)){
         addRemotePlayer(data.pid, data.x, data.z, data.skin, data.name);
-        updatePlayerListUI();
       }
       const rp = remotePlayers.get(data.pid);
       if(rp){
         rp.targetX = data.x; rp.targetZ = data.z;
-        rp.angle = data.angle;
-        rp.hp = data.hp;
-        rp.weapon = data.weapon;
-        rp.name = data.name;
+        rp.angle = data.angle; rp.hp = data.hp;
+        rp.name = data.name; rp.weapon = data.weapon;
       }
     }
     else if(data.type === 'hit_zombie'){
       const z = zombies.find(z => z.id === data.id);
-      if(z && !z.dead) damageZombieHost(z, data.dmg, 0, 0);
+      if(z && !z.dead){
+        z.hp -= data.dmg;
+        showHitVisual(z, data.dmg, 0, 0);
+        // If client says this kills it, trust them
+        if(z.hp <= 0 || data.forceKill){
+          killZombieHost(z);
+        } else {
+          mqttPublish({ type: 'zombie_hp', id: z.id, hp: z.hp });
+        }
+      }
     }
     else if(data.type === 'shot'){
       spawnTracer(data.x1, 1.3, data.z1, data.x2, 1.3, data.z2);
@@ -3264,12 +3483,10 @@ function handleNetMessage(data){
         scene.remove(coins[idx].mesh);
         coins.splice(idx, 1);
       }
-      // Forward to other clients
-      mqttPublish({ type: 'coin_removed', pid: data.pid, id: data.id });
+      mqttPublish({ type: 'coin_removed', id: data.id });
     }
     else if(data.type === 'leave'){
       removeRemotePlayer(data.pid);
-      updatePlayerListUI();
     }
   }
 
@@ -3284,14 +3501,10 @@ function handleNetMessage(data){
       kills = data.kills || 0;
       for(const z of zombies) scene.remove(z.mesh);
       zombies.length = 0;
-      for(const zd of data.zombies || []){
-        addZombieFromNet(zd);
-      }
+      for(const zd of data.zombies || []) addZombieFromNet(zd);
       for(const c of coins) scene.remove(c.mesh);
       coins.length = 0;
-      for(const cd of data.coins || []){
-        addCoinFromNet(cd);
-      }
+      for(const cd of data.coins || []) addCoinFromNet(cd);
       for(const pd of data.players || []){
         if(pd.pid !== myId){
           if(!remotePlayers.has(pd.pid)) addRemotePlayer(pd.pid, pd.x, pd.z, pd.skin, pd.name);
@@ -3303,7 +3516,6 @@ function handleNetMessage(data){
       updatePlayerListUI();
     }
     else if(data.type === 'state_sync'){
-      // CRITICAL: Update zombies from host
       const seenIds = new Set();
       for(const zd of data.zombies || []){
         seenIds.add(zd.id);
@@ -3315,21 +3527,22 @@ function handleNetMessage(data){
         if(localZ){
           localZ.targetX = zd.x;
           localZ.targetZ = zd.z;
-          localZ.hp = zd.hp;
+          if(!localZ.dead) localZ.hp = zd.hp;
           localZ.targetAngle = zd.angle || 0;
         }
       }
-      // Remove zombies not in sync
+      // Remove zombies not in sync (but keep dead ones animating)
       for(let i = zombies.length - 1; i >= 0; i--){
-        if(!seenIds.has(zombies[i].id) && zombies[i].isClient && !zombies[i].dead){
-          scene.remove(zombies[i].mesh);
+        const z = zombies[i];
+        if(!seenIds.has(z.id) && !z.dead){
+          scene.remove(z.mesh);
           zombies.splice(i, 1);
         }
       }
       if(typeof data.kills === 'number') kills = data.kills;
       if(typeof data.wave === 'number' && data.wave !== wave){
         wave = data.wave;
-        showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
+        showBanner('WAVE ' + wave, '#ffd24d', '');
       }
       updateHUD();
     }
@@ -3337,9 +3550,8 @@ function handleNetMessage(data){
       addZombieFromNet(data);
     }
     else if(data.type === 'zombie_hp'){
-      // Immediate HP update for feedback
       const z = zombies.find(z => z.id === data.id);
-      if(z) z.hp = data.hp;
+      if(z && !z.dead) z.hp = data.hp;
     }
     else if(data.type === 'zombie_kill'){
       const z = zombies.find(z => z.id === data.id);
@@ -3347,6 +3559,9 @@ function handleNetMessage(data){
         z.dead = true;
         z.deathT = 0;
         z.fallDir = Math.random() < 0.5 ? 1 : -1;
+        // Visual effects on client too
+        spawnBlood(z.x, 1.2, z.z, 0, 0);
+        SFX.death();
       }
       if(typeof data.kills === 'number') kills = data.kills;
       updateHUD();
@@ -3354,11 +3569,7 @@ function handleNetMessage(data){
     else if(data.type === 'player_state'){
       if(!remotePlayers.has(data.pid)){
         addRemotePlayer(data.pid, data.x, data.z, data.skin, data.name);
-        updatePlayerListUI();
-        // Try to call for voice
-        if(micEnabled && peer && peer.open){
-          callPeer(data.pid);
-        }
+        if(micEnabled && peer && peer.open) callPeer(data.pid);
       }
       const rp = remotePlayers.get(data.pid);
       if(rp){
@@ -3372,7 +3583,7 @@ function handleNetMessage(data){
     }
     else if(data.type === 'wave_start'){
       wave = data.wave;
-      showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
+      showBanner('WAVE ' + wave, '#ffd24d', '');
       updateHUD();
     }
     else if(data.type === 'coin_spawn'){
@@ -3387,7 +3598,6 @@ function handleNetMessage(data){
     }
     else if(data.type === 'leave'){
       removeRemotePlayer(data.pid);
-      updatePlayerListUI();
     }
   }
 }
@@ -3395,14 +3605,7 @@ function handleNetMessage(data){
 function addRemotePlayer(pid, x, z, skinId, name){
   if(remotePlayers.has(pid)) return;
   const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
-  const parts = buildPlayer();
-  // Colorize jacket
-  parts.group.traverse(o => {
-    if(o.material && o.material.color && o.geometry && o.geometry.type === 'CylinderGeometry' && o.position.y > 1){
-      o.material = o.material.clone();
-      o.material.color.setHex(skin.color);
-    }
-  });
+  const parts = buildPlayer(skin.color, skin.accent);
   parts.group.position.set(x, 0, z);
   scene.add(parts.group);
   const label = makeLabelSprite(name || 'Player', '#facc15');
@@ -3428,9 +3631,12 @@ function addZombieFromNet(zd){
     id: zd.id, type: zd.ztype || zd.type,
     x: zd.x, z: zd.z, targetX: zd.x, targetZ: zd.z, targetAngle: zd.angle || 0,
     hp: zd.hp, maxHp: zd.hp, dead: false, deathT: 0,
-    mesh: md.group, parts: md, radius: 0.6, isClient: true,
+    mesh: md.group, parts: md,
+    radius: zd.radius || 0.6,
+    isClient: true,
     phase: Math.random()*6, attackT: 0, lunge: 0, flash: 0,
-    fallDir: Math.random() < 0.5 ? 1 : -1
+    fallDir: Math.random() < 0.5 ? 1 : -1,
+    boss: !!zd.boss
   });
 }
 
@@ -3453,7 +3659,7 @@ function updateNetwork(dt){
   if(isHost){
     if(now - lastHostSyncT2 > 150){
       lastHostSyncT2 = now;
-      const zdata = zombies.filter(z => !z.dead).map(z => ({ id: z.id, ztype: z.type, x: z.x, z: z.z, hp: z.hp, angle: z.mesh.rotation.y }));
+      const zdata = zombies.filter(z => !z.dead).map(z => ({ id: z.id, ztype: z.type, x: z.x, z: z.z, hp: z.hp, angle: z.mesh.rotation.y, radius: z.radius }));
       mqttPublish({ type: 'state_sync', pid: myId, zombies: zdata, kills, wave });
     }
     if(now - lastClientSyncT2 > 80 && player){
@@ -3527,9 +3733,7 @@ function checkServerStatus(){
   try {
     const tempClient = mqtt.connect(MQTT_BROKER, { clientId: 'patrick_check_' + Math.random().toString(36).slice(2, 8), clean: true, connectTimeout: 5000, reconnectPeriod: 0 });
     let hostFound = false;
-    tempClient.on('connect', () => {
-      tempClient.subscribe(TOPIC_HOST, { qos: 0 });
-    });
+    tempClient.on('connect', () => tempClient.subscribe(TOPIC_HOST, { qos: 0 }));
     tempClient.on('message', (topic, payload) => {
       const str = payload.toString();
       if(topic === TOPIC_HOST && str){
@@ -3538,9 +3742,7 @@ function checkServerStatus(){
       }
     });
     setTimeout(() => {
-      if(!hostFound){
-        $('serverCount').textContent = 'آماده · اولین نفر میزبان می‌شود';
-      }
+      if(!hostFound) $('serverCount').textContent = 'آماده · اولین نفر میزبان می‌شود';
       try { tempClient.end(true); } catch(e){}
     }, 3000);
   } catch(e){
@@ -3593,7 +3795,6 @@ $('onlineBtn').onclick = async () => {
   $('menu').style.display = 'none';
   $('waitingBox').classList.add('show');
   $('waitingTitle').textContent = 'در حال اتصال به پاتریک...';
-  $('waitingHint').textContent = '';
 
   initThree();
   setupInput();
@@ -3601,29 +3802,31 @@ $('onlineBtn').onclick = async () => {
 
   try {
     const role = await setupMQTT(true);
+    $('voiceBtn').classList.add('show');
+    $('voiceBtn').className = 'off show';
     if(role === 'host'){
       isHost = true;
       $('waitingTitle').textContent = '✅ شما میزبان سرور پاتریک هستید';
-      $('waitingHint').textContent = 'در حال شروع بازی...';
       mqttPublish({ type: 'join_request', pid: myId });
       setTimeout(() => {
         startGameCommon();
+        updatePlayerListUI();
         showBanner('سرور پاتریک', '#22c55e', 'شما میزبان هستید!');
         startWave();
       }, 800);
     } else {
       isHost = false;
       $('waitingTitle').textContent = '✅ متصل به سرور پاتریک';
-      $('waitingHint').textContent = 'در حال دریافت وضعیت بازی...';
       mqttPublish({ type: 'join_request', pid: myId });
       setTimeout(() => {
         startGameCommon();
+        updatePlayerListUI();
         showBanner('سرور پاتریک', '#22c55e', 'متصل شدی!');
       }, 1500);
     }
   } catch(err){
     console.error('Online error:', err);
-    setStatus('❌ اتصال به سرور پاتریک ناموفق. اینترنت را بررسی کنید.', 'err');
+    setStatus('❌ اتصال به سرور پاتریک ناموفق.', 'err');
     $('menu').style.display = 'flex';
     $('waitingBox').classList.remove('show');
     isOnline = false;
@@ -3633,7 +3836,6 @@ $('onlineBtn').onclick = async () => {
 $('topShopBtn').onclick = openShop;
 $('nextWaveBtn').onclick = () => { $('shopModal').classList.remove('show'); };
 $('restartBtn').onclick = () => location.reload();
-
 $('voiceBtn').onclick = toggleMic;
 
 addEventListener('beforeunload', () => {
@@ -3647,9 +3849,10 @@ addEventListener('beforeunload', () => {
   if(isHost && mqttClient){ try { mqttClient.publish(TOPIC_HOST, '', { retain: true }); } catch(e){} }
 });
 
-console.log('DEAD ZONE — Fixed Edition loaded');
-console.log('سرور آنلاین: پاتریک');
-console.log('Fixes: state_sync · voice chat · player list · zombie damage');
+console.log('DEAD ZONE v3 — Complete Edition');
+console.log('SHOP at (' + SHOP.x + ', ' + SHOP.z + ') — enter to shop!');
+console.log('Zombies per wave: 12 + wave*5');
+console.log('Voice: mic button at top-right below minimap');
 </script>
 </body>
   </html>
