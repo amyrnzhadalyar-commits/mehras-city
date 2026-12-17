@@ -14,6 +14,7 @@ canvas{display:block;cursor:crosshair}
 #waveTxt{position:absolute;left:14px;top:calc(38px + env(safe-area-inset-top));font-size:12px;font-weight:800;color:#ffd24d;text-shadow:0 2px 4px #000}
 #killTxt{position:absolute;left:14px;top:calc(56px + env(safe-area-inset-top));font-size:11px;color:#cbd5e1;text-shadow:0 1px 3px #000}
 #foodTxt{position:absolute;left:14px;top:calc(74px + env(safe-area-inset-top));font-size:11px;font-weight:700;color:#fda4af;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+#todTxt{position:absolute;left:14px;top:calc(92px + env(safe-area-inset-top));font-size:12px;font-weight:800;color:#fbbf24;text-shadow:0 1px 3px #000}
 #coinTxt{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));font-size:18px;font-weight:900;color:#facc15;text-shadow:0 2px 4px #000}
 #topShopBtn{position:absolute;right:14px;top:calc(46px + env(safe-area-inset-top));pointer-events:auto;background:rgba(0,0,0,.75);border:1px solid rgba(255,210,77,.55);color:#ffd24d;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6)}
 #topShopBtn:active{transform:scale(.95)}
@@ -84,7 +85,8 @@ body.has-touch #touch{display:block}
   <div id="hpWrap"><div id="hpFill"></div></div>
   <div id="waveTxt">WAVE 1</div>
   <div id="killTxt">KILLS 0</div>
-  <div id="foodTxt">B:0 T:0 G:0 · M:0 H:0</div>
+  <div id="foodTxt">B:0 T:0 G:0 V:0 · M:0 H:0</div>
+  <div id="todTxt">🌙</div>
   <div id="coinTxt">$ 0</div>
   <button id="topShopBtn">SHOP</button>
   <canvas id="minimap" width="130" height="130"></canvas>
@@ -111,13 +113,15 @@ body.has-touch #touch{display:block}
 <div id="startScreen">
   <div class="card">
     <h1 id="gameTitle">DEAD ZONE</h1>
-    <div class="sub">Zombie Survival — موج‌های بی‌نهایت، خونه، قفل در، گربه</div>
+    <div class="sub">Zombie Survival — موج‌های بی‌نهایت، خونه، مزرعه، دریاچه، گربه</div>
     <div class="controls">
       <b>💻 کامپیوتر:</b> WASD · موس · کلیک شلیک · R خشاب · Space دَش · 1-4 اسلحه · Q تعویض · <b>F استفاده</b> · B فروشگاه<br>
       <b>📱 موبایل:</b> جوی‌استیک چپ · FIRE · RELOAD · DASH · GUN · <b>ACTION</b> · SHOP<br>
-      <b>🚪 در خونه:</b> نزدیک در F بزن → قفل/باز. زامبی‌ها در رو می‌کوبن و می‌شکنن!<br>
-      <b>🏠 خونه:</b> تخت · اجاق · یخچال · گربه (نوازش)<br>
-      <b>🌲 جنگل:</b> ۸ گیاه — برای قرمه سبزی
+      <b>🏠 خونه:</b> تخت (خواب → <b>صبح می‌شه!</b>) · اجاق · یخچال · گربه (نوازش)<br>
+      <b>🚪 در:</b> F → قفل/باز. زامبی‌ها در رو می‌کوبن<br>
+      <b>🌱 مزرعه:</b> غرب خونه — سبزی برداشت کن<br>
+      <b>🌊 دریاچه:</b> جنوب‌غرب — ماهی‌ها شنا می‌کنن<br>
+      <b>🌲 جنگل:</b> شمال‌شرق — گیاه برای قرمه سبزی
     </div>
     <div class="diffRow">
       <button class="diffBtn" data-diff="easy">EASY</button>
@@ -158,6 +162,8 @@ const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 // ===== World Constants =====
 const HOUSE = { x: 0, z: 35, hw: 4.5 };
 const FOREST = { x: 55, z: 55, radius: 20 };
+const FARM = { x: -40, z: 35, w: 10, h: 8 };
+const LAKE = { x: -45, z: -35, r: 12 };
 const BOUNDS = { player: 82, zSpawnMin: 86, zSpawnMax: 92, zBound: 92, wallR: 95 };
 
 let difficulty = 'normal';
@@ -188,7 +194,27 @@ const UPGRADES = [
   { id:'reload', name:'RELOAD +15%',   base:85,  mult:1.5  },
   { id:'mag',    name:'MAG +25%',      base:95,  mult:1.5  }
 ];
-const FOOD_NAMES = { beans:'BEANS', tuna:'TUNA', rawMeat:'RAW MEAT', herb:'HERB', ghormeh:'GHORMEH' };
+const FOOD_SHOP = [
+  { id:'beans',     name:'Canned Beans',  price:30  },
+  { id:'tuna',      name:'Canned Tuna',   price:50  },
+  { id:'rawMeat',   name:'Raw Meat',      price:40  },
+  { id:'herb',      name:'Herb',          price:25  },
+  { id:'vegetable', name:'Fresh Vegetable',price:35 },
+  { id:'ghormeh',   name:'Ghormeh Sabzi', price:150 }
+];
+const FOOD_NAMES = { beans:'BEANS', tuna:'TUNA', rawMeat:'RAW MEAT', herb:'HERB', ghormeh:'GHORMEH', vegetable:'VEGETABLE' };
+
+// Day/night color constants
+const NIGHT_BG = new THREE.Color(0x030408);
+const DAY_BG = new THREE.Color(0x87b4d8);
+const NIGHT_FOG = new THREE.Color(0x04050a);
+const DAY_FOG = new THREE.Color(0xaaccdd);
+const NIGHT_HEMI_SKY = new THREE.Color(0x22284a);
+const DAY_HEMI_SKY = new THREE.Color(0xaaccff);
+const NIGHT_HEMI_GROUND = new THREE.Color(0x08080f);
+const DAY_HEMI_GROUND = new THREE.Color(0x556655);
+const NIGHT_SUN_COL = new THREE.Color(0x7a8aff);
+const DAY_SUN_COL = new THREE.Color(0xfff5e0);
 
 const SFX = {
   ctx:null, master:null, noiseBuf:null,
@@ -234,6 +260,7 @@ const SFX = {
     src.start(t, Math.random()*0.25, dur);
   },
   click(){ this.tone('sine', 700, 900, 0.04, 0.05); },
+  fail(){ this.tone('sawtooth', 300, 60, 0.3, 0.12); },
   shoot(kind){
     if(kind === 'pistol'){ this.noise(0.08, 0.25, 1600); this.tone('square', 420, 90, 0.09, 0.15); }
     else if(kind === 'smg'){ this.noise(0.05, 0.18, 2200); this.tone('square', 520, 160, 0.05, 0.10); }
@@ -300,8 +327,8 @@ const SFX = {
   cook(){ this.tone('sine', 400, 600, 0.3, 0.05); this.noise(0.35, 0.13, 800); },
   sleep(){ this.tone('sine', 500, 400, 0.45, 0.06); },
   pick(){ this.tone('sine', 800, 1200, 0.09, 0.07); },
-  meow(){ this.tone('sine', 620, 980, 0.18, 0.085); this.tone('sine', 820, 1250, 0.22, 0.075, 0.16); },
-  purr(){ this.tone('sine', 62, 56, 1.1, 0.05); this.tone('sine', 66, 59, 1.1, 0.04, 0.18); },
+  meow(){ this.tone('sine', 620, 980, 0.18, 0.095); this.tone('sine', 820, 1250, 0.22, 0.08, 0.16); },
+  purr(){ this.tone('sine', 62, 56, 1.1, 0.055); this.tone('sine', 66, 59, 1.1, 0.045, 0.18); },
   fridge(){ this.tone('square', 180, 140, 0.15, 0.06); this.noise(0.25, 0.1, 600); },
   lock(){ this.tone('square', 200, 100, 0.08, 0.12); this.noise(0.1, 0.15, 400); this.tone('square', 100, 80, 0.1, 0.1, 0.08); },
   unlock(){ this.tone('square', 180, 220, 0.06, 0.1); this.tone('square', 220, 260, 0.06, 0.08, 0.08); },
@@ -312,6 +339,7 @@ const SFX = {
 // ===== Globals =====
 let scene, camera, renderer, clock;
 let sun, hemi, moonLight, playerMesh, playerParts, aimRing;
+let stars = null, moonGroup = null;
 let player, upgLv = {}, wave = 1, kills = 0;
 let spawnList = [], spawnTimer = 0, waveClearT = 0;
 let phase = 'menu';
@@ -325,6 +353,11 @@ let heartbeatT = 0;
 let camInsideK = 0;
 let comboCount = 0, comboT = 0;
 
+// Day/night state
+let dayFactor = 0;
+let dayTargetFactor = 0;
+let dayTimer = 0;
+
 let houseRefs = null;
 let cat = null;
 let door = null;
@@ -332,7 +365,13 @@ let door = null;
 const colliders = [];
 const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
 const tracersPool = [], bloodPool = [], ambientParticles = [];
+const farmPlots = [], fishRefs = [];
 let miniCtx = null;
+
+// HUD cache
+let lastTopShopVisible = null;
+let lastActionText = '', lastActionBg = '', lastActionDisplay = '';
+let lastFoodText = '';
 
 const keys = {};
 let joyId = null, joyCX = 0, joyCY = 0, joyX = 0, joyY = 0, joyActive = false;
@@ -357,7 +396,7 @@ function freshPlayer(){
     aimHold: 0,
     sleepCd: 0,
     fridgeWave: -1,
-    food: { beans: 1, tuna: 0, ghormeh: 0, rawMeat: 0, herb: 0 }
+    food: { beans: 1, tuna: 0, ghormeh: 0, rawMeat: 0, herb: 0, vegetable: 0 }
   };
 }
 function magSize(k){ return Math.ceil(WEAPONS[k].mag * player.magMult); }
@@ -437,7 +476,7 @@ function initThree(){
   document.body.appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x030408);
+  scene.background = NIGHT_BG.clone();
   scene.fog = new THREE.FogExp2(0x04050a, 0.028);
 
   camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 500);
@@ -471,6 +510,8 @@ function initThree(){
   buildScatteredTrees();
   buildBushes();
   buildHerbNodes();
+  buildFarm();
+  buildLake();
   buildGrass();
   buildStars();
   buildMoon();
@@ -525,13 +566,11 @@ function makeGroundTexture(){
   const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
   const x = c.getContext('2d');
   x.fillStyle = '#0a0c12'; x.fillRect(0,0,1024,1024);
-  // Base dirt
   for(let i=0;i<20000;i++){
     const g = 10 + (Math.random()*22|0);
     x.fillStyle = 'rgb('+g+','+(g+2)+','+(g+6)+')';
     x.fillRect(Math.random()*1024, Math.random()*1024, 1+Math.random()*2, 1+Math.random()*2);
   }
-  // Green moss patches (grass feel)
   for(let i=0;i<40;i++){
     const gx = Math.random()*1024, gy = Math.random()*1024, gr = 20 + Math.random()*80;
     const g = x.createRadialGradient(gx, gy, 0, gx, gy, gr);
@@ -540,13 +579,11 @@ function makeGroundTexture(){
     x.fillStyle = g;
     x.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
   }
-  // Subtle grid
   x.strokeStyle = 'rgba(255,255,255,0.02)'; x.lineWidth = 2;
   for(let i=0;i<=1024;i+=128){
     x.beginPath(); x.moveTo(i,0); x.lineTo(i,1024); x.stroke();
     x.beginPath(); x.moveTo(0,i); x.lineTo(1024,i); x.stroke();
   }
-  // Cracks
   x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 1.8;
   for(let i=0;i<40;i++){
     let cx = Math.random()*1024, cy = Math.random()*1024;
@@ -554,7 +591,6 @@ function makeGroundTexture(){
     for(let k=0;k<5;k++){ cx += (Math.random()-0.5)*90; cy += (Math.random()-0.5)*90; x.lineTo(cx,cy); }
     x.stroke();
   }
-  // Blood stains
   for(let i=0;i<22;i++){
     const bx = Math.random()*1024, by = Math.random()*1024, br = 12 + Math.random()*40;
     const g2 = x.createRadialGradient(bx,by,0,bx,by,br);
@@ -1200,6 +1236,141 @@ function updateCat(dt){
   cat.body.scale.y = 0.9 + Math.sin(time * 2) * 0.025;
 }
 
+// ===== FARM =====
+function buildFarm(){
+  const FX = FARM.x, FZ = FARM.z;
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 });
+  const postGeo = new THREE.BoxGeometry(0.2, 1.0, 0.2);
+  const posts = [
+    [FX-5, FZ-4], [FX+5, FZ-4], [FX-5, FZ+4], [FX+5, FZ+4],
+    [FX, FZ-4], [FX, FZ+4], [FX-5, FZ], [FX+5, FZ]
+  ];
+  posts.forEach(([x, z]) => {
+    const m = new THREE.Mesh(postGeo, postMat);
+    m.position.set(x, 0.5, z);
+    m.castShadow = true;
+    scene.add(m);
+    colliders.push({ x, z, r: 0.18 });
+  });
+
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.95 });
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a8a2a, roughness: 0.8, emissive: 0x143814, emissiveIntensity: 0.6 });
+  const carrotMat = new THREE.MeshStandardMaterial({ color: 0xff8800, roughness: 0.7, emissive: 0x552200, emissiveIntensity: 0.4 });
+
+  for(let r = 0; r < 2; r++){
+    for(let c = 0; c < 3; c++){
+      const px = FX - 3 + c * 3;
+      const pz = FZ - 2 + r * 4;
+
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 2.2), soilMat);
+      soil.position.set(px, 0.17, pz);
+      soil.receiveShadow = true;
+      scene.add(soil);
+
+      const sprout = new THREE.Group();
+      for(let i = 0; i < 4; i++){
+        const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 5), stemMat);
+        s.position.set((Math.random()-0.5)*0.8, 0.5, (Math.random()-0.5)*0.8);
+        s.rotation.z = (Math.random()-0.5)*0.4;
+        s.castShadow = true;
+        sprout.add(s);
+      }
+      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), carrotMat);
+      carrot.position.set(0, 0.28, 0);
+      carrot.rotation.x = Math.PI;
+      sprout.add(carrot);
+      sprout.position.set(px, 0.15, pz);
+      sprout.visible = true;
+      scene.add(sprout);
+
+      farmPlots.push({ x: px, z: pz, sprout, ready: true, timer: 0 });
+    }
+  }
+
+  const label = makeLabelSprite('FARM', '#22c55e');
+  label.position.set(FX, 2.6, FZ);
+  label.scale.set(2.8, 1.1, 1);
+  scene.add(label);
+}
+
+function updateFarm(dt){
+  for(const p of farmPlots){
+    if(!p.ready){
+      p.timer -= dt;
+      if(p.timer <= 0){
+        p.ready = true;
+        p.sprout.visible = true;
+      }
+    }
+  }
+}
+
+// ===== LAKE =====
+function buildLake(){
+  const LX = LAKE.x, LZ = LAKE.z, R = LAKE.r;
+
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x1a4a6a, metalness: 0.7, roughness: 0.15,
+    transparent: true, opacity: 0.88, emissive: 0x0a1a2a, emissiveIntensity: 0.35
+  });
+  const water = new THREE.Mesh(new THREE.CircleGeometry(R, 36), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(LX, 0.05, LZ);
+  scene.add(water);
+
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x2a6a8a, metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0.55 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 1.5, 36), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(LX, 0.04, LZ);
+  scene.add(ring);
+
+  const reedMat = new THREE.MeshStandardMaterial({ color: 0x4a5a2a, roughness: 0.9 });
+  for(let i = 0; i < 28; i++){
+    const a = i / 28 * Math.PI * 2;
+    const rx = LX + Math.cos(a) * (R + 0.5 + Math.random() * 1.5);
+    const rz = LZ + Math.sin(a) * (R + 0.5 + Math.random() * 1.5);
+    const h = 1 + Math.random() * 1.2;
+    const reed = new THREE.Mesh(new THREE.ConeGeometry(0.12, h, 5), reedMat);
+    reed.position.set(rx, h / 2, rz);
+    reed.rotation.z = (Math.random() - 0.5) * 0.3;
+    scene.add(reed);
+  }
+
+  const fishBodyMat = new THREE.MeshStandardMaterial({ color: 0xff8844, roughness: 0.5, metalness: 0.2, emissive: 0x552200, emissiveIntensity: 0.4 });
+  const fishTailMat = new THREE.MeshStandardMaterial({ color: 0xff6622, roughness: 0.5 });
+  for(let i = 0; i < 5; i++){
+    const fish = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), fishBodyMat);
+    body.scale.set(1.4, 0.7, 0.7);
+    fish.add(body);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 4), fishTailMat);
+    tail.position.x = -0.32;
+    tail.rotation.z = Math.PI / 2;
+    fish.add(tail);
+    fish.position.set(LX, 0.15, LZ);
+    scene.add(fish);
+    fishRefs.push({ mesh: fish, angle: Math.random() * Math.PI * 2, r: 2 + Math.random() * (R - 3), sp: 0.4 + Math.random() * 0.5, phase: Math.random() * 6 });
+  }
+
+  colliders.push({ x: LX, z: LZ, r: R + 0.5 });
+
+  const label = makeLabelSprite('LAKE', '#38bdf8');
+  label.position.set(LX, 3.5, LZ);
+  label.scale.set(2.8, 1.1, 1);
+  scene.add(label);
+}
+
+function updateLake(dt){
+  for(const f of fishRefs){
+    f.angle += dt * f.sp;
+    f.phase += dt * 3;
+    const fx = LAKE.x + Math.cos(f.angle) * f.r;
+    const fz = LAKE.z + Math.sin(f.angle) * f.r;
+    f.mesh.position.set(fx, 0.18 + Math.sin(f.phase) * 0.05, fz);
+    f.mesh.rotation.y = -f.angle + Math.PI / 2;
+  }
+}
+
 // ===== Forest & Herbs =====
 function buildForest(){
   const f = FOREST;
@@ -1287,6 +1458,8 @@ function buildScatteredTrees(){
     const tz = Math.sin(a) * r;
     if(dist2D(tx, tz, FOREST.x, FOREST.z) < FOREST.radius + 5) continue;
     if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) continue;
+    if(dist2D(tx, tz, FARM.x, FARM.z) < 9) continue;
+    if(dist2D(tx, tz, LAKE.x, LAKE.z) < LAKE.r + 3) continue;
     let skip = false;
     for(const c of colliders){
       if(c.hx !== undefined){
@@ -1326,6 +1499,8 @@ function buildBushes(){
     const bx = Math.cos(a) * r;
     const bz = Math.sin(a) * r;
     if(dist2D(bx, bz, HOUSE.x, HOUSE.z) < 8) continue;
+    if(dist2D(bx, bz, FARM.x, FARM.z) < 8) continue;
+    if(dist2D(bx, bz, LAKE.x, LAKE.z) < LAKE.r + 2) continue;
     if(Math.hypot(bx, bz) > BOUNDS.player + 3) continue;
     let skip = false;
     for(const c of colliders){
@@ -1344,7 +1519,6 @@ function buildBushes(){
   }
 }
 
-// ===== GRASS EVERYWHERE (instanced) =====
 function makeGrassTexture(){
   const c = document.createElement('canvas'); c.width = 64; c.height = 64;
   const x = c.getContext('2d');
@@ -1386,9 +1560,9 @@ function buildGrass(){
     const z = (Math.random() - 0.5) * 190;
     const r = Math.hypot(x, z);
     if(r > BOUNDS.player + 4) continue;
-    // Skip house footprint
     if(Math.abs(x - HOUSE.x) < HOUSE.hw + 0.8 && Math.abs(z - HOUSE.z) < HOUSE.hw + 0.8) continue;
-    // Skip colliders
+    if(Math.abs(x - FARM.x) < FARM.w/2 && Math.abs(z - FARM.z) < FARM.h/2) continue;
+    if(dist2D(x, z, LAKE.x, LAKE.z) < LAKE.r + 1) continue;
     let skip = false;
     for(const c of colliders){
       if(c.hx !== undefined){
@@ -1412,7 +1586,6 @@ function buildGrass(){
   scene.add(mesh);
 }
 
-// ===== Sky: Stars + Moon =====
 function buildStars(){
   const geo = new THREE.BufferGeometry();
   const positions = [];
@@ -1428,24 +1601,21 @@ function buildStars(){
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   const mat = new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 1.8,
-    sizeAttenuation: false,
-    transparent: true,
-    opacity: 0.75,
-    fog: false
+    color: 0xffffff, size: 1.8, sizeAttenuation: false,
+    transparent: true, opacity: 0.75, fog: false
   });
-  const stars = new THREE.Points(geo, mat);
+  stars = new THREE.Points(geo, mat);
   scene.add(stars);
 }
 
 function buildMoon(){
+  moonGroup = new THREE.Group();
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(18, 20, 14),
     new THREE.MeshBasicMaterial({ color: 0xe6e0c4, fog: false })
   );
   moon.position.set(-160, 190, -290);
-  scene.add(moon);
+  moonGroup.add(moon);
   const halo = new THREE.Mesh(
     new THREE.SphereGeometry(34, 20, 14),
     new THREE.MeshBasicMaterial({
@@ -1454,8 +1624,7 @@ function buildMoon(){
     })
   );
   halo.position.copy(moon.position);
-  scene.add(halo);
-  // subtle secondary halo
+  moonGroup.add(halo);
   const halo2 = new THREE.Mesh(
     new THREE.SphereGeometry(55, 16, 12),
     new THREE.MeshBasicMaterial({
@@ -1464,10 +1633,10 @@ function buildMoon(){
     })
   );
   halo2.position.copy(moon.position);
-  scene.add(halo2);
+  moonGroup.add(halo2);
+  scene.add(moonGroup);
 }
 
-// ===== Fireflies =====
 function buildFireflies(){
   const geo = new THREE.SphereGeometry(0.09, 4, 4);
   for(let i = 0; i < 25; i++){
@@ -1494,7 +1663,7 @@ function updateFireflies(dt){
     f.mesh.position.x = f.x + Math.sin(f.t * 0.6) * 3;
     f.mesh.position.y = f.y + Math.sin(f.t * 1.3) * 0.6;
     f.mesh.position.z = f.z + Math.cos(f.t * 0.8) * 3;
-    f.mesh.material.opacity = 0.4 + Math.sin(f.t * 3) * 0.4;
+    f.mesh.material.opacity = (0.4 + Math.sin(f.t * 3) * 0.4) * (1 - dayFactor * 0.8);
   }
 }
 
@@ -1884,7 +2053,7 @@ function updateZombies(dt){
     const dx = targetX - z.x, dz = targetZ - z.z;
     const dist = Math.hypot(dx, dz) || 0.001;
 
-    z.phase += dt * (z.speed * 1.6);
+    z.phase += dt * (z.speed * 1.6) * (1 - dayFactor * 0.2);
 
     if(z.flash > 0){
       z.flash -= dt;
@@ -1912,8 +2081,9 @@ function updateZombies(dt){
         }
       }
     } else {
-      z.x += (dx/dist) * z.speed * dt;
-      z.z += (dz/dist) * z.speed * dt;
+      const sp = z.speed * (1 - dayFactor * 0.25);
+      z.x += (dx/dist) * sp * dt;
+      z.z += (dz/dist) * sp * dt;
       z.mesh.rotation.y = Math.atan2(dx, dz);
       z.lunge = Math.max(0, z.lunge - dt);
     }
@@ -2297,6 +2467,7 @@ function fireShot(w){
 function damagePlayer(n){
   if(phase !== 'playing') return;
   if(player.invuln > 0) return;
+  n = n * (1 - dayFactor * 0.35);
   player.hp -= n;
   player.invuln = 0.12;
   shakeT = 0.35;
@@ -2353,6 +2524,11 @@ function findInteractable(){
     d = dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw);
     if(d < 2.6) list.push({ type:'door', d });
   }
+  for(const p of farmPlots){
+    if(!p.ready) continue;
+    d = dist2D(player.x, player.z, p.x, p.z);
+    if(d < 1.7) list.push({ type:'plot', d, plot:p });
+  }
   for(const h of herbNodes){
     if(h.picked) continue;
     d = dist2D(player.x, player.z, h.x, h.z);
@@ -2371,6 +2547,18 @@ function doAction(){
   else if(ia.type === 'fridge') tryFridge();
   else if(ia.type === 'cat') petCat();
   else if(ia.type === 'door') toggleDoorLock();
+  else if(ia.type === 'plot'){
+    const p = ia.plot;
+    if(p && p.ready){
+      p.ready = false;
+      p.sprout.visible = false;
+      p.timer = 25;
+      player.food.vegetable = (player.food.vegetable || 0) + 1;
+      SFX.pick();
+      showBanner('+VEGETABLE', '#22c55e', '');
+      updateHUD();
+    }
+  }
   else if(ia.type === 'herb'){
     const h = ia.h;
     if(h && !h.picked){
@@ -2394,8 +2582,13 @@ function trySleep(){
   SFX.sleep();
   SFX.heal();
   $('fadeOverlay').style.opacity = 1;
-  setTimeout(()=>{ $('fadeOverlay').style.opacity = 0; }, 550);
-  showBanner('SLEPT', '#22c55e', 'HP restored');
+  showBanner('SLEEPING...', '#22c55e', '');
+  setTimeout(() => {
+    $('fadeOverlay').style.opacity = 0;
+    dayTimer = 55;
+    dayTargetFactor = 1;
+    showBanner('☀ MORNING', '#fbbf24', 'Zombies weakened in daylight (55s)');
+  }, 550);
   updateHUD();
 }
 function tryCook(){
@@ -2436,10 +2629,11 @@ function petCat(){
   }
   cat.petCd = 5;
   SFX.meow();
-  SFX.purr();
+  setTimeout(() => SFX.purr(), 280);
   player.hp = Math.min(player.maxHp, player.hp + 8);
-  spawnDamageNumber(cat.x, 1.2, cat.z, '+8', '#f9a8d4');
-  showBanner('PURR ❤', '#f9a8d4', '+8 HP');
+  spawnDamageNumber(cat.x, 1.4, cat.z, '+8', '#f9a8d4');
+  spawnDamageNumber(cat.x, 2.0, cat.z, 'MEOW!', '#fbcfe8');
+  showBanner('MEOW ❤', '#f9a8d4', '+8 HP');
   updateHUD();
 }
 function tryEat(){
@@ -2453,6 +2647,11 @@ function tryEat(){
     player.hp = Math.min(player.maxHp, player.hp + 25);
     SFX.heal();
     showBanner('ATE CANNED TUNA', '#4ade80', '+25 HP');
+  } else if(player.food.vegetable > 0){
+    player.food.vegetable--;
+    player.hp = Math.min(player.maxHp, player.hp + 20);
+    SFX.heal();
+    showBanner('ATE VEGETABLE', '#4ade80', '+20 HP');
   } else if(player.food.beans > 0){
     player.food.beans--;
     player.hp = Math.min(player.maxHp, player.hp + 15);
@@ -2466,29 +2665,34 @@ function tryEat(){
 }
 function updateActionButton(){
   if(phase !== 'playing'){
-    $('actionBtn').style.display = 'none';
+    if(lastActionDisplay !== 'none'){ $('actionBtn').style.display = 'none'; lastActionDisplay = 'none'; }
     return;
   }
   const ia = findInteractable();
   const el = $('actionBtn');
+  let display = 'none', text = '', bg = '';
   if(ia){
-    el.style.display = 'flex';
-    if(ia.type === 'bed'){ el.textContent = 'SLEEP'; el.style.background = 'rgba(37,99,235,.88)'; }
-    else if(ia.type === 'stove'){ el.textContent = 'COOK'; el.style.background = 'rgba(234,88,12,.88)'; }
-    else if(ia.type === 'fridge'){ el.textContent = 'FRIDGE'; el.style.background = 'rgba(14,165,233,.88)'; }
-    else if(ia.type === 'cat'){ el.textContent = 'PET'; el.style.background = 'rgba(236,72,153,.88)'; }
-    else if(ia.type === 'herb'){ el.textContent = 'PICK'; el.style.background = 'rgba(22,163,74,.88)'; }
+    display = 'flex';
+    if(ia.type === 'bed'){ text = 'SLEEP'; bg = 'rgba(37,99,235,.88)'; }
+    else if(ia.type === 'stove'){ text = 'COOK'; bg = 'rgba(234,88,12,.88)'; }
+    else if(ia.type === 'fridge'){ text = 'FRIDGE'; bg = 'rgba(14,165,233,.88)'; }
+    else if(ia.type === 'cat'){ text = 'PET'; bg = 'rgba(236,72,153,.88)'; }
+    else if(ia.type === 'herb'){ text = 'PICK'; bg = 'rgba(22,163,74,.88)'; }
+    else if(ia.type === 'plot'){ text = 'HARVEST'; bg = 'rgba(34,197,94,.88)'; }
     else if(ia.type === 'door'){
-      if(door && door.broken){ el.textContent = 'BROKEN'; el.style.background = 'rgba(239,68,68,.88)'; }
-      else if(door && door.locked){ el.textContent = 'UNLOCK'; el.style.background = 'rgba(245,158,11,.88)'; }
-      else { el.textContent = 'LOCK'; el.style.background = 'rgba(34,197,94,.88)'; }
+      if(door && door.broken){ text = 'BROKEN'; bg = 'rgba(239,68,68,.88)'; }
+      else if(door && door.locked){ text = 'UNLOCK'; bg = 'rgba(245,158,11,.88)'; }
+      else { text = 'LOCK'; bg = 'rgba(34,197,94,.88)'; }
     }
-  } else if(player.food.ghormeh + player.food.tuna + player.food.beans > 0){
-    el.style.display = 'flex';
-    el.textContent = 'EAT';
-    el.style.background = 'rgba(22,163,74,.88)';
-  } else {
-    el.style.display = 'none';
+  } else if(player.food.ghormeh + player.food.tuna + player.food.beans + (player.food.vegetable||0) > 0){
+    display = 'flex';
+    text = 'EAT';
+    bg = 'rgba(22,163,74,.88)';
+  }
+  if(lastActionDisplay !== display){ el.style.display = display; lastActionDisplay = display; }
+  if(display === 'flex'){
+    if(lastActionText !== text){ el.textContent = text; lastActionText = text; }
+    if(lastActionBg !== bg){ el.style.background = bg; lastActionBg = bg; }
   }
 }
 
@@ -2501,7 +2705,7 @@ function updateHouseFade(dt){
   houseRefs.roofMat.opacity += (targetRoof - houseRefs.roofMat.opacity) * k;
   houseRefs.southMat.opacity += (targetSouth - houseRefs.southMat.opacity) * k;
   if(houseRefs.fireLight){
-    houseRefs.fireLight.intensity = 2.4 + Math.sin(time * 9) * 0.6;
+    houseRefs.fireLight.intensity = (2.4 + Math.sin(time * 9) * 0.6) * (1 - dayFactor * 0.4);
   }
   if(houseRefs.fireGlow){
     houseRefs.fireGlow.scale.setScalar(1 + Math.sin(time * 11) * 0.15);
@@ -2661,6 +2865,25 @@ function renderShop(){
     list.appendChild(btn);
   });
 
+  addShopHeader(list, 'FOOD');
+  FOOD_SHOP.forEach(fi => {
+    const btn = document.createElement('button');
+    btn.className = 'shopItem';
+    const count = player.food[fi.id] || 0;
+    btn.innerHTML = '<span>' + fi.name + ' <small>(' + count + ')</small></span><span class="price">$' + fi.price + '</span>';
+    btn.disabled = player.coins < fi.price;
+    btn.onclick = () => {
+      if(player.coins >= fi.price){
+        player.coins -= fi.price;
+        player.food[fi.id] = (player.food[fi.id] || 0) + 1;
+        SFX.buy();
+        updateHUD();
+        renderShop();
+      }
+    };
+    list.appendChild(btn);
+  });
+
   addShopHeader(list, 'UPGRADES');
   UPGRADES.forEach(u=>{
     const lv = upgLv[u.id] || 0;
@@ -2739,6 +2962,7 @@ function restart(){
   for(const p of pickups) scene.remove(p.mesh);
   pickups.length = 0;
   for(const h of herbNodes){ h.picked = false; h.mesh.visible = true; h.respawnT = 0; }
+  for(const p of farmPlots){ p.ready = true; p.sprout.visible = true; p.timer = 0; }
   for(const dn of dmgNumbers){ dn.life = 0; dn.sprite.visible = false; }
   spawnList.length = 0;
   player = freshPlayer();
@@ -2754,6 +2978,9 @@ function restart(){
   lightningT = 10;
   lightningFlash = 0;
   heartbeatT = 0;
+  dayFactor = 0;
+  dayTargetFactor = 0;
+  dayTimer = 0;
   if(cat){
     cat.x = 1.0; cat.z = HOUSE.z - 1.5;
     cat.targetX = cat.x; cat.targetZ = cat.z;
@@ -2787,12 +3014,14 @@ function updateHUD(){
   $('waveTxt').textContent = 'WAVE ' + wave + ' · ' + difficulty.toUpperCase();
   $('killTxt').textContent = 'KILLS ' + kills;
   const f = player.food;
-  $('foodTxt').textContent = 'B:' + f.beans + ' T:' + f.tuna + ' G:' + f.ghormeh + ' · M:' + f.rawMeat + ' H:' + f.herb;
+  const foodText = 'B:' + f.beans + ' T:' + f.tuna + ' G:' + f.ghormeh + ' V:' + (f.vegetable||0) + ' · M:' + f.rawMeat + ' H:' + f.herb;
+  if(foodText !== lastFoodText){ $('foodTxt').textContent = foodText; lastFoodText = foodText; }
   $('coinTxt').textContent = '$ ' + player.coins;
   const w = WEAPONS[player.weapon];
   $('weaponTxt').textContent = w.name + ' · ' + player.magAmmo[player.weapon] + ' / ' + player.reserveAmmo[player.weapon];
   $('reloadTxt').style.display = player.reloading ? 'block' : 'none';
-  $('topShopBtn').style.display = (phase === 'playing') ? 'block' : 'none';
+  const vis = (phase === 'playing');
+  if(lastTopShopVisible !== vis){ $('topShopBtn').style.display = vis ? 'block' : 'none'; lastTopShopVisible = vis; }
   if(door && (door.locked || door.broken)){
     const dt = $('doorTxt');
     dt.style.display = 'block';
@@ -2850,6 +3079,23 @@ function drawMinimap(){
   ctx.beginPath(); ctx.arc(fx, fz, FOREST.radius * scale, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(74, 222, 128, 0.4)'; ctx.lineWidth = 1; ctx.stroke();
 
+  // Lake
+  const [lx, lz] = toMap(LAKE.x, LAKE.z);
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.beginPath(); ctx.arc(lx, lz, LAKE.r * scale, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)'; ctx.lineWidth = 1; ctx.stroke();
+
+  // Farm
+  const [fmx, fmz] = toMap(FARM.x, FARM.z);
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+  ctx.fillRect(fmx - 5, fmz - 4, 10, 8);
+  ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1;
+  ctx.strokeRect(fmx - 5, fmz - 4, 10, 8);
+  ctx.fillStyle = '#22c55e';
+  ctx.font = 'bold 6px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('FARM', fmx, fmz - 6);
+
   const [hx, hz] = toMap(HOUSE.x, HOUSE.z);
   ctx.fillStyle = '#ffd24d';
   ctx.fillRect(hx - 5, hz - 5, 10, 10);
@@ -2857,21 +3103,13 @@ function drawMinimap(){
   ctx.strokeRect(hx - 5, hz - 5, 10, 10);
   ctx.fillStyle = '#ffd24d';
   ctx.font = 'bold 7px Arial';
-  ctx.textAlign = 'center';
   ctx.fillText('HOME', hx, hz - 8);
 
   if(door){
     const [dx, dz] = toMap(HOUSE.x, HOUSE.z - HOUSE.hw);
-    if(door.broken){
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(dx - 4, dz - 1.5, 8, 3);
-    } else if(door.locked){
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(dx - 4, dz - 1.5, 8, 3);
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
-      ctx.fillRect(dx - 4, dz - 1.5, 8, 3);
-    }
+    if(door.broken){ ctx.fillStyle = '#ef4444'; ctx.fillRect(dx - 4, dz - 1.5, 8, 3); }
+    else if(door.locked){ ctx.fillStyle = '#22c55e'; ctx.fillRect(dx - 4, dz - 1.5, 8, 3); }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(dx - 4, dz - 1.5, 8, 3); }
   }
 
   for(const h of herbNodes){
@@ -2924,6 +3162,7 @@ function drawMinimap(){
 
 function updateAmbientSound(dt){
   if(phase !== 'playing') return;
+  if(dayFactor > 0.6) return;
   ambientTimer -= dt;
   if(ambientTimer <= 0){
     ambientTimer = 5 + Math.random()*9;
@@ -2947,20 +3186,59 @@ function updateHeartbeat(dt){
     heartbeatT = 0;
   }
 }
-function updateLightning(dt){
-  lightningT -= dt;
+
+// ===== Day/Night & Atmosphere =====
+function updateAtmosphere(dt){
+  if(dayTimer > 0){
+    dayTimer -= dt;
+    if(dayTimer <= 0) dayTargetFactor = 0;
+  }
+  dayFactor += (dayTargetFactor - dayFactor) * Math.min(1, dt * 0.8);
+  const k = dayFactor;
+
   let flashAdd = 0;
-  if(lightningT <= 0){
-    lightningT = 9 + Math.random()*14;
-    lightningFlash = 0.65;
-    SFX.thunder();
+  if(k < 0.4){
+    lightningT -= dt;
+    if(lightningT <= 0){
+      lightningT = 9 + Math.random()*14;
+      lightningFlash = 0.65;
+      SFX.thunder();
+    }
+    if(lightningFlash > 0){
+      lightningFlash -= dt;
+      flashAdd = Math.max(0, lightningFlash) * 1.1;
+    }
+  } else {
+    lightningFlash = 0;
+    lightningT = Math.max(lightningT, 3);
   }
-  if(lightningFlash > 0){
-    lightningFlash -= dt;
-    flashAdd = Math.max(0, lightningFlash) * 1.1;
+
+  scene.background.copy(NIGHT_BG).lerp(DAY_BG, k);
+  scene.fog.color.copy(NIGHT_FOG).lerp(DAY_FOG, k);
+  scene.fog.density = 0.028 - k * 0.020;
+
+  hemi.intensity = 0.20 + k * 0.55 + flashAdd;
+  hemi.color.copy(NIGHT_HEMI_SKY).lerp(DAY_HEMI_SKY, k);
+  hemi.groundColor.copy(NIGHT_HEMI_GROUND).lerp(DAY_HEMI_GROUND, k);
+
+  sun.intensity = 0.25 + k * 0.9 + flashAdd * 0.6 + Math.sin(time*7) * 0.03 * (1-k);
+  sun.color.copy(NIGHT_SUN_COL).lerp(DAY_SUN_COL, k);
+
+  moonLight.intensity = 0.25 * (1 - k);
+
+  if(stars) stars.material.opacity = 0.75 * (1 - k);
+  if(moonGroup) moonGroup.visible = k < 0.5;
+
+  $('vignette').style.opacity = 1 - k * 0.85;
+
+  const tod = $('todTxt');
+  if(k > 0.5){
+    tod.textContent = '☀ ' + Math.max(0, Math.ceil(dayTimer)) + 's';
+    tod.style.color = '#fbbf24';
+  } else {
+    tod.textContent = '🌙';
+    tod.style.color = '#94a3b8';
   }
-  hemi.intensity = 0.20 + flashAdd;
-  sun.intensity = 0.25 + flashAdd * 0.6 + Math.sin(time*7) * 0.03 + (Math.random() < 0.015 ? -0.08 : 0);
 }
 
 function setupInput(){
@@ -3108,6 +3386,7 @@ function animate(){
     updateCoins(dt);
     updatePickups(dt);
     updateHerbNodes(dt);
+    updateFarm(dt);
     updateAmbientSound(dt);
     updateHeartbeat(dt);
     if(spawnList.length === 0 && !zombies.some(z => !z.dead)){
@@ -3118,6 +3397,7 @@ function animate(){
     updateZombies(dt);
     updateCoins(dt);
     updatePickups(dt);
+    updateFarm(dt);
     if(playerParts){
       playerParts.legL.rotation.x *= 0.85;
       playerParts.legR.rotation.x *= 0.85;
@@ -3125,6 +3405,7 @@ function animate(){
       playerParts.gun.position.z += (0.62 - playerParts.gun.position.z) * Math.min(1, dt*10);
     }
   } else {
+    updateFarm(dt);
     if(playerParts){
       playerParts.legL.rotation.x *= 0.85;
       playerParts.legR.rotation.x *= 0.85;
@@ -3134,13 +3415,14 @@ function animate(){
 
   updateCat(dt);
   updateDoor(dt);
+  updateLake(dt);
   updateHouseFade(dt);
   updateTracers(dt);
   updateBlood(dt);
   updateDmgNumbers(dt);
   updateAmbientParticles(dt);
   updateFireflies(dt);
-  updateLightning(dt);
+  updateAtmosphere(dt);
   updateCombo(dt);
   updateBossBar();
   drawMinimap();
