@@ -46,17 +46,17 @@ button:disabled{opacity:.35;cursor:not-allowed}
 #coinTxt{position:absolute;right:14px;top:14px;font-size:18px;font-weight:900;color:#facc15;text-shadow:0 2px 4px #000}
 #topShopBtn{position:absolute;right:14px;top:44px;pointer-events:auto;background:rgba(0,0,0,.75);border:1px solid rgba(255,210,77,.55);color:#ffd24d;padding:7px 14px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;width:auto}
 #packBtn{position:absolute;right:14px;top:82px;pointer-events:auto;background:rgba(0,0,0,.75);border:1px solid rgba(168,85,247,.55);color:#c084fc;padding:7px 14px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;width:auto}
-#voiceBtn{position:absolute;right:14px;top:120px;pointer-events:auto;background:rgba(0,0,0,.75);border:2px solid #64748b;color:#fff;padding:8px 14px;border-radius:10px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;width:auto;display:none}
-#minimap{position:absolute;right:14px;top:162px;width:110px;height:110px;border-radius:8px;border:2px solid rgba(255,255,255,.35);background:rgba(5,10,20,.85)}
+#voiceBtn{position:absolute;left:50%;top:6px;transform:translateX(-50%);pointer-events:auto;background:rgba(0,0,0,.75);border:2px solid #64748b;color:#fff;padding:8px 14px;border-radius:10px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;width:auto;display:none;z-index:15}
+#minimap{position:absolute;right:14px;top:120px;width:130px;height:130px;border-radius:8px;border:2px solid rgba(255,255,255,.35);background:rgba(5,10,20,.85)}
 #weaponTxt{position:absolute;right:14px;bottom:14px;font-size:13px;font-weight:800;color:#e2e8f0;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2)}
 #reloadTxt{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffb020;display:none;text-shadow:0 2px 4px #000;letter-spacing:1px}
-#bossWrap{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(42vw,320px);display:none}
+#bossWrap{position:absolute;left:50%;top:50px;transform:translateX(-50%);width:min(42vw,320px);display:none}
 #bossName{font-size:11px;font-weight:900;color:#ff5555;text-align:center;letter-spacing:2px;text-shadow:0 2px 4px #000;margin-bottom:3px}
 #bossBar{height:10px;background:rgba(0,0,0,.65);border:1px solid rgba(255,80,80,.6);border-radius:6px;overflow:hidden}
 #bossFill{height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f97316)}
-#houseTxt{position:absolute;left:50%;top:56px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffd24d;background:rgba(0,0,0,.65);padding:4px 14px;border-radius:8px;border:1px solid rgba(255,210,77,.45);display:none}
-#doorTxt{position:absolute;left:50%;top:84px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#38bdf8;background:rgba(0,0,0,.7);padding:4px 14px;border-radius:8px;border:1px solid rgba(56,189,248,.5);display:none}
-#comboTxt{position:absolute;left:50%;top:112px;transform:translateX(-50%);font-size:20px;font-weight:900;color:#facc15;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s}
+#houseTxt{position:absolute;left:50%;top:84px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffd24d;background:rgba(0,0,0,.65);padding:4px 14px;border-radius:8px;border:1px solid rgba(255,210,77,.45);display:none}
+#doorTxt{position:absolute;left:50%;top:112px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#38bdf8;background:rgba(0,0,0,.7);padding:4px 14px;border-radius:8px;border:1px solid rgba(56,189,248,.5);display:none}
+#comboTxt{position:absolute;left:50%;top:140px;transform:translateX(-50%);font-size:20px;font-weight:900;color:#facc15;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s}
 #comboTxt.show{opacity:1}
 #promptTxt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);font-size:13px;font-weight:900;color:#facc15;background:rgba(0,0,0,.85);padding:10px 20px;border-radius:10px;border:2px solid #facc15;display:none;text-align:center}
 #playerListPanel{position:absolute;left:14px;top:120px;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 10px;min-width:140px;max-width:220px;display:none;font-size:11px;max-height:200px;overflow-y:auto}
@@ -84,6 +84,7 @@ body.has-touch #touch{display:block}
 #btnDash{right:30px;bottom:132px;width:56px;height:56px;background:rgba(6,182,212,.75)}
 #btnSwap{right:122px;bottom:120px;width:56px;height:56px;background:rgba(168,85,247,.75)}
 #btnAction{left:26px;bottom:164px;width:70px;height:70px;display:none;background:rgba(22,163,74,.85);font-size:11px;z-index:13}
+body.has-touch #btnAction{display:flex}
 #shopModal,#invModal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);padding:16px}
 #shopModal.show,#invModal.show{display:flex}
 #shopCard,#invCard{background:#0d1118;border:1px solid rgba(255,255,255,.16);border-radius:16px;max-width:520px;width:100%;padding:20px;max-height:90vh;overflow:auto}
@@ -116,13 +117,13 @@ body.has-touch #touch{display:block}
 #toast.show{opacity:1}
 @media (max-width:480px){
   #hpWrap{width:140px}
-  #minimap{width:90px;height:90px;top:180px}
+  #minimap{width:100px;height:100px;top:110px}
   #btnFire{width:76px;height:76px;font-size:13px}
   #btnReload{width:50px;height:50px;right:106px}
   #btnDash{width:50px;height:50px;right:26px;bottom:120px}
   #btnSwap{width:50px;height:50px;right:110px;bottom:110px}
   #playerListPanel{font-size:10px;min-width:110px;top:110px}
-  #voiceBtn{top:120px;padding:6px 10px;font-size:10px}
+  #voiceBtn{top:4px;padding:5px 10px;font-size:10px}
 }
 </style>
 </head>
@@ -131,7 +132,7 @@ body.has-touch #touch{display:block}
 <div id="menu">
   <div class="card">
     <h1>DEAD ZONE</h1>
-    <div class="sub">Co-op 10 Players · Voice · Backpack</div>
+    <div class="sub">Co-op 10 Players · 10 Houses · 10 Flashlights · Voice</div>
     <div class="row"><label>اسم شما</label><input type="text" id="nameInput" placeholder="مثلاً علی" maxlength="16" value="بازمانده"></div>
     <div class="row"><label>انتخاب اسکین</label><div class="skins" id="skins"></div></div>
     <div id="serverBox"><div class="label">سرور آنلاین</div><div class="name">پاتریک</div><div class="count" id="serverCount">آماده</div></div>
@@ -198,12 +199,15 @@ body.has-touch #touch{display:block}
 // ============================================================
 //  CONFIG
 // ============================================================
-const HOUSE = { x: 0, z: 35, hw: 4.5 };
-const FOREST = { x: 55, z: 55, radius: 20 };
-const FARM = { x: -40, z: 35, w: 10, h: 8 };
-const LAKE = { x: -45, z: -35, r: 12 };
-const SHOP = { x: 15, z: 40, w: 10, d: 8 };
-const BOUNDS = { player: 82, zSpawnMin: 86, zSpawnMax: 92, zBound: 92, wallR: 95 };
+const HOUSE_SLOTS = 10;
+const HOUSE_RING_RADIUS = 70;
+const HOUSE_HALF = 4.5;
+
+const SHOP = { x: 0, z: 30, w: 10, d: 8 };
+const FARM = { x: -140, z: 40, w: 10, h: 8 };
+const LAKE = { x: 140, z: 40, r: 12 };
+const FOREST = { x: 0, z: -130, radius: 25 };
+const BOUNDS = { player: 200, zSpawnMin: 205, zSpawnMax: 215, zBound: 215, wallR: 220 };
 
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const T_HOST  = 'deadzone_v5_patrick/host';
@@ -270,7 +274,7 @@ let firing = false;
 let playerAnimPhase = 0, time = 0, shakeT = 0, dmgFlashV = 0;
 let comboCount = 0, comboT = 0, bannerT = 0, toastT = 0;
 let dayFactor = 0, dayTargetFactor = 0, dayTimer = 0;
-let cat = null, door = null, miniCtx = null;
+let cat = null, miniCtx = null;
 let isSoloMode = false, isOnline = false, isHost = false;
 let myId = 'p' + Math.random().toString(36).slice(2, 11);
 let myName = 'بازمانده';
@@ -284,6 +288,7 @@ let lastNetSyncT = 0, lastHostBroadcastT = 0, hudTimer = 0;
 let pendingPickups = new Map();
 
 const colliders = [];
+const houses = [];  // each: { x, z, hw, group, door, colliders }
 const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
 const tracersPool = [], bloodPool = [];
 const farmPlots = [], fishRefs = [];
@@ -393,7 +398,6 @@ const Voice = {
       this._attachCall(call, pid);
     });
 
-    // FIX: don't change myId, just retry
     this.peer.on('error', err => {
       if(err.type === 'unavailable-id'){
         setTimeout(() => {
@@ -449,11 +453,11 @@ const Voice = {
   _updateBtn(){
     const btn = $('voiceBtn'); if(!btn) return;
     if(!this.enabled){
-      btn.textContent = '🎤 CLICK FOR MIC';
+      btn.textContent = '🎤 MIC';
       btn.style.background = 'rgba(0,0,0,.75)';
       btn.style.borderColor = '#64748b';
     } else if(this.muted){
-      btn.textContent = '🔇 MUTED';
+      btn.textContent = '🔇 MUTE';
       btn.style.background = 'rgba(220,38,38,.85)';
       btn.style.borderColor = '#ef4444';
     } else {
@@ -514,6 +518,30 @@ function addCombo(){
 }
 
 // ============================================================
+//  HOUSE HELPERS
+// ============================================================
+function inHouseOf(h, x, z){
+  return Math.abs(x - h.x) < (h.hw - 0.35) && Math.abs(z - h.z) < (h.hw - 0.35);
+}
+function findHouseContaining(x, z){
+  for(const h of houses) if(inHouseOf(h, x, z)) return h;
+  return null;
+}
+function nearestDoorTo(x, z, maxDist){
+  let best = null, bd = maxDist || 5;
+  for(const h of houses){
+    if(!h.door || h.door.broken) continue;
+    const d = dist2D(x, z, h.door.wx, h.door.wz);
+    if(d < bd){ bd = d; best = h; }
+  }
+  return best ? { house: best, door: best.door, dist: bd } : null;
+}
+function findHouseByDoorId(did){
+  for(const h of houses) if(h.door && h.door.id === did) return h;
+  return null;
+}
+
+// ============================================================
 //  PLAYER STATE
 // ============================================================
 function freshPlayer(){
@@ -563,10 +591,9 @@ function resolveCollision(x, z, radius){
   }
   return [x, z];
 }
-function inHouse(x, z){ return Math.abs(x - HOUSE.x) < 4.15 && z > HOUSE.z - 4.15 && z < HOUSE.z + 4.15; }
 
 // ============================================================
-//  THREE INIT — FIX: robust guard
+//  THREE INIT
 // ============================================================
 function initThree(){
   if(renderer && scene && camera) return;
@@ -576,37 +603,38 @@ function initThree(){
   }
 
   clock = clock || new THREE.Clock();
-  renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !isMobile });
+  renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true });
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.2 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x030408);
-  scene.fog = new THREE.FogExp2(0x04050a, 0.028);
+  scene.fog = new THREE.FogExp2(0x04050a, 0.014);
 
-  camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 500);
+  camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 600);
   camera.position.set(0, 16.5, 17);
   camera.lookAt(0, 0.6, 0);
 
   hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.20); scene.add(hemi);
   sun = new THREE.DirectionalLight(0x7a8aff, 0.25);
-  sun.position.set(25, 40, 15); sun.castShadow = true;
-  const shSize = isMobile ? 1024 : 2048;
+  sun.position.set(40, 60, 25); sun.castShadow = true;
+  const shSize = isMobile ? 2048 : 4096;
   sun.shadow.mapSize.width = shSize; sun.shadow.mapSize.height = shSize;
-  sun.shadow.camera.left = -90; sun.shadow.camera.right = 90;
-  sun.shadow.camera.top = 90; sun.shadow.camera.bottom = -90;
-  sun.shadow.camera.near = 1; sun.shadow.camera.far = 200;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.camera.left = -140; sun.shadow.camera.right = 140;
+  sun.shadow.camera.top = 140; sun.shadow.camera.bottom = -140;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
+  sun.shadow.bias = -0.0003;
   scene.add(sun);
   moonLight = new THREE.DirectionalLight(0x8899cc, 0.25);
-  moonLight.position.set(-150, 100, -200); scene.add(moonLight);
+  moonLight.position.set(-200, 150, -280); scene.add(moonLight);
 
   colliders.length = 0;
+  houses.length = 0;
   zombies.length = 0;
   coins.length = 0;
   pickups.length = 0;
@@ -618,7 +646,9 @@ function initThree(){
   bloodPool.length = 0;
   dmgNumbers.length = 0;
 
-  buildArena(); buildHouse(); buildDoor(); buildShop(); buildForest();
+  buildArena();
+  buildAllHouses();
+  buildShop(); buildForest();
   buildScatteredTrees(); buildBushes(); buildHerbNodes(); buildFarm();
   buildLake(); buildGrass(); buildStars(); buildMoon(); buildFireflies();
   initPools(); initDmgPool();
@@ -662,13 +692,13 @@ function makeGroundTexture(){
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const x = c.getContext('2d');
   x.fillStyle = '#0a0c12'; x.fillRect(0,0,512,512);
-  for(let i=0;i<8000;i++){
+  for(let i=0;i<10000;i++){
     const g = 10 + (Math.random()*22|0);
     x.fillStyle = 'rgb('+g+','+(g+2)+','+(g+6)+')';
     x.fillRect(Math.random()*512, Math.random()*512, 1+Math.random()*2, 1+Math.random()*2);
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10,10);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(20,20);
   t.encoding = THREE.sRGBEncoding; return t;
 }
 function makeLabelSprite(text, color, scale){
@@ -706,16 +736,17 @@ function makeGrassTexture(){
 // ============================================================
 function buildArena(){
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(300, 300),
+    new THREE.PlaneGeometry(700, 700),
     new THREE.MeshStandardMaterial({ map: makeGroundTexture(), roughness: 0.95, metalness: 0.05 })
   );
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1016, roughness: 0.95 });
-  for(let i=0;i<84;i++){
-    const a = i/84 * Math.PI * 2;
-    const r = BOUNDS.wallR + Math.random()*3;
-    const w = 4 + Math.random()*2, h = 6 + Math.random()*8, d = 4 + Math.random()*2;
+  const wallN = 140;
+  for(let i=0;i<wallN;i++){
+    const a = i/wallN * Math.PI * 2;
+    const r = BOUNDS.wallR + Math.random()*4;
+    const w = 6 + Math.random()*3, h = 6 + Math.random()*10, d = 6 + Math.random()*3;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
     m.position.set(Math.cos(a)*r, h/2, Math.sin(a)*r);
     m.rotation.y = Math.random()*Math.PI;
@@ -729,13 +760,15 @@ function buildArena(){
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.95 });
 
   const defs = [
-    { t:'crate', x:14, z:10 }, { t:'crate', x:-16, z:6 }, { t:'crate', x:8, z:-18 },
-    { t:'crate', x:-10, z:-20 }, { t:'crate', x:26, z:-8 }, { t:'crate', x:-28, z:-4 },
-    { t:'crate', x:40, z:20 }, { t:'crate', x:-42, z:24 }, { t:'crate', x:20, z:50 }, { t:'crate', x:-30, z:50 },
-    { t:'barrel', x:6, z:20 }, { t:'barrel', x:-6, z:22 }, { t:'barrel', x:22, z:18 },
-    { t:'barrel', x:-24, z:16 }, { t:'barrel', x:18, z:-26 }, { t:'barrel', x:-18, z:-24 },
-    { t:'car', x:34, z:6, rot:0.4 }, { t:'car', x:-36, z:10, rot:-0.6 },
-    { t:'car', x:10, z:55, rot:1.2 }, { t:'rock', x:-55, z:55, s:2.5 }, { t:'rock', x:30, z:-60, s:3 }
+    { t:'crate', x:100, z:25 }, { t:'crate', x:-100, z:20 }, { t:'crate', x:60, z:-100 },
+    { t:'crate', x:-80, z:-90 }, { t:'crate', x:130, z:-30 }, { t:'crate', x:-140, z:130 },
+    { t:'crate', x:155, z:155 }, { t:'crate', x:-160, z:155 }, { t:'crate', x:180, z:60 }, { t:'crate', x:-180, z:60 },
+    { t:'barrel', x:90, z:60 }, { t:'barrel', x:-90, z:70 }, { t:'barrel', x:115, z:-70 },
+    { t:'barrel', x:-110, z:-80 }, { t:'barrel', x:170, z:-120 }, { t:'barrel', x:-170, z:-120 },
+    { t:'car', x:110, z:-140, rot:0.4 }, { t:'car', x:-115, z:-140, rot:-0.6 },
+    { t:'car', x:20, z:150, rot:1.2 }, { t:'car', x:-20, z:155, rot:2.0 },
+    { t:'rock', x:-185, z:180, s:4 }, { t:'rock', x:180, z:-180, s:4.5 },
+    { t:'rock', x:190, z:180, s:3.5 }, { t:'rock', x:-190, z:-180, s:4 }
   ];
   defs.forEach(d=>{
     if(d.t === 'crate'){
@@ -748,7 +781,7 @@ function buildArena(){
       m.position.set(d.x, 0.75, d.z); scene.add(m);
       colliders.push({ x:d.x, z:d.z, r:0.8 });
     } else if(d.t === 'rock'){
-      const s = d.s || 2.5;
+      const s = d.s || 3;
       const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
       m.position.set(d.x, s*0.6, d.z);
       m.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0); scene.add(m);
@@ -764,9 +797,28 @@ function buildArena(){
   });
 }
 
-function buildHouse(){
-  const HX = HOUSE.x, HZ = HOUSE.z, half = HOUSE.hw;
+// ============================================================
+//  ALL 10 HOUSES
+// ============================================================
+function buildAllHouses(){
+  for(let i = 0; i < HOUSE_SLOTS; i++){
+    const angle = (i / HOUSE_SLOTS) * Math.PI * 2;
+    const x = Math.cos(angle) * HOUSE_RING_RADIUS;
+    const z = Math.sin(angle) * HOUSE_RING_RADIUS;
+    buildHouseAt(x, z, i);
+  }
+  cat = buildCat();
+  cat.x = 1.0; cat.z = HOUSE_RING_RADIUS - 1.5; cat.targetX = cat.x; cat.targetZ = cat.z;
+  cat.angle = 0; cat.state = 'idle'; cat.idleT = 2;
+  cat.tailPhase = 0; cat.meowT = 4; cat.petCd = 0;
+  cat.mesh.position.set(cat.x, 0, cat.z);
+  scene.add(cat.mesh);
+}
+
+function buildHouseAt(HX, HZ, idx){
+  const half = HOUSE_HALF;
   const g = new THREE.Group(); g.position.set(HX, 0, HZ);
+
   const floor = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.12, 9.2), new THREE.MeshStandardMaterial({ color: 0x22160c, roughness: 0.95 }));
   floor.position.y = 0.06; g.add(floor);
   const interiorFloor = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.85 }));
@@ -785,34 +837,34 @@ function buildHouse(){
   const wWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 9), wallMat); wWall.position.set(-half, wallH/2, 0); g.add(wWall);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.35, 9.7), roofMat); roof.position.set(0, wallH + 0.175, 0); g.add(roof);
 
-  const interiorLight = new THREE.PointLight(0xffdd99, 1.9, 16); interiorLight.position.set(0, 2.5, 0); g.add(interiorLight);
-  const porchLight = new THREE.PointLight(0xffcc88, 1.2, 10); porchLight.position.set(0, 2.6, -half - 1); g.add(porchLight);
-
+  // Bed
   const bed = new THREE.Group();
   const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x1e120a, roughness: 0.85 }));
   bedBase.position.y = 0.4; bed.add(bedBase);
-  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95 }));
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95, emissive: 0x1a0a04, emissiveIntensity: 0.5 }));
   mattress.position.y = 0.75; bed.add(mattress);
-  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9 }));
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9, emissive: 0x221a10, emissiveIntensity: 0.4 }));
   pillow.position.set(0, 0.98, -1.1); bed.add(pillow);
   bed.position.set(-3.15, 0, 0); g.add(bed);
-  const bedLabel = makeLabelSprite('BED', '#22c55e'); bedLabel.position.set(-3.15, 2.3, 0); g.add(bedLabel);
+  const bedLabel = makeLabelSprite('BED', '#22c55e', 1.4); bedLabel.position.set(-3.15, 2.2, 0); g.add(bedLabel);
 
+  // Fridge (small glowing fridge)
   const fridge = new THREE.Group();
-  const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5 }));
+  const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5, emissive: 0x224466, emissiveIntensity: 0.35 }));
   fBody.position.y = 0.95; fridge.add(fBody);
   fridge.position.set(3.4, 0, -3.6); g.add(fridge);
-  const fridgeLabel = makeLabelSprite('FRIDGE', '#38bdf8'); fridgeLabel.position.set(3.4, 2.4, -3.6); g.add(fridgeLabel);
+  const fridgeLabel = makeLabelSprite('FRIDGE', '#38bdf8', 1.4); fridgeLabel.position.set(3.4, 2.4, -3.6); g.add(fridgeLabel);
 
+  // Stove
   const stove = new THREE.Group();
-  const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7 }));
+  const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7, emissive: 0x331100, emissiveIntensity: 0.3 }));
   stoveBody.position.y = 0.55; stove.add(stoveBody);
   const fireGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6600 }));
   fireGlow.position.y = 1.32; stove.add(fireGlow);
-  const fireLight = new THREE.PointLight(0xff6622, 2.8, 10); fireLight.position.set(0, 1.5, 0); stove.add(fireLight);
   stove.position.set(3.8, 0, 2.2); g.add(stove);
-  const stoveLabel = makeLabelSprite('COOK', '#ea580c'); stoveLabel.position.set(3.8, 2.3, 2.2); g.add(stoveLabel);
+  const stoveLabel = makeLabelSprite('COOK', '#ea580c', 1.4); stoveLabel.position.set(3.8, 2.2, 2.2); g.add(stoveLabel);
 
+  // Table
   const table = new THREE.Group();
   const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.8 }));
   tTop.position.y = 0.78; table.add(tTop);
@@ -820,54 +872,64 @@ function buildHouse(){
   tPed.position.y = 0.38; table.add(tPed);
   table.position.set(0.5, 0, 2.0); g.add(table);
 
-  const houseLabel = makeLabelSprite('HOME', '#ffd24d');
-  houseLabel.position.set(0, 4.6, 0); houseLabel.scale.set(2.8, 1.1, 1); g.add(houseLabel);
+  // House label (H1..H10)
+  const houseLabel = makeLabelSprite('H' + (idx + 1), '#ffd24d', 2.4);
+  houseLabel.position.set(0, 4.7, 0); g.add(houseLabel);
 
   scene.add(g);
 
-  colliders.push({ x: HX - 3.05, z: HZ - half, hx: 1.45, hz: wallT/2 });
-  colliders.push({ x: HX + 3.05, z: HZ - half, hx: 1.45, hz: wallT/2 });
-  colliders.push({ x: HX, z: HZ + half, hx: 4.5, hz: wallT/2 });
-  colliders.push({ x: HX + half, z: HZ, hx: wallT/2, hz: 4.5 });
-  colliders.push({ x: HX - half, z: HZ, hx: wallT/2, hz: 4.5 });
-  colliders.push({ x: HX - 3.15, z: HZ, hx: 1.15, hz: 1.65 });
-  colliders.push({ x: HX + 3.4, z: HZ - 3.6, hx: 0.48, hz: 0.42 });
-  colliders.push({ x: HX + 3.8, z: HZ + 2.2, hx: 0.52, hz: 0.52 });
+  // Colliders
+  const houseColliders = [];
+  function addBoxCollider(x, z, hx, hz){
+    const c = { x, z, hx, hz };
+    colliders.push(c); houseColliders.push(c);
+  }
+  addBoxCollider(HX - 3.05, HZ - half, 1.45, wallT/2);
+  addBoxCollider(HX + 3.05, HZ - half, 1.45, wallT/2);
+  addBoxCollider(HX, HZ + half, 4.5, wallT/2);
+  addBoxCollider(HX + half, HZ, wallT/2, 4.5);
+  addBoxCollider(HX - half, HZ, wallT/2, 4.5);
+  addBoxCollider(HX - 3.15, HZ, 1.15, 1.65);
+  addBoxCollider(HX + 3.4, HZ - 3.6, 0.48, 0.42);
+  addBoxCollider(HX + 3.8, HZ + 2.2, 0.52, 0.52);
   colliders.push({ x: HX + 0.5, z: HZ + 2.0, r: 0.78 });
 
-  cat = buildCat();
-  cat.x = 1.0; cat.z = HZ - 1.5; cat.targetX = cat.x; cat.targetZ = cat.z;
-  cat.angle = 0; cat.state = 'idle'; cat.idleT = 2;
-  cat.tailPhase = 0; cat.meowT = 4; cat.petCd = 0;
-  cat.mesh.position.set(cat.x, 0, cat.z);
-  scene.add(cat.mesh);
-}
-
-function buildDoor(){
-  const HX = HOUSE.x, HZ = HOUSE.z, half = HOUSE.hw;
+  // Door
+  const doorGroup = new THREE.Group();
+  doorGroup.position.set(HX - 1.5, 0, HZ - half);
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.85 });
   const doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
-  const group = new THREE.Group();
-  group.position.set(HX - 1.5, 0, HZ - half);
   const panel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.45, 0.14), doorMat);
-  panel.position.set(1.5, 1.225, 0); group.add(panel);
+  panel.position.set(1.5, 1.225, 0); doorGroup.add(panel);
   for (let i = 0; i < 2; i++){
     const cross = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.15, 0.17), doorDarkMat);
-    cross.position.set(1.5, 0.6 + i * 1.2, 0); group.add(cross);
+    cross.position.set(1.5, 0.6 + i * 1.2, 0); doorGroup.add(cross);
   }
-  scene.add(group);
+  scene.add(doorGroup);
 
   const doorCollider = { x: HX, z: HZ - half, hx: 1.5, hz: 0.3, door: true, disabled: false };
   colliders.push(doorCollider);
 
-  door = {
+  const door = {
+    id: idx,
     locked: true, broken: false, hp: 100, maxHp: 100,
-    group, panel, collider: doorCollider,
-    currentAngle: 0, targetAngle: 0
+    group: doorGroup, panel, collider: doorCollider,
+    currentAngle: 0, targetAngle: 0,
+    wx: HX, wz: HZ - half
   };
-  group.rotation.y = 0;
+  doorGroup.rotation.y = 0;
+
+  houses.push({
+    x: HX, z: HZ, hw: half,
+    group: g, door,
+    bed, fridge, stove, table,
+    colliders: houseColliders
+  });
 }
 
+// ============================================================
+//  SHOP (with seller + shelves + glass fridge)
+// ============================================================
 function buildShop(){
   const SX = SHOP.x, SZ = SHOP.z, W = SHOP.w, D = SHOP.d, H = 4;
   const halfW = W / 2, halfD = D / 2;
@@ -889,8 +951,8 @@ function buildShop(){
     new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.9 }));
   awning.position.set(0, H - 0.4, halfD + 1.0); awning.rotation.x = -0.35; g.add(awning);
 
-  const sign = makeLabelSprite('SHOP', '#facc15');
-  sign.position.set(0, H + 1.6, 0); sign.scale.set(6.5, 1.7, 1); g.add(sign);
+  const sign = makeLabelSprite('SHOP', '#facc15', 6.5);
+  sign.position.set(0, H + 1.6, 0); g.add(sign);
 
   const counterMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
   const counter = new THREE.Mesh(new THREE.BoxGeometry(8, 1.0, 0.7), counterMat);
@@ -899,16 +961,122 @@ function buildShop(){
     new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.7 }));
   counterTop.position.set(0, 1.05, -halfD + 1.6); g.add(counterTop);
 
+  // SELLER (keeper) — prominent
   const keeper = new THREE.Group();
-  const kBody = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.2, 8), new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.85 }));
+  const kBody = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.85, emissive: 0x2a1e08, emissiveIntensity: 0.4 }));
   kBody.position.y = 0.6; keeper.add(kBody);
-  const kHead = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.8 }));
+  const kHead = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.8, emissive: 0x3a2010, emissiveIntensity: 0.3 }));
   kHead.position.y = 1.45; keeper.add(kHead);
-  const kHat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }));
+  const kHat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }));
   kHat.position.y = 1.72; keeper.add(kHat);
   keeper.position.set(0, 0, -halfD + 0.8); g.add(keeper);
+  const sellerLabel = makeLabelSprite('SELLER', '#4ade80', 1.6);
+  sellerLabel.position.set(0, 2.5, -halfD + 0.8); g.add(sellerLabel);
 
-  const shopLight = new THREE.PointLight(0xffdd88, 3.5, 18); shopLight.position.set(0, 3.8, 0); g.add(shopLight);
+  // Shelves with products on left + right walls
+  const shelfMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  const productColors = [0xdc2626, 0x16a34a, 0x2563eb, 0xfacc15, 0x9333ea, 0xf97316, 0x0ea5e9, 0xeab308];
+
+  function buildShelfWall(sideX){
+    const shelfX = sideX * (halfW - 0.55);
+    for(let s = 0; s < 3; s++){
+      const shelfY = 1.2 + s * 0.9;
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 5.5), shelfMat);
+      shelf.position.set(shelfX, shelfY, 0.3); g.add(shelf);
+      for(let i = 0; i < 6; i++){
+        const col = productColors[Math.floor(Math.random()*productColors.length)];
+        const isCan = Math.random() < 0.55;
+        let mesh;
+        if(isCan){
+          mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.11, 0.26, 8),
+            new THREE.MeshStandardMaterial({ color: col, metalness: 0.65, roughness: 0.35, emissive: col, emissiveIntensity: 0.15 })
+          );
+          mesh.position.set(shelfX, shelfY + 0.17, -2.0 + i * 0.75);
+        } else {
+          mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.20, 0.28, 0.20),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.7, emissive: col, emissiveIntensity: 0.10 })
+          );
+          mesh.position.set(shelfX, shelfY + 0.18, -2.0 + i * 0.75);
+        }
+        mesh.rotation.y = (Math.random() - 0.5) * 0.3;
+        g.add(mesh);
+      }
+    }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.2, 5.5), shelfMat);
+    rail.position.set(sideX * (halfW - 0.1), 2.8, 0.3); g.add(rail);
+  }
+  buildShelfWall(-1);
+  buildShelfWall(1);
+
+  // Glass refrigerator
+  const fridgeGroup = new THREE.Group();
+  const fw = 1.6, fh = 2.4, fd = 0.85;
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2a, metalness: 0.7, roughness: 0.35 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x88ccff, metalness: 0.1, roughness: 0.05,
+    transparent: true, opacity: 0.35,
+    emissive: 0x224466, emissiveIntensity: 0.5
+  });
+  const innerGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x88ccff, emissive: 0x3366aa, emissiveIntensity: 0.9, roughness: 0.4
+  });
+  const innerPanel = new THREE.Mesh(new THREE.BoxGeometry(fw - 0.15, fh - 0.15, 0.04), innerGlowMat);
+  innerPanel.position.set(0, fh/2, -fd/2 + 0.08); fridgeGroup.add(innerPanel);
+
+  const ft = 0.09;
+  const frameTop = new THREE.Mesh(new THREE.BoxGeometry(fw, ft, fd), frameMat); frameTop.position.set(0, fh - ft/2, 0); fridgeGroup.add(frameTop);
+  const frameBot = new THREE.Mesh(new THREE.BoxGeometry(fw, ft, fd), frameMat); frameBot.position.set(0, ft/2, 0); fridgeGroup.add(frameBot);
+  const frameL = new THREE.Mesh(new THREE.BoxGeometry(ft, fh, fd), frameMat); frameL.position.set(-fw/2 + ft/2, fh/2, 0); fridgeGroup.add(frameL);
+  const frameR = new THREE.Mesh(new THREE.BoxGeometry(ft, fh, fd), frameMat); frameR.position.set(fw/2 - ft/2, fh/2, 0); fridgeGroup.add(frameR);
+  const frameBack = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, ft), frameMat); frameBack.position.set(0, fh/2, -fd/2 + ft/2); fridgeGroup.add(frameBack);
+
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(fw - ft*2, fh - ft*2, 0.03), glassMat);
+  glass.position.set(0, fh/2, fd/2 - 0.02); fridgeGroup.add(glass); glass.renderOrder = 5;
+
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.6, 0.06), frameMat);
+  handle.position.set(fw/2 - 0.2, fh/2, fd/2 + 0.06); fridgeGroup.add(handle);
+
+  const fridgeColors = [0xff3355, 0x33ff88, 0x3388ff, 0xffcc33, 0xaa33ff, 0xff7733];
+  for(let s = 0; s < 3; s++){
+    const sy = 0.35 + s * 0.62;
+    const shelfIn = new THREE.Mesh(new THREE.BoxGeometry(fw - 0.25, 0.03, fd - 0.25),
+      new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.5 }));
+    shelfIn.position.set(0, sy, 0); fridgeGroup.add(shelfIn);
+    for(let i = 0; i < 3; i++){
+      const col = fridgeColors[(s * 3 + i) % fridgeColors.length];
+      const bottle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.34, 8),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.25, metalness: 0.35, emissive: col, emissiveIntensity: 0.55 })
+      );
+      bottle.position.set(-0.45 + i * 0.45, sy + 0.19, 0.05); fridgeGroup.add(bottle);
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 0.06, 8),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.8, roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.2 })
+      );
+      cap.position.set(-0.45 + i * 0.45, sy + 0.39, 0.05); fridgeGroup.add(cap);
+    }
+  }
+
+  const fridgeInnerLight = new THREE.Mesh(
+    new THREE.BoxGeometry(fw - 0.3, 0.04, 0.04),
+    new THREE.MeshBasicMaterial({ color: 0xaaddff })
+  );
+  fridgeInnerLight.position.set(0, fh - 0.15, fd/2 - 0.08); fridgeGroup.add(fridgeInnerLight);
+
+  const fridgeLabel = makeLabelSprite('FRIDGE', '#38bdf8', 1.4);
+  fridgeLabel.position.set(0, fh + 0.6, 0); fridgeGroup.add(fridgeLabel);
+
+  fridgeGroup.position.set(halfW - 1.1, 0, -halfD + 1.0);
+  g.add(fridgeGroup);
+
+  colliders.push({ x: SX + halfW - 1.1, z: SZ - halfD + 1.0, hx: 0.85, hz: 0.5 });
+
+  const shopLight = new THREE.PointLight(0xffdd88, 3.5, 20); shopLight.position.set(0, 3.8, 0); g.add(shopLight);
   scene.add(g);
 
   colliders.push({ x: SX, z: SZ - halfD, hx: halfW, hz: 0.15 });
@@ -917,7 +1085,6 @@ function buildShop(){
   colliders.push({ x: SX, z: SZ - halfD + 1.6, hx: 4, hz: 0.35 });
 }
 
-// FIX: return mesh = g
 function buildCat(){
   const g = new THREE.Group();
   const fur = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.92 });
@@ -971,8 +1138,8 @@ function buildFarm(){
       farmPlots.push({ x: px, z: pz, sprout, ready: true, timer: 0 });
     }
   }
-  const label = makeLabelSprite('FARM', '#22c55e');
-  label.position.set(FX, 2.6, FZ); label.scale.set(2.8, 1.1, 1); scene.add(label);
+  const label = makeLabelSprite('FARM', '#22c55e', 2.8);
+  label.position.set(FX, 2.6, FZ); scene.add(label);
 }
 
 function buildLake(){
@@ -981,14 +1148,14 @@ function buildLake(){
     color: 0x1a4a6a, metalness: 0.7, roughness: 0.15,
     transparent: true, opacity: 0.88, emissive: 0x0a1a2a, emissiveIntensity: 0.35
   });
-  const water = new THREE.Mesh(new THREE.CircleGeometry(R, isMobile ? 24 : 36), waterMat);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(R, isMobile ? 24 : 40), waterMat);
   water.rotation.x = -Math.PI / 2; water.position.set(LX, 0.05, LZ); scene.add(water);
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x2a6a8a, metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0.55 });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(R, R+1.5, 36), ringMat);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R, R+1.5, 40), ringMat);
   ring.rotation.x = -Math.PI / 2; ring.position.set(LX, 0.04, LZ); scene.add(ring);
   const fishBodyMat = new THREE.MeshStandardMaterial({ color: 0xff8844, roughness: 0.5, emissive: 0x552200, emissiveIntensity: 0.4 });
   const fishTailMat = new THREE.MeshStandardMaterial({ color: 0xff6622, roughness: 0.5 });
-  for(let i = 0; i < 5; i++){
+  for(let i = 0; i < 8; i++){
     const fish = new THREE.Group();
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), fishBodyMat);
     body.scale.set(1.4, 0.7, 0.7); fish.add(body);
@@ -998,15 +1165,15 @@ function buildLake(){
     fishRefs.push({ mesh: fish, angle: Math.random()*Math.PI*2, r: 2 + Math.random()*(R-3), sp: 0.4 + Math.random()*0.5, phase: Math.random()*6 });
   }
   colliders.push({ x: LX, z: LZ, r: R + 0.5 });
-  const label = makeLabelSprite('LAKE', '#38bdf8');
-  label.position.set(LX, 3.5, LZ); label.scale.set(2.8, 1.1, 1); scene.add(label);
+  const label = makeLabelSprite('LAKE', '#38bdf8', 2.8);
+  label.position.set(LX, 3.5, LZ); scene.add(label);
 }
 
 function buildForest(){
   const f = FOREST;
-  const treeCount = isMobile ? 18 : 28;
+  const treeCount = isMobile ? 40 : 70;
   let placed = 0, tries = 0;
-  while(placed < treeCount && tries < 120){
+  while(placed < treeCount && tries < 200){
     tries++;
     const a = Math.random()*Math.PI*2, r = Math.random()*f.radius*0.92;
     const tx = f.x + Math.cos(a)*r, tz = f.z + Math.sin(a)*r;
@@ -1015,8 +1182,6 @@ function buildForest(){
       if(c.hx !== undefined) continue;
       if(dist2D(tx, tz, c.x, c.z) < c.r + 1.6){ skip = true; break; }
     }
-    if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) skip = true;
-    if(dist2D(tx, tz, SHOP.x, SHOP.z) < 10) skip = true;
     if(skip) continue;
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 3.5 + Math.random(), 6),
@@ -1035,16 +1200,20 @@ function buildScatteredTrees(){
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.95 });
   const folMat = new THREE.MeshStandardMaterial({ color: 0x142a14, roughness: 0.9 });
   let placed = 0, tries = 0;
-  const max = isMobile ? 12 : 22;
-  while(placed < max && tries < 200){
+  const max = isMobile ? 25 : 45;
+  while(placed < max && tries < 300){
     tries++;
-    const a = Math.random()*Math.PI*2, r = 20 + Math.random()*60;
+    const a = Math.random()*Math.PI*2, r = 30 + Math.random()*160;
     const tx = Math.cos(a)*r, tz = Math.sin(a)*r;
     if(dist2D(tx, tz, FOREST.x, FOREST.z) < FOREST.radius + 5) continue;
-    if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) continue;
-    if(dist2D(tx, tz, SHOP.x, SHOP.z) < 10) continue;
-    if(dist2D(tx, tz, FARM.x, FARM.z) < 9) continue;
+    if(dist2D(tx, tz, SHOP.x, SHOP.z) < 12) continue;
+    if(dist2D(tx, tz, FARM.x, FARM.z) < 10) continue;
     if(dist2D(tx, tz, LAKE.x, LAKE.z) < LAKE.r + 3) continue;
+    let nearHouse = false;
+    for(const h of houses){
+      if(dist2D(tx, tz, h.x, h.z) < 8){ nearHouse = true; break; }
+    }
+    if(nearHouse) continue;
     let skip = false;
     for(const c of colliders){
       if(c.hx !== undefined) continue;
@@ -1068,15 +1237,19 @@ function buildBushes(){
     new THREE.MeshStandardMaterial({ color: 0x1a3620, roughness: 0.95 })
   ];
   let placed = 0, tries = 0;
-  const max = isMobile ? 20 : 45;
-  while(placed < max && tries < 250){
+  const max = isMobile ? 50 : 100;
+  while(placed < max && tries < 400){
     tries++;
-    const a = Math.random()*Math.PI*2, r = 10 + Math.random()*68;
+    const a = Math.random()*Math.PI*2, r = 15 + Math.random()*180;
     const bx = Math.cos(a)*r, bz = Math.sin(a)*r;
-    if(dist2D(bx, bz, HOUSE.x, HOUSE.z) < 8) continue;
     if(dist2D(bx, bz, SHOP.x, SHOP.z) < 8) continue;
     if(dist2D(bx, bz, FARM.x, FARM.z) < 8) continue;
     if(dist2D(bx, bz, LAKE.x, LAKE.z) < LAKE.r + 2) continue;
+    let nearHouse = false;
+    for(const h of houses){
+      if(dist2D(bx, bz, h.x, h.z) < 6){ nearHouse = true; break; }
+    }
+    if(nearHouse) continue;
     let skip = false;
     for(const c of colliders){
       if(c.hx !== undefined) continue;
@@ -1094,16 +1267,20 @@ function buildGrass(){
   const grassTex = makeGrassTexture();
   const geo = new THREE.PlaneGeometry(1, 1);
   const mat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide });
-  const N = isMobile ? 800 : 1800;
+  const N = isMobile ? 1800 : 4500;
   const mesh = new THREE.InstancedMesh(geo, mat, N);
   const dummy = new THREE.Object3D();
   let placed = 0, tries = 0;
   const maxTries = N * 4;
   while(placed < N && tries < maxTries){
     tries++;
-    const x = (Math.random() - 0.5) * 170, z = (Math.random() - 0.5) * 170;
-    if(Math.hypot(x, z) > BOUNDS.player + 4) continue;
-    if(Math.abs(x - HOUSE.x) < HOUSE.hw + 0.8 && Math.abs(z - HOUSE.z) < HOUSE.hw + 0.8) continue;
+    const x = (Math.random() - 0.5) * 420, z = (Math.random() - 0.5) * 420;
+    if(Math.hypot(x, z) > BOUNDS.player + 6) continue;
+    let nearHouse = false;
+    for(const h of houses){
+      if(Math.abs(x - h.x) < 5.5 && Math.abs(z - h.z) < 5.5){ nearHouse = true; break; }
+    }
+    if(nearHouse) continue;
     if(Math.abs(x - SHOP.x) < SHOP.w/2 + 0.5 && Math.abs(z - SHOP.z) < SHOP.d/2 + 0.5) continue;
     if(Math.abs(x - FARM.x) < FARM.w/2 && Math.abs(z - FARM.z) < FARM.h/2) continue;
     if(dist2D(x, z, LAKE.x, LAKE.z) < LAKE.r + 1) continue;
@@ -1124,36 +1301,36 @@ function buildGrass(){
 function buildStars(){
   const geo = new THREE.BufferGeometry();
   const positions = [];
-  for(let i = 0; i < 400; i++){
+  for(let i = 0; i < 600; i++){
     const a = Math.random()*Math.PI*2, el = 0.08 + Math.random()*0.55;
-    const phi = Math.PI/2 - el, r = 420;
+    const phi = Math.PI/2 - el, r = 500;
     positions.push(Math.cos(a)*Math.sin(phi)*r, Math.cos(phi)*r, Math.sin(a)*Math.sin(phi)*r);
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false });
+  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false });
   stars = new THREE.Points(geo, mat); scene.add(stars);
 }
 
 function buildMoon(){
   moonGroup = new THREE.Group();
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(18, 20, 14), new THREE.MeshBasicMaterial({ color: 0xe6e0c4, fog: false }));
-  moon.position.set(-160, 190, -290); moonGroup.add(moon); scene.add(moonGroup);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(22, 20, 14), new THREE.MeshBasicMaterial({ color: 0xe6e0c4, fog: false }));
+  moon.position.set(-200, 240, -360); moonGroup.add(moon); scene.add(moonGroup);
 }
 
 function buildFireflies(){
-  const count = isMobile ? 15 : 25;
+  const count = isMobile ? 30 : 60;
   const geo = new THREE.SphereGeometry(0.09, 4, 4);
   for(let i = 0; i < count; i++){
     const mat = new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.85 });
     const m = new THREE.Mesh(geo, mat);
-    const a = Math.random()*Math.PI*2, r = 8 + Math.random()*55;
+    const a = Math.random()*Math.PI*2, r = 10 + Math.random()*140;
     const f = { mesh: m, x: Math.cos(a)*r, z: Math.sin(a)*r, y: 1 + Math.random()*2.5, t: Math.random()*10, sp: 0.5 + Math.random()*0.8 };
     m.position.set(f.x, f.y, f.z); scene.add(m); fireflies.push(f);
   }
 }
 
 function buildHerbNodes(){
-  for(let i=0;i<8;i++){
+  for(let i=0;i<16;i++){
     let placed = false, tries = 0;
     while(!placed && tries < 40){
       tries++;
@@ -1179,9 +1356,9 @@ function buildHerbNodes(){
 }
 
 // ============================================================
-//  PLAYER MESH
+//  PLAYER MESH — with REAL spotlight (10 of them)
 // ============================================================
-function buildPlayer(skinColor, accentColor){
+function buildPlayer(skinColor, accentColor, castShadow){
   const sc = skinColor !== undefined ? skinColor : mySkin.color;
   const ac = accentColor !== undefined ? accentColor : mySkin.accent;
   const g = new THREE.Group();
@@ -1214,14 +1391,47 @@ function buildPlayer(skinColor, accentColor){
 
   g.add(torso, pack, head, cap, armL, armR, gun, shadow);
 
-  const spot = new THREE.SpotLight(0xffe0a0, 2.8, 30, 0.38, 0.85, 1.0);
+  // Visible beam cone
+  const beamGeo = new THREE.CylinderGeometry(1.0, 0.05, 7, 16, 1, true);
+  beamGeo.translate(0, 3.5, 0);
+  beamGeo.rotateX(Math.PI / 2);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xffe4a0,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.position.set(0, 1.3, 0.7);
+  beam.renderOrder = 8;
+  g.add(beam);
+
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffe4a0, transparent: true, opacity: 0.95 })
+  );
+  bulb.position.set(0, 1.3, 0.75);
+  g.add(bulb);
+
+  // REAL SPOTLIGHT for ALL players — 10 flashlights!
+  const spot = new THREE.SpotLight(0xffe0a0, 3.5, 35, 0.42, 0.75, 1.2);
   spot.position.set(0, 1.5, 0.3);
-  const spotTarget = new THREE.Object3D(); spotTarget.position.set(0, 0.4, 9);
-  g.add(spot); g.add(spotTarget); spot.target = spotTarget;
+  if(castShadow){
+    spot.castShadow = true;
+    spot.shadow.mapSize.width = 512;
+    spot.shadow.mapSize.height = 512;
+    spot.shadow.camera.near = 0.5;
+    spot.shadow.camera.far = 35;
+    spot.shadow.bias = -0.001;
+  }
+  const spotTarget = new THREE.Object3D();
+  spotTarget.position.set(0, 0.3, 10);
+  g.add(spot); g.add(spotTarget);
+  spot.target = spotTarget;
 
-  const muzzleLight = new THREE.PointLight(0xffb060, 0, 15); muzzleLight.position.set(0, 1.4, 1.0); g.add(muzzleLight);
-
-  return { group: g, legL, legR, gun, muzzleLight, spot, _muzzleTimer: null };
+  return { group: g, legL, legR, gun, beam, bulb, spot, spotTarget, _muzzleTimer: null };
 }
 
 function buildZombieMesh(type){
@@ -1477,13 +1687,16 @@ function updateZombies(dt){
       }
     }
 
-    const pIn = inHouse(target.x, target.z);
-    const zIn = inHouse(z.x, z.z);
+    // Check if target is in a house
+    const targetHouse = findHouseContaining(target.x, target.z);
+    const zInAnyHouse = findHouseContaining(z.x, z.z) !== null;
 
-    let isDoorAttack = false, targetX, targetZ;
-    if(pIn && !zIn && door && door.locked && !door.broken){
+    let isDoorAttack = false, targetX, targetZ, doorToAttack = null;
+    if(targetHouse && !zInAnyHouse && targetHouse.door && targetHouse.door.locked && !targetHouse.door.broken){
       isDoorAttack = true;
-      targetX = HOUSE.x; targetZ = HOUSE.z - HOUSE.hw - 0.3;
+      doorToAttack = targetHouse.door;
+      targetX = targetHouse.x;
+      targetZ = targetHouse.z - targetHouse.hw - 0.3;
     } else {
       targetX = target.x; targetZ = target.z;
     }
@@ -1508,11 +1721,11 @@ function updateZombies(dt){
       if(z.attackT <= 0){
         z.attackT = isDoorAttack ? 1.2 : 0.9;
         z.lunge = 0.22;
-        if(isDoorAttack){
-          door.hp = Math.max(0, door.hp - z.dmg * 0.65);
+        if(isDoorAttack && doorToAttack){
+          doorToAttack.hp = Math.max(0, doorToAttack.hp - z.dmg * 0.65);
           shakeT = Math.max(shakeT, 0.1);
           SFX.bang();
-          if(door.hp <= 0) breakDoor();
+          if(doorToAttack.hp <= 0) breakDoor(doorToAttack);
         } else {
           if(isOnline && isHost && target !== player){
             netPublish(T_ACTION, { type:'dmg', pid: target.id, amt: z.dmg });
@@ -1715,18 +1928,15 @@ function addPickupVisual(id, kind, foodType, x, z){
     const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.4), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     c1.position.set(0, 0.49, 0); c2.position.set(0, 0.49, 0);
-    g.add(c1, c2);
-    mesh = g;
+    g.add(c1, c2); mesh = g;
   } else {
     const colors = { beans: 0x8b4513, tuna: 0x4682b4, rawMeat: 0xdc143c, herb: 0x228b22, vegetable: 0x32cd32, ghormeh: 0x228b22 };
     const g = new THREE.Group();
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4),
       new THREE.MeshStandardMaterial({ color: colors[foodType] || 0xffcc00, roughness: 0.7, emissive: 0x111111, emissiveIntensity: 0.5 }));
-    box.position.y = 0.25; g.add(box);
-    mesh = g;
+    box.position.y = 0.25; g.add(box); mesh = g;
   }
-  mesh.position.set(x, 0, z);
-  scene.add(mesh);
+  mesh.position.set(x, 0, z); scene.add(mesh);
   pickups.push({ id, kind, foodType, mesh, x, z, t: 0 });
 }
 
@@ -1803,15 +2013,14 @@ function updateHerbs(dt){
     if(d < 1.3){
       h.picked = true; h.respawnT = 60; h.mesh.visible = false;
       player.inv.food.herb = (player.inv.food.herb || 0) + 1;
-      SFX.coin();
-      toast('+ 🌿 Herb');
+      SFX.coin(); toast('+ 🌿 Herb');
       updateHUD();
     }
   }
 }
 
 // ============================================================
-//  PLAYER DAMAGE & DOOR
+//  PLAYER DAMAGE & DOOR (per-house)
 // ============================================================
 function damagePlayer(dmg){
   if(!player || phase !== 'playing') return;
@@ -1829,30 +2038,30 @@ function damagePlayer(dmg){
   updateHUD();
 }
 
-function breakDoor(){
-  if(!door) return;
-  door.broken = true;
-  door.locked = false;
-  door.targetAngle = -Math.PI * 0.15;
+function breakDoor(doorObj){
+  if(!doorObj) return;
+  doorObj.broken = true;
+  doorObj.locked = false;
+  doorObj.targetAngle = -Math.PI * 0.15;
   SFX.breakDoor();
   showBanner('💥 DOOR BROKEN', '#ff3333', 'They are coming in!');
-  if(door.collider){
-    const idx = colliders.indexOf(door.collider);
+  if(doorObj.collider){
+    const idx = colliders.indexOf(doorObj.collider);
     if(idx >= 0) colliders.splice(idx, 1);
-    door.collider = null;
+    doorObj.collider = null;
   }
   if(isOnline && isHost){
-    netPublish(T_WORLD, { type:'door', broken:true, locked:false, hp:0 });
+    netPublish(T_WORLD, { type:'door', did: doorObj.id, broken:true, locked:false, hp:0 });
   }
 }
 
-function setDoorLocked(locked){
-  if(!door || door.broken) return;
-  door.locked = locked;
-  door.targetAngle = locked ? 0 : -Math.PI * 0.55;
-  if(door.collider) door.collider.disabled = !locked;
+function setDoorLocked(doorObj, locked){
+  if(!doorObj || doorObj.broken) return;
+  doorObj.locked = locked;
+  doorObj.targetAngle = locked ? 0 : -Math.PI * 0.55;
+  if(doorObj.collider) doorObj.collider.disabled = !locked;
   if(isOnline && isHost){
-    netPublish(T_WORLD, { type:'door', locked: door.locked, broken: false, hp: door.hp });
+    netPublish(T_WORLD, { type:'door', did: doorObj.id, locked: doorObj.locked, broken: false, hp: doorObj.hp });
   }
 }
 
@@ -1862,11 +2071,27 @@ function setDoorLocked(locked){
 function getAimDirection(){
   if(!player) return { x: 0, z: 1 };
   if(isTouch){
-    const z = nearestZombie(40);
-    if(z){
-      const dx = z.x - player.x, dz = z.z - player.z;
-      const d = Math.hypot(dx, dz);
-      if(d > 0.01) return { x: dx/d, z: dz/d };
+    if(joyActive){
+      const jm = Math.hypot(joyX, joyY);
+      if(jm > 0.15){
+        if(firing){
+          const z = nearestZombie(40);
+          if(z){
+            const dx = z.x - player.x, dz = z.z - player.z;
+            const d = Math.hypot(dx, dz);
+            if(d > 0.01) return { x: dx/d, z: dz/d };
+          }
+        }
+        return { x: joyX/jm, z: joyY/jm };
+      }
+    }
+    if(firing){
+      const z = nearestZombie(40);
+      if(z){
+        const dx = z.x - player.x, dz = z.z - player.z;
+        const d = Math.hypot(dx, dz);
+        if(d > 0.01) return { x: dx/d, z: dz/d };
+      }
     }
     return { x: Math.sin(player.angle), z: Math.cos(player.angle) };
   }
@@ -1915,14 +2140,6 @@ function fireWeapon(){
 
   player.magAmmo[player.weapon]--;
   player.fireCd = w.rate / player.rateMult;
-
-  if(playerParts && playerParts.muzzleLight){
-    playerParts.muzzleLight.intensity = 3.0;
-    if(playerParts._muzzleTimer) clearTimeout(playerParts._muzzleTimer);
-    playerParts._muzzleTimer = setTimeout(() => {
-      if(playerParts && playerParts.muzzleLight) playerParts.muzzleLight.intensity = 0;
-    }, Math.max(40, w.rate * 1000 * 0.6));
-  }
 
   shakeT = Math.max(shakeT, 0.05 + (player.weapon === 'shotgun' ? 0.12 : 0.04));
   SFX.shoot(player.weapon);
@@ -2002,7 +2219,7 @@ function dashPlayer(){
 }
 
 // ============================================================
-//  PLAYER UPDATE — FIX: moveZ = joyY (not inverted)
+//  PLAYER UPDATE
 // ============================================================
 function updatePlayer(dt){
   if(!player || phase !== 'playing' || !player.alive) return;
@@ -2119,14 +2336,6 @@ function updateHUD(){
   } else {
     if(bw) bw.style.display = 'none';
   }
-
-  if(door){
-    const dt = $('doorTxt');
-    if(dt){
-      dt.style.display = inHouse(player.x, player.z) ? 'block' : 'none';
-      dt.textContent = door.broken ? '💥 BROKEN' : (door.locked ? '🔒 ' + Math.ceil(door.hp) + '%' : '🔓 OPEN');
-    }
-  }
 }
 
 // ============================================================
@@ -2156,7 +2365,7 @@ function updateWave(dt){
 
   if(spawnList.length > 0){
     spawnTimer -= dt;
-    if(spawnTimer <= 0 && alive < 25){
+    if(spawnTimer <= 0 && alive < 30){
       const type = spawnList.shift();
       spawnZombie(type);
       spawnTimer = 0.6 + Math.random() * 0.6;
@@ -2187,7 +2396,7 @@ function updateDayNight(dt){
 
   if(hemi) hemi.intensity = 0.15 + dayFactor * 0.5;
   if(sun) sun.intensity = 0.1 + dayFactor * 0.8;
-  if(scene && scene.fog) scene.fog.density = 0.028 - dayFactor * 0.01;
+  if(scene && scene.fog) scene.fog.density = 0.014 - dayFactor * 0.005;
   if(scene){
     const bg = new THREE.Color().setHSL(0.6, 0.4, 0.02 + dayFactor * 0.15);
     scene.background = bg;
@@ -2216,61 +2425,83 @@ function updateCamera(dt){
 }
 
 // ============================================================
-//  MINIMAP
+//  MINIMAP — 10 houses + scaled to 200
 // ============================================================
 function updateMinimap(){
   if(!miniCtx || !player) return;
   const ctx = miniCtx;
   const W = 130, H = 130;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(5,10,20,0.85)';
+  ctx.fillStyle = 'rgba(5,10,20,0.88)';
   ctx.fillRect(0, 0, W, H);
 
-  const scale = (W / 2 - 8) / 82;
+  const scale = (W / 2 - 6) / 205;
   const cx = W / 2, cy = H / 2;
   function toMini(x, z){ return [cx + x * scale, cy + z * scale]; }
 
-  const [hx, hy] = toMini(HOUSE.x, HOUSE.z);
-  ctx.fillStyle = 'rgba(255,210,77,0.4)';
-  ctx.fillRect(hx - 4.5*scale, hy - 4.5*scale, 9*scale, 9*scale);
+  // 10 houses — yellow small squares
+  for(const h of houses){
+    const [hx, hy] = toMini(h.x, h.z);
+    if(h.door && h.door.broken) ctx.fillStyle = 'rgba(120,60,30,0.5)';
+    else if(h.door && h.door.locked) ctx.fillStyle = 'rgba(255,210,77,0.6)';
+    else ctx.fillStyle = 'rgba(255,210,77,0.9)';
+    const hw = 4.5 * scale;
+    ctx.fillRect(hx - hw, hy - hw, hw*2, hw*2);
+  }
 
+  // Shop — red
   const [sx, sy] = toMini(SHOP.x, SHOP.z);
-  ctx.fillStyle = 'rgba(239,68,68,0.4)';
+  ctx.fillStyle = 'rgba(239,68,68,0.55)';
   ctx.fillRect(sx - 5*scale, sy - 4*scale, 10*scale, 8*scale);
 
+  // Farm — green
   const [fx, fy] = toMini(FARM.x, FARM.z);
-  ctx.fillStyle = 'rgba(34,197,94,0.3)';
+  ctx.fillStyle = 'rgba(34,197,94,0.4)';
   ctx.fillRect(fx - 5*scale, fy - 4*scale, 10*scale, 8*scale);
 
+  // Lake — blue
   const [lx, ly] = toMini(LAKE.x, LAKE.z);
-  ctx.fillStyle = 'rgba(56,189,248,0.35)';
-  ctx.beginPath(); ctx.arc(lx, ly, LAKE.r * scale, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(56,189,248,0.4)';
+  ctx.beginPath(); ctx.arc(lx, ly, Math.max(2, LAKE.r * scale), 0, Math.PI * 2); ctx.fill();
 
+  // Forest hint — dark green
+  const [frx, fry] = toMini(FOREST.x, FOREST.z);
+  ctx.fillStyle = 'rgba(34,80,34,0.4)';
+  ctx.beginPath(); ctx.arc(frx, fry, FOREST.radius * scale, 0, Math.PI * 2); ctx.fill();
+
+  // Zombies (nearby only)
   for(const z of zombies){
     if(z.dead) continue;
+    const dd = dist2D(z.x, z.z, player.x, player.z);
+    if(dd > 120) continue;
     const [zx, zy] = toMini(z.x, z.z);
     ctx.fillStyle = z.boss ? '#ff6600' : '#ff3333';
     ctx.beginPath(); ctx.arc(zx, zy, z.boss ? 4 : 2, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Coins (nearby)
   for(const c of coins){
+    const dd = dist2D(c.x, c.z, player.x, player.z);
+    if(dd > 60) continue;
     const [cxp, cyp] = toMini(c.x, c.z);
     ctx.fillStyle = '#facc15';
-    ctx.fillRect(cxp - 1.5, cyp - 1.5, 3, 3);
+    ctx.fillRect(cxp - 1, cyp - 1, 2, 2);
   }
 
+  // Remote players
   for(const [id, rp] of remotePlayers){
     const [px, py] = toMini(rp.x, rp.z);
     ctx.fillStyle = '#38bdf8';
-    ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Player
   const [px, py] = toMini(player.x, player.z);
   ctx.fillStyle = '#4ade80';
   ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(px, py);
-  ctx.lineTo(px + Math.sin(player.angle) * 6, py + Math.cos(player.angle) * 6);
+  ctx.lineTo(px + Math.sin(player.angle) * 7, py + Math.cos(player.angle) * 7);
   ctx.stroke();
 }
 
@@ -2344,32 +2575,30 @@ function updateCat(dt){
 function tryInteract(){
   if(!player || phase !== 'playing' || !player.alive) return;
 
-  const dHouse = dist2D(player.x, player.z, HOUSE.x, HOUSE.z);
   const dShop = dist2D(player.x, player.z, SHOP.x, SHOP.z);
   const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
   const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
-  const dDoor = dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw);
 
-  if(dShop < 6){ openShop(); return; }
+  if(dShop < 7){ openShop(); return; }
 
-  if(dDoor < 4 && door && !door.broken){
+  const nd = nearestDoorTo(player.x, player.z, 4);
+  if(nd && nd.door && !nd.door.broken){
     if(isAuthority()){
-      setDoorLocked(!door.locked);
-      toast(door.locked ? '🔒 Door locked' : '🔓 Door unlocked');
+      setDoorLocked(nd.door, !nd.door.locked);
+      toast(nd.door.locked ? '🔒 H' + (nd.house.door.id+1) + ' locked' : '🔓 H' + (nd.house.door.id+1) + ' unlocked');
     } else {
-      netPublish(T_ACTION, { type:'door_toggle', pid: myId });
+      netPublish(T_ACTION, { type:'door_toggle', pid: myId, did: nd.door.id });
       toast('⏳ Syncing...');
     }
     return;
   }
 
-  if(dFarm < 8){
+  if(dFarm < 10){
     for(const p of farmPlots){
       if(p.ready && dist2D(player.x, player.z, p.x, p.z) < 2.5){
         p.ready = false; p.timer = 45; p.sprout.visible = false;
         player.inv.food.vegetable = (player.inv.food.vegetable || 0) + 1;
-        SFX.coin();
-        toast('+ 🥬 Vegetable');
+        SFX.coin(); toast('+ 🥬 Vegetable');
         updateHUD();
         return;
       }
@@ -2381,8 +2610,7 @@ function tryInteract(){
   if(dLake < LAKE.r + 2){
     if(Math.random() < 0.6){
       player.inv.food.tuna = (player.inv.food.tuna || 0) + 1;
-      SFX.coin();
-      toast('+ 🐟 Tuna');
+      SFX.coin(); toast('+ 🐟 Tuna');
       updateHUD();
     } else {
       toast('Missed!');
@@ -2391,14 +2619,13 @@ function tryInteract(){
   }
 
   if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2.5){
-    SFX.meow();
-    toast('🐱 Purrr...');
+    SFX.meow(); toast('🐱 Purrr...');
     return;
   }
 }
 
 // ============================================================
-//  SHOP
+//  SHOP UI
 // ============================================================
 function openShop(){
   if(!player) return;
@@ -2601,19 +2828,25 @@ function restartGame(){
   for(const h of herbNodes){ h.picked = false; h.mesh.visible = true; }
   for(const p of farmPlots){ p.ready = true; p.timer = 0; p.sprout.visible = true; }
 
-  remotePlayers.forEach(rp => { if(rp.mesh && scene) scene.remove(rp.mesh); });
-  remotePlayers.clear();
-
-  if(door){
-    door.broken = false; door.hp = door.maxHp; door.locked = true;
-    door.targetAngle = 0;
-    if(!door.collider){
-      door.collider = { x: HOUSE.x, z: HOUSE.z - HOUSE.hw, hx: 1.5, hz: 0.3, door: true, disabled: false };
-      colliders.push(door.collider);
-    } else {
-      door.collider.disabled = false;
+  // Reset all 10 house doors
+  for(const h of houses){
+    if(h.door){
+      h.door.locked = true;
+      h.door.broken = false;
+      h.door.hp = h.door.maxHp;
+      h.door.targetAngle = 0;
+      if(!h.door.collider){
+        const c = { x: h.door.wx, z: h.door.wz, hx: 1.5, hz: 0.3, door: true, disabled: false };
+        colliders.push(c);
+        h.door.collider = c;
+      } else {
+        h.door.collider.disabled = false;
+      }
     }
   }
+
+  remotePlayers.forEach(rp => { if(rp.mesh && scene) scene.remove(rp.mesh); });
+  remotePlayers.clear();
 
   isOnline = false; isSoloMode = false; isHost = false;
   hostId = null;
@@ -2707,7 +2940,6 @@ function onHostMsg(msg){
   }
 }
 
-// FIX: remove client relay for join
 function onLobbyMsg(msg){
   if(!msg || msg.pid === myId) return;
 
@@ -2715,9 +2947,10 @@ function onLobbyMsg(msg){
     if(isHost){
       addRemotePlayer(msg.pid, msg.name, msg.skin);
       netPublish(T_WORLD, { type:'player_join', pid: msg.pid, name: msg.name, skin: msg.skin });
+      const doorStates = houses.map(h => h.door ? { did: h.door.id, locked: h.door.locked, broken: h.door.broken, hp: h.door.hp } : null).filter(Boolean);
       netPublish(T_WORLD, {
         type:'state_sync', pid: msg.pid, wave, kills,
-        door: door ? { hp: door.hp, locked: door.locked, broken: door.broken } : null,
+        doors: doorStates,
         zombies: zombies.filter(z => !z.dead).map(z => ({ id:z.id, zt:z.type, x:z.x, z:z.z, hp:z.hp, r:z.radius, boss:z.boss })),
         players: [myId, ...remotePlayers.keys()].map(id => {
           if(id === myId) return { pid: myId, name: myName, skin: mySkin.id };
@@ -2842,15 +3075,20 @@ function onWorldMsg(msg){
   if(msg.type === 'state_sync' && msg.pid === myId){
     wave = msg.wave;
     kills = msg.kills;
-    if(msg.door && door){
-      door.hp = msg.door.hp; door.locked = msg.door.locked; door.broken = msg.door.broken;
-      door.targetAngle = msg.door.broken ? -Math.PI * 0.15 : (msg.door.locked ? 0 : -Math.PI * 0.55);
-      if(msg.broken && door.collider){
-        const idx = colliders.indexOf(door.collider);
-        if(idx >= 0) colliders.splice(idx, 1);
-        door.collider = null;
-      } else if(door.collider){
-        door.collider.disabled = !msg.door.locked;
+    if(msg.doors){
+      for(const dd of msg.doors){
+        const h = findHouseByDoorId(dd.did);
+        if(h && h.door){
+          h.door.hp = dd.hp; h.door.locked = dd.locked; h.door.broken = dd.broken;
+          h.door.targetAngle = dd.broken ? -Math.PI * 0.15 : (dd.locked ? 0 : -Math.PI * 0.55);
+          if(dd.broken && h.door.collider){
+            const idx = colliders.indexOf(h.door.collider);
+            if(idx >= 0) colliders.splice(idx, 1);
+            h.door.collider = null;
+          } else if(h.door.collider){
+            h.door.collider.disabled = !dd.locked;
+          }
+        }
       }
     }
     if(scene){
@@ -2876,15 +3114,18 @@ function onWorldMsg(msg){
     }
     return;
   }
-  if(msg.type === 'door' && !isHost && door){
-    door.hp = msg.hp; door.locked = msg.locked; door.broken = msg.broken;
-    door.targetAngle = msg.broken ? -Math.PI * 0.15 : (msg.locked ? 0 : -Math.PI * 0.55);
-    if(msg.broken && door.collider){
-      const idx = colliders.indexOf(door.collider);
-      if(idx >= 0) colliders.splice(idx, 1);
-      door.collider = null;
-    } else if(door.collider){
-      door.collider.disabled = !msg.locked;
+  if(msg.type === 'door' && !isHost){
+    const h = findHouseByDoorId(msg.did);
+    if(h && h.door){
+      h.door.hp = msg.hp; h.door.locked = msg.locked; h.door.broken = msg.broken;
+      h.door.targetAngle = msg.broken ? -Math.PI * 0.15 : (msg.locked ? 0 : -Math.PI * 0.55);
+      if(msg.broken && h.door.collider){
+        const idx = colliders.indexOf(h.door.collider);
+        if(idx >= 0) colliders.splice(idx, 1);
+        h.door.collider = null;
+      } else if(h.door.collider){
+        h.door.collider.disabled = !msg.locked;
+      }
     }
     return;
   }
@@ -2934,13 +3175,14 @@ function onActionMsg(msg){
   }
 
   if(msg.type === 'door_toggle' && isHost){
-    if(door) setDoorLocked(!door.locked);
+    const h = findHouseByDoorId(msg.did);
+    if(h && h.door) setDoorLocked(h.door, !h.door.locked);
     return;
   }
 }
 
 // ============================================================
-//  REMOTE PLAYER MANAGEMENT
+//  REMOTE PLAYER MANAGEMENT — with REAL 10 spotlights
 // ============================================================
 function addRemotePlayer(pid, name, skinId){
   if(remotePlayers.has(pid) || pid === myId) return;
@@ -2958,7 +3200,8 @@ function addRemotePlayer(pid, name, skinId){
 function buildRemoteMesh(rp){
   if(rp.mesh || !scene) return;
   const skin = SKINS.find(s => s.id === rp.skinId) || SKINS[0];
-  const parts = buildPlayer(skin.color, skin.accent);
+  // FIX: remote players get REAL spotlight too (10 flashlights total!)
+  const parts = buildPlayer(skin.color, skin.accent, false);
   parts.group.position.set(rp.x, 0, rp.z);
   scene.add(parts.group);
   const label = makeLabelSprite(rp.name || 'Player', '#38bdf8', 1.6);
@@ -2993,7 +3236,6 @@ function electNewHost(){
   }
 }
 
-// FIX: host also broadcasts player_pos
 function updateNetSync(dt){
   if(!isOnline) return;
 
@@ -3104,7 +3346,8 @@ function startGame(){
     playerMesh = null;
     playerParts = null;
   }
-  playerParts = buildPlayer();
+  // Local player has shadow-casting spotlight
+  playerParts = buildPlayer(mySkin.color, mySkin.accent, true);
   playerMesh = playerParts.group;
   scene.add(playerMesh);
   playerMesh.position.set(player.x, 0, player.z);
@@ -3172,6 +3415,7 @@ function setupInput(){
   $('btnReload').addEventListener('click', reloadWeapon);
   $('btnDash').addEventListener('click', dashPlayer);
   $('btnSwap').addEventListener('click', swapWeapon);
+  $('btnAction').addEventListener('click', tryInteract);
 
   $('voiceBtn').addEventListener('click', async () => {
     if(!Voice.enabled){ await Voice.enable(); }
@@ -3337,9 +3581,12 @@ function animate(){
     hudTimer += dt;
     if(hudTimer > 0.2){ hudTimer = 0; updateHUD(); }
 
-    if(door){
-      door.currentAngle += (door.targetAngle - door.currentAngle) * Math.min(1, dt * 6);
-      door.group.rotation.y = door.currentAngle;
+    // Animate all doors
+    for(const h of houses){
+      if(h.door){
+        h.door.currentAngle += (h.door.targetAngle - h.door.currentAngle) * Math.min(1, dt * 6);
+        h.door.group.rotation.y = h.door.currentAngle;
+      }
     }
 
     for(const p of farmPlots){
@@ -3365,14 +3612,14 @@ function updatePrompt(){
   if(!player || phase !== 'playing'){ el.style.display = 'none'; return; }
 
   const dShop = dist2D(player.x, player.z, SHOP.x, SHOP.z);
-  const dDoor = dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw);
   const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
   const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
+  const nd = nearestDoorTo(player.x, player.z, 4);
 
   let msg = '';
-  if(dShop < 6) msg = '🛒 Press F to shop';
-  else if(dDoor < 4 && door && !door.broken) msg = door.locked ? '🔒 Press F to unlock' : '🔓 Press F to lock';
-  else if(dFarm < 8) msg = '🌱 Press F to harvest';
+  if(dShop < 7) msg = '🛒 Press F to shop';
+  else if(nd && nd.door && !nd.door.broken) msg = (nd.door.locked ? '🔒 Press F to unlock' : '🔓 Press F to lock') + ' H' + (nd.house.door.id + 1);
+  else if(dFarm < 10) msg = '🌱 Press F to harvest';
   else if(dLake < LAKE.r + 2) msg = '🎣 Press F to fish';
   else if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2.5) msg = '🐱 Press F to pet';
 
@@ -3381,20 +3628,22 @@ function updatePrompt(){
 }
 
 function updateShopDoorState(){
-  if(!door) return;
+  // Find if player is in any house
+  const inH = findHouseContaining(player.x, player.z);
   const dt = $('doorTxt');
-  if(dt){
-    dt.style.display = inHouse(player.x, player.z) ? 'block' : 'none';
-    dt.textContent = door.broken ? '💥 BROKEN' : (door.locked ? '🔒 ' + Math.ceil(door.hp) + '%' : '🔓 OPEN');
-  }
   const ht = $('houseTxt');
-  if(ht){
-    if(inHouse(player.x, player.z)){
-      ht.style.display = 'block';
-      ht.textContent = '🏠 HOME';
-    } else {
-      ht.style.display = 'none';
+  if(inH){
+    if(dt){
+      dt.style.display = 'block';
+      dt.textContent = inH.door.broken ? '💥 BROKEN' : (inH.door.locked ? '🔒 ' + Math.ceil(inH.door.hp) + '%' : '🔓 OPEN');
     }
+    if(ht){
+      ht.style.display = 'block';
+      ht.textContent = '🏠 H' + (inH.door.id + 1);
+    }
+  } else {
+    if(dt) dt.style.display = 'none';
+    if(ht) ht.style.display = 'none';
   }
 }
 
@@ -3406,4 +3655,4 @@ setupInput();
 
 </script>
 </body>
-      </html>
+  </html>
