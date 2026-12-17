@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="screen-orientation" content="landscape">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>DEAD ZONE — Multiplayer</title>
+<title>DEAD ZONE — Patrick Server</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.5/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#030408;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;position:fixed;inset:0}
 canvas#game{display:block;width:100vw;height:100dvh;touch-action:none}
 
-/* LOBBY */
-#lobby{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(3,4,8,.97);padding:16px;overflow:auto}
-.card{background:#0d1118;border:1px solid rgba(255,255,255,.16);border-radius:16px;max-width:520px;width:100%;padding:20px;max-height:92vh;overflow:auto}
-h1{margin:0 0 6px;font-size:clamp(28px,8vw,44px);font-weight:900;letter-spacing:3px;background:linear-gradient(180deg,#fff,#ff5555 60%,#7a1010);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
-.sub{color:#94a3b8;font-size:13px;margin:0 0 14px;text-align:center}
+/* MENU */
+#menu{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(3,4,8,.97);padding:16px;overflow:auto}
+.card{background:#0d1118;border:1px solid rgba(255,255,255,.16);border-radius:16px;max-width:480px;width:100%;padding:20px;max-height:92vh;overflow:auto}
+h1{margin:0 0 6px;font-size:clamp(30px,9vw,48px);font-weight:900;letter-spacing:3px;background:linear-gradient(180deg,#fff,#ff5555 60%,#7a1010);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+.sub{color:#94a3b8;font-size:12px;margin:0 0 14px;text-align:center;line-height:1.6}
 .row{margin-bottom:12px}
 label{display:block;font-size:11px;color:#94a3b8;font-weight:700;letter-spacing:1px;margin-bottom:4px;text-transform:uppercase}
 input[type="text"]{width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#1a2230;color:#fff;font-size:14px;font-weight:700;outline:none}
@@ -24,20 +24,22 @@ input[type="text"]:focus{border-color:#ef4444;box-shadow:0 0 0 2px rgba(239,68,6
 .skins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .skin{padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.15);background:#1a2230;cursor:pointer;transition:all .15s}
 .skin.active{border-color:#ef4444;box-shadow:0 0 12px rgba(239,68,68,.5);transform:scale(1.05)}
-.skin .swatch{width:100%;height:28px;border-radius:6px;margin-bottom:4px}
+.skin .swatch{width:100%;height:26px;border-radius:6px;margin-bottom:3px}
 .skin .name{font-size:9px;text-align:center;color:#94a3b8;font-weight:700}
+#serverBox{background:linear-gradient(135deg,#0f1f15,#0d1118);border:1px solid rgba(34,197,94,.4);border-radius:10px;padding:12px;text-align:center;margin-bottom:12px}
+#serverBox .label{font-size:10px;color:#64748b;letter-spacing:1px;font-weight:700}
+#serverBox .name{font-size:20px;color:#4ade80;font-weight:900;letter-spacing:2px;margin-top:2px}
+#serverBox .count{font-size:11px;color:#86efac;margin-top:4px}
 button{width:100%;padding:12px;border-radius:10px;border:0;font-size:14px;font-weight:900;cursor:pointer;letter-spacing:1px;transition:transform .1s;font-family:inherit}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.35;cursor:not-allowed}
-.btn-primary{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff}
-.btn-secondary{background:linear-gradient(180deg,#16a34a,#15803d);color:#fff}
 .btn-solo{background:linear-gradient(180deg,#2563eb,#1d4ed8);color:#fff}
-.divider{text-align:center;color:#64748b;font-size:11px;margin:12px 0;font-weight:700;letter-spacing:2px}
-#lobbyStatus{margin-top:12px;padding:10px;border-radius:8px;background:rgba(0,0,0,.5);font-size:12px;text-align:center;display:none;line-height:1.5}
-#lobbyStatus.show{display:block}
-#lobbyStatus.error{background:rgba(220,38,38,.2);color:#fca5a5}
-#lobbyStatus.ok{background:rgba(34,197,94,.2);color:#86efac}
-#roomCode{font-family:monospace;font-size:26px;font-weight:900;letter-spacing:5px;color:#facc15;background:rgba(0,0,0,.5);padding:14px;border-radius:8px;text-align:center;margin:10px 0;user-select:all;-webkit-user-select:all}
+.btn-online{background:linear-gradient(180deg,#16a34a,#15803d);color:#fff}
+.btn-primary{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff}
+#status{margin-top:12px;padding:10px;border-radius:8px;background:rgba(0,0,0,.5);font-size:12px;text-align:center;display:none;line-height:1.5}
+#status.show{display:block}
+#status.err{background:rgba(220,38,38,.2);color:#fca5a5}
+#status.ok{background:rgba(34,197,94,.2);color:#86efac}
 
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
@@ -45,16 +47,30 @@ button:disabled{opacity:.35;cursor:not-allowed}
 #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .15s}
 #waveTxt{position:absolute;left:14px;top:38px;font-size:12px;font-weight:800;color:#ffd24d;text-shadow:0 2px 4px #000}
 #killTxt{position:absolute;left:14px;top:56px;font-size:11px;color:#cbd5e1;text-shadow:0 1px 3px #000}
+#foodTxt{position:absolute;left:14px;top:74px;font-size:10px;font-weight:700;color:#fda4af;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+#todTxt{position:absolute;left:14px;top:92px;font-size:14px;font-weight:800;color:#fbbf24;text-shadow:0 1px 3px #000}
 #coinTxt{position:absolute;right:14px;top:14px;font-size:18px;font-weight:900;color:#facc15;text-shadow:0 2px 4px #000}
-#playersTxt{position:absolute;right:14px;top:44px;font-size:11px;color:#cbd5e1;text-align:right;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px}
+#topShopBtn{position:absolute;right:14px;top:44px;pointer-events:auto;background:rgba(0,0,0,.75);border:1px solid rgba(255,210,77,.55);color:#ffd24d;padding:7px 14px;border-radius:8px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.6);width:auto}
+#minimap{position:absolute;right:14px;top:82px;width:110px;height:110px;border-radius:8px;border:2px solid rgba(255,255,255,.35);background:rgba(5,10,20,.85);box-shadow:0 3px 10px rgba(0,0,0,.6)}
 #weaponTxt{position:absolute;right:14px;bottom:14px;font-size:13px;font-weight:800;color:#e2e8f0;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2)}
-#reloadTxt{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffb020;display:none;text-shadow:0 2px 4px #000;letter-spacing:1px}
-#voiceBtn{position:absolute;right:14px;top:74px;pointer-events:auto;padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;cursor:pointer;width:auto;letter-spacing:.5px}
+#reloadTxt{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffb020;display:none;text-shadow:0 2px 4px #000;letter-spacing:1px}
+#bossWrap{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(42vw,320px);display:none}
+#bossName{font-size:11px;font-weight:900;color:#ff5555;text-align:center;letter-spacing:2px;text-shadow:0 2px 4px #000;margin-bottom:3px}
+#bossBar{height:10px;background:rgba(0,0,0,.65);border:1px solid rgba(255,80,80,.6);border-radius:6px;overflow:hidden}
+#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f97316)}
+#houseTxt{position:absolute;left:50%;top:56px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffd24d;background:rgba(0,0,0,.65);padding:4px 14px;border-radius:8px;border:1px solid rgba(255,210,77,.45);display:none;letter-spacing:1px}
+#doorTxt{position:absolute;left:50%;top:84px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#38bdf8;background:rgba(0,0,0,.7);padding:4px 14px;border-radius:8px;border:1px solid rgba(56,189,248,.5);display:none;letter-spacing:1px}
+#comboTxt{position:absolute;left:50%;top:112px;transform:translateX(-50%);font-size:20px;font-weight:900;color:#facc15;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s;letter-spacing:1px}
+#comboTxt.show{opacity:1}
+#promptTxt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);font-size:13px;font-weight:900;color:#facc15;background:rgba(0,0,0,.85);padding:10px 20px;border-radius:10px;border:2px solid #facc15;display:none;letter-spacing:1px;text-align:center}
+#playersHud{position:absolute;right:14px;top:200px;font-size:11px;color:#cbd5e1;text-align:right;line-height:1.6;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;display:none}
+#voiceBtn{position:absolute;right:14px;bottom:44px;pointer-events:auto;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:800;cursor:pointer;width:auto}
 #voiceBtn.on{background:rgba(34,197,94,.85);border-color:#22c55e}
 #voiceBtn.muted{background:rgba(220,38,38,.85);border-color:#ef4444}
-#shopPrompt{position:absolute;left:50%;bottom:175px;transform:translateX(-50%);background:rgba(0,0,0,.9);padding:10px 22px;border-radius:12px;border:2px solid #facc15;color:#facc15;font-weight:900;font-size:14px;letter-spacing:1px;display:none;text-shadow:0 2px 4px #000;animation:pulse 1.5s infinite;pointer-events:none}
-@keyframes pulse{0%,100%{box-shadow:0 0 10px rgba(250,204,21,.5)}50%{box-shadow:0 0 20px rgba(250,204,21,.9)}}
 
+#vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 22%,rgba(0,0,0,.95) 100%)}
+#lowHpVignette{position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,rgba(180,0,0,.85) 100%);opacity:0;transition:opacity .25s}
+#dmgFlash{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 30%,rgba(255,0,0,.7) 100%);transition:opacity .15s}
 #banner{position:fixed;top:26%;left:50%;transform:translate(-50%,-10px) scale(.9);z-index:30;pointer-events:none;text-align:center;opacity:0;transition:all .35s;background:rgba(0,0,0,.78);padding:12px 26px;border-radius:12px;border:1px solid rgba(255,255,255,.25);max-width:88vw}
 #banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .bTitle{font-size:clamp(20px,5vw,30px);font-weight:900;letter-spacing:2px;text-shadow:0 2px 8px #000}
@@ -65,77 +81,82 @@ button:disabled{opacity:.35;cursor:not-allowed}
 body.has-touch #touch{display:block}
 #joyBase{position:fixed;left:26px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.3);pointer-events:none}
 #joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;opacity:0}
-.tbtn{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.5);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);font-size:11px;text-transform:uppercase;width:auto;font-family:inherit;letter-spacing:.5px}
+.tbtn{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.5);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);font-size:11px;text-transform:uppercase;width:auto;font-family:inherit}
 .tbtn:active{transform:scale(.92)}
 #btnFire{right:22px;bottom:34px;width:86px;height:86px;font-size:15px;background:rgba(220,38,38,.75)}
 #btnReload{right:118px;bottom:40px;width:56px;height:56px;background:rgba(37,99,235,.75)}
 #btnDash{right:30px;bottom:132px;width:56px;height:56px;background:rgba(6,182,212,.75)}
-#btnShop{right:14px;bottom:200px;width:56px;height:56px;background:rgba(250,204,21,.92);color:#000;display:none}
-#btnWeapon{right:14px;bottom:264px;width:56px;height:56px;background:rgba(168,85,247,.85);display:none}
-
-/* WAITING */
-#waitingOverlay{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);text-align:center;padding:20px}
-#waitingOverlay.show{display:flex}
-#waitingOverlay .card{max-width:420px}
-.playersList{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0;text-align:left;max-height:200px;overflow:auto}
-.playerItem{padding:8px 12px;border-radius:6px;background:#1a2230;font-size:12px;display:flex;align-items:center;gap:8px}
-.playerItem .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-#voiceBtn2{width:100%;padding:12px;border-radius:10px;border:0;background:linear-gradient(180deg,#16a34a,#15803d);color:#fff;font-size:13px;font-weight:900;cursor:pointer;margin-top:12px}
-#voiceBtn2.on{background:linear-gradient(180deg,#22c55e,#16a34a)}
-#voiceBtn2.muted{background:linear-gradient(180deg,#dc2626,#991b1b)}
-
-#startGameBtn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:14px 40px;font-size:16px;display:none;background:linear-gradient(180deg,#16a34a,#15803d);color:#fff;border-radius:12px;border:0;font-weight:900;cursor:pointer;letter-spacing:1px;width:auto}
-#startGameBtn.show{display:block}
+#btnSwap{right:122px;bottom:120px;width:56px;height:56px;background:rgba(168,85,247,.75)}
+#btnAction{left:26px;bottom:164px;width:70px;height:70px;display:none;background:rgba(22,163,74,.85);font-size:11px;z-index:13}
 
 /* SHOP MODAL */
-.shopModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.94);padding:16px}
-.shopModal.show{display:flex}
-.shopModal .card{max-width:520px}
-.shopItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#1a2230;color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:6px}
+#shopModal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);padding:16px}
+#shopModal.show{display:flex}
+#shopCard{background:#0d1118;border:1px solid rgba(255,255,255,.16);border-radius:16px;max-width:480px;width:100%;padding:20px;max-height:90vh;overflow:auto}
+#shopCard h2{margin:0 0 6px;font-size:15px;color:#ffd24d;letter-spacing:1px}
+#shopCoins{font-size:16px;font-weight:900;color:#facc15;margin-bottom:10px}
+#shopList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+@media(max-width:480px){#shopList{grid-template-columns:1fr}}
+.shopHeader{grid-column:1/-1;font-size:10px;font-weight:900;color:#64748b;letter-spacing:2px;margin-top:6px;padding-left:4px}
+.shopItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#1a2230;color:#fff;font-size:12px;font-weight:700;cursor:pointer;text-align:left;width:100%}
+.shopItem small{color:#94a3b8;font-weight:600;font-size:10px}
+.shopItem .price{color:#4ade80;white-space:nowrap;font-weight:900}
 .shopItem:disabled{opacity:.35;cursor:not-allowed}
-.shopItem .price{color:#4ade80;font-weight:900}
+#nextWaveBtn{width:100%;padding:13px;border-radius:11px;border:0;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#16a34a,#15803d);cursor:pointer;letter-spacing:1px}
+
+/* GAME OVER */
+#gameOver{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);padding:16px;text-align:center}
+#gameOver.show{display:flex}
+#gameOver h1{font-size:clamp(34px,9vw,50px);margin:0 0 10px;color:#ef4444;letter-spacing:3px;font-weight:900}
+#goStats{font-size:14px;color:#cbd5e1;line-height:1.8;margin-bottom:16px}
+#restartBtn{width:100%;padding:13px;border-radius:11px;border:0;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#2563eb,#1d4ed8);cursor:pointer}
+
+/* WAITING */
+#waitingBox{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);text-align:center;padding:20px}
+#waitingBox.show{display:flex}
+#waitingBox .card{max-width:420px}
+#waitingPlayers{display:grid;gap:6px;margin:12px 0;text-align:left;max-height:180px;overflow:auto}
+.wplayer{padding:8px 12px;border-radius:6px;background:#1a2230;font-size:12px;display:flex;align-items:center;gap:8px}
+.wplayer .dot{width:10px;height:10px;border-radius:50%}
+.wplayer .you{margin-left:auto;font-size:9px;color:#facc15;font-weight:900}
 
 @media (max-width:480px){
   #hpWrap{width:140px}
+  #minimap{width:90px;height:90px}
   #btnFire{width:76px;height:76px;font-size:13px}
   #btnReload{width:50px;height:50px;right:106px}
   #btnDash{width:50px;height:50px;right:26px;bottom:120px}
-  #btnShop{width:50px;height:50px;bottom:180px}
-  #btnWeapon{width:50px;height:50px;bottom:240px}
+  #btnSwap{width:50px;height:50px;right:110px;bottom:110px}
 }
 </style>
 </head>
 <body>
 
-<!-- LOBBY -->
-<div id="lobby">
+<!-- MENU -->
+<div id="menu">
   <div class="card">
     <h1>DEAD ZONE</h1>
-    <div class="sub">Multiplayer Zombie Survival · 10 Players · 3 Houses · 5 Farms · SHOP</div>
+    <div class="sub">Zombie Survival · 3 خانه · 5 مزرعه · دریاچه · جنگل · فروشگاه</div>
     <div class="row">
-      <label>Your Name</label>
-      <input type="text" id="playerName" placeholder="Enter your name" maxlength="16" value="Survivor">
+      <label>اسم شما</label>
+      <input type="text" id="nameInput" placeholder="مثلاً علی" maxlength="16" value="بازمانده">
     </div>
     <div class="row">
-      <label>Choose Skin</label>
+      <label>انتخاب اسکین</label>
       <div class="skins" id="skins"></div>
     </div>
-    <div class="divider">— QUICK PLAY —</div>
-    <div class="row">
-      <button id="soloBtn" class="btn-solo">🎯 PLAY SOLO (OFFLINE)</button>
-    </div>
-    <div class="divider">— MULTIPLAYER (ONLINE) —</div>
-    <div class="row">
-      <button id="createRoomBtn" class="btn-primary">🎮 CREATE ROOM (HOST)</button>
+    <div id="serverBox">
+      <div class="label">سرور آنلاین</div>
+      <div class="name">پاتریک</div>
+      <div class="count" id="serverCount">در حال بررسی...</div>
     </div>
     <div class="row">
-      <label>Room Code (6 chars)</label>
-      <input type="text" id="roomInput" placeholder="e.g. K7M2P9" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;font-family:monospace;font-size:18px">
+      <button id="soloBtn" class="btn-solo">🎮 بازی تک‌نفره</button>
     </div>
     <div class="row">
-      <button id="joinRoomBtn" class="btn-secondary">🚪 JOIN ROOM</button>
+      <button id="onlineBtn" class="btn-online">🌐 بازی آنلاین — سرور پاتریک</button>
     </div>
-    <div id="lobbyStatus"></div>
+    <div id="status"></div>
   </div>
 </div>
 
@@ -147,13 +168,25 @@ body.has-touch #touch{display:block}
   <div id="hpWrap"><div id="hpFill"></div></div>
   <div id="waveTxt">WAVE 1</div>
   <div id="killTxt">KILLS 0</div>
+  <div id="foodTxt">B:0 T:0 G:0 V:0 · M:0 H:0</div>
+  <div id="todTxt">🌙</div>
   <div id="coinTxt">$ 0</div>
-  <div id="playersTxt">1 PLAYER</div>
+  <button id="topShopBtn">SHOP</button>
+  <canvas id="minimap" width="130" height="130"></canvas>
+  <div id="bossWrap"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
+  <div id="houseTxt">🏠 HOME</div>
+  <div id="doorTxt">🔒 DOOR 100%</div>
+  <div id="comboTxt">x2 COMBO</div>
   <div id="weaponTxt">PISTOL · 12</div>
   <div id="reloadTxt">RELOADING...</div>
+  <div id="promptTxt"></div>
+  <div id="playersHud"></div>
   <button id="voiceBtn">🎤 OFF</button>
-  <div id="shopPrompt">🛒 PRESS E TO OPEN SHOP</div>
 </div>
+
+<div id="vignette"></div>
+<div id="lowHpVignette"></div>
+<div id="dmgFlash"></div>
 <div id="banner"></div>
 
 <!-- TOUCH -->
@@ -163,43 +196,56 @@ body.has-touch #touch{display:block}
   <button id="btnFire" class="tbtn">FIRE</button>
   <button id="btnReload" class="tbtn">RELOAD</button>
   <button id="btnDash" class="tbtn">DASH</button>
-  <button id="btnShop" class="tbtn">SHOP</button>
-  <button id="btnWeapon" class="tbtn">GUN</button>
+  <button id="btnSwap" class="tbtn">GUN</button>
+  <button id="btnAction" class="tbtn">USE</button>
 </div>
 
 <!-- WAITING -->
-<div id="waitingOverlay">
+<div id="waitingBox">
   <div class="card">
-    <h2 style="margin:0 0 8px" id="waitingTitle">WAITING FOR HOST</h2>
-    <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Room Code:</div>
-    <div id="roomCode">------</div>
-    <div class="playersList" id="roomPlayersList"></div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:8px">Share this code with friends · Both need internet (4G/WiFi OK)</div>
-    <button id="voiceBtn2">🎤 ENABLE VOICE CHAT</button>
+    <h2 style="margin:0 0 8px" id="waitingTitle">در حال اتصال...</h2>
+    <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">سرور: <b style="color:#4ade80">پاتریک</b></div>
+    <div id="waitingPlayers"></div>
+    <button id="startOnlineBtn" class="btn-primary" style="margin-top:12px;display:none">شروع بازی ▶</button>
+    <div id="waitingHint" style="font-size:11px;color:#64748b;margin-top:8px"></div>
   </div>
 </div>
-
-<button id="startGameBtn">START GAME ▶</button>
 
 <!-- SHOP MODAL -->
-<div id="shopModal" class="shopModal">
-  <div class="card">
-    <h2 style="margin:0 0 10px;color:#ffd24d">🛒 SHOP</h2>
-    <div id="shopCoins" style="font-size:16px;font-weight:900;color:#facc15;margin-bottom:12px">$ 0</div>
+<div id="shopModal">
+  <div id="shopCard">
+    <h2 id="shopTitle">🛒 SHOP</h2>
+    <div id="shopCoins">$ 0</div>
     <div id="shopList"></div>
-    <button id="closeShopBtn" class="btn-secondary" style="margin-top:12px">CLOSE</button>
+    <button id="nextWaveBtn">RESUME ▶</button>
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<!-- GAME OVER -->
+<div id="gameOver">
+  <div class="card">
+    <h1>YOU DIED</h1>
+    <div id="goStats"></div>
+    <button id="restartBtn" class="btn-primary">RESTART</button>
+  </div>
+</div>
+
 <script>
 'use strict';
 
-// ===== CONFIG =====
-const MAP_HALF = 180;
-const BOUNDS_PLAYER = 160;
-const SPAWN_RADIUS = 165;
+// ============================================================
+//  CONFIG — همون مختصات اصلی کد اول
+// ============================================================
+const HOUSE = { x: 0, z: 35, hw: 4.5 };
+const FOREST = { x: 55, z: 55, radius: 20 };
+const FARM = { x: -40, z: 35, w: 10, h: 8 };
+const LAKE = { x: -45, z: -35, r: 12 };
+const BOUNDS = { player: 82, zSpawnMin: 86, zSpawnMax: 92, zBound: 92, wallR: 95 };
+
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const TOPIC_HOST = 'deadzone_patrick/host_id';
+const TOPIC_GAME = 'deadzone_patrick/game';
+const SERVER_NAME = 'پاتریک';
 
 const SKINS = [
   { id:'s1', name:'Survivor', color:0x1c2433, accent:0x0f151e },
@@ -219,22 +265,33 @@ const WEAPONS = {
   rifle:   { name:'RIFLE',   dmg:44, rate:0.22,  mag:20, reload:1.6,  pellets:1, spread:0.012, range:58, cost:620, startReserve:40, ammoPack:30, ammoPrice:110 }
 };
 const WKEYS = ['pistol','smg','shotgun','rifle'];
+const UPGRADES = [
+  { id:'dmg',    name:'DAMAGE +15%',   base:120, mult:1.55 },
+  { id:'rate',   name:'FIRE RATE +12%', base:105, mult:1.55 },
+  { id:'speed',  name:'SPEED +8%',      base:90,  mult:1.5 },
+  { id:'hp',     name:'MAX HP +20',     base:110, mult:1.5 },
+  { id:'reload', name:'RELOAD +15%',    base:85,  mult:1.5 },
+  { id:'mag',    name:'MAG +25%',       base:95,  mult:1.5 }
+];
+const FOOD_SHOP = [
+  { id:'beans',    name:'Canned Beans',    price:30 },
+  { id:'tuna',     name:'Canned Tuna',     price:50 },
+  { id:'rawMeat',  name:'Raw Meat',        price:40 },
+  { id:'herb',     name:'Herb',            price:25 },
+  { id:'vegetable',name:'Fresh Vegetable', price:35 },
+  { id:'ghormeh',  name:'Ghormeh Sabzi',   price:150 }
+];
 
-const HOUSE_DEFS = [
-  { x: 0,   z: 55,  hw: 5.5 },
-  { x: -80, z: -40, hw: 5.5 },
-  { x: 80,  z: -40, hw: 5.5 }
-];
-const FARM_DEFS = [
-  { x: -100, z: 55,   w: 14, h: 10 },
-  { x: 100,  z: 55,   w: 14, h: 10 },
-  { x: -100, z: -90,  w: 14, h: 10 },
-  { x: 100,  z: -90,  w: 14, h: 10 },
-  { x: 0,    z: -110, w: 14, h: 10 }
-];
-const SHOP_DEF = { x: 15, z: 40 };
-const FOREST = { x: 130, z: 130, radius: 40 };
-const LAKE   = { x: -130, z: -130, r: 30 };
+const NIGHT_BG = new THREE.Color(0x030408);
+const DAY_BG = new THREE.Color(0x87b4d8);
+const NIGHT_FOG = new THREE.Color(0x04050a);
+const DAY_FOG = new THREE.Color(0xaaccdd);
+const NIGHT_HEMI_SKY = new THREE.Color(0x22284a);
+const DAY_HEMI_SKY = new THREE.Color(0xaaccff);
+const NIGHT_HEMI_G = new THREE.Color(0x08080f);
+const DAY_HEMI_G = new THREE.Color(0x556655);
+const NIGHT_SUN = new THREE.Color(0x7a8aff);
+const DAY_SUN = new THREE.Color(0xfff5e0);
 
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -247,62 +304,56 @@ if(isMobile && screen.orientation && screen.orientation.lock){
   try { screen.orientation.lock('landscape').catch(()=>{}); } catch(e){}
 }
 
-// ===== STATE =====
+// ============================================================
+//  GLOBALS
+// ============================================================
 let scene, camera, renderer, clock;
-let sun, hemi, moonLight;
-let aimRing;
-let localPlayer = null;
-let players = new Map();
-let zombies = new Map();
-let coins = [];
-let colliders = [];
-let wave = 1, kills = 0;
-let phase = 'lobby';
-let isHost = false;
-let isSolo = false;
-let myId = 'p' + Math.random().toString(36).slice(2, 9);
-let roomCode = null;
-let mqttClient = null;
+let sun, hemi, moonLight, playerMesh, playerParts, aimRing;
+let stars = null, moonGroup = null;
+let player = null, upgLv = {}, wave = 1, kills = 0;
+let spawnList = [], spawnTimer = 0, waveClearT = 0;
+let phase = 'menu';
 let firing = false;
-let aimPoint = new THREE.Vector3(0, 0, 55);
-let mouseNDC = new THREE.Vector2(0, 0);
-const raycaster = new THREE.Raycaster();
-const groundPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+let playerAnimPhase = 0, time = 0, shakeT = 0, dmgFlashV = 0;
+let ambientTimer = 6;
+let lightningT = 10, lightningFlash = 0;
+let heartbeatT = 0;
+let camInsideK = 0;
+let comboCount = 0, comboT = 0;
+let dayFactor = 0, dayTargetFactor = 0, dayTimer = 0;
+let houseRefs = null;
+let cat = null;
+let door = null;
+let miniCtx = null;
+let isSoloMode = false;
+let isOnline = false;
+let isHost = false;
+let myId = 'p' + Math.random().toString(36).slice(2, 9);
+let myName = 'بازمانده';
+let mySkin = SKINS[0];
+let mqttClient = null;
+let hostId = null;
+let hostHeartbeatT = 0;
+let lastHostNetT = 0, lastClientNetT = 0;
+let remotePlayers = new Map();
+let micStream = null, micEnabled = false;
+let peer = null, voiceConns = new Map(), audioEls = new Map();
+let netZombies = new Map();
+
+const colliders = [];
+const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
+const tracersPool = [], bloodPool = [], ambientParticles = [];
+const farmPlots = [], fishRefs = [];
 const keys = {};
-let shakeT = 0;
-let zombieIdCounter = 1;
-let lastHostNetT = 0;
-let lastClientNetT = 0;
-let lastHostAliveT = 0;
-let hostAliveInterval = null;
-let waveCheckInterval = null;
-let spawnQueue = [];
-let joyActive = false, joyX = 0, joyY = 0, joyId = null, joyCX = 0, joyCY = 0;
-let lastHUD = { hp: -1, wave: -1, kills: -1, coins: -1, weapon: '', ammo: -1, reserve: -1 };
+let joyId = null, joyCX = 0, joyCY = 0, joyX = 0, joyY = 0, joyActive = false;
+const raycaster = new THREE.Raycaster();
+const mouseNDC = new THREE.Vector2(0, 0);
+const groundPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+const aimPoint = new THREE.Vector3();
 
-// ===== SKIN UI =====
-function buildSkinUI(){
-  const c = $('skins');
-  c.innerHTML = '';
-  SKINS.forEach((s, i) => {
-    const el = document.createElement('div');
-    el.className = 'skin' + (i === 0 ? ' active' : '');
-    el.dataset.skin = s.id;
-    el.innerHTML = `<div class="swatch" style="background:#${s.color.toString(16).padStart(6,'0')}"></div><div class="name">${s.name}</div>`;
-    el.onclick = () => {
-      document.querySelectorAll('.skin').forEach(x => x.classList.remove('active'));
-      el.classList.add('active');
-    };
-    c.appendChild(el);
-  });
-}
-buildSkinUI();
-function getSelectedSkin(){
-  const el = document.querySelector('.skin.active');
-  return el ? (SKINS.find(s => s.id === el.dataset.skin) || SKINS[0]) : SKINS[0];
-}
-
-// ===== SFX =====
+// ============================================================
+//  SFX
+// ============================================================
 const SFX = {
   ctx: null,
   init(){ if(!this.ctx){ try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } },
@@ -322,505 +373,62 @@ const SFX = {
       o.start(t); o.stop(t + dur + 0.03);
     } catch(e){}
   },
-  shoot(){ this.tone('square', 420, 90, 0.09, 0.12); },
+  shoot(kind){
+    if(kind === 'pistol') { this.tone('square', 420, 90, 0.09, 0.13); }
+    else if(kind === 'smg') { this.tone('square', 520, 160, 0.05, 0.09); }
+    else if(kind === 'shotgun') { this.tone('sawtooth', 190, 50, 0.2, 0.17); }
+    else { this.tone('square', 330, 70, 0.12, 0.14); }
+  },
   hit(){ this.tone('triangle', 200, 100, 0.05, 0.07); },
   death(){ this.tone('sawtooth', 150, 45, 0.3, 0.13); },
   hurt(){ this.tone('square', 170, 70, 0.18, 0.14); },
   coin(){ this.tone('sine', 1000, 1500, 0.08, 0.06); },
-  reload(){ this.tone('square', 300, 200, 0.05, 0.06); },
+  reloadStart(){ this.tone('square', 300, 200, 0.05, 0.08); },
+  reloadDone(){ this.tone('square', 500, 700, 0.05, 0.09); },
+  dash(){ this.tone('sine', 300, 520, 0.1, 0.05); },
+  wave(){ this.tone('sawtooth', 220, 220, 0.25, 0.1); this.tone('sawtooth', 330, 330, 0.35, 0.1); },
   buy(){ this.tone('sine', 900, 1350, 0.12, 0.09); },
+  gameover(){ this.tone('sawtooth', 200, 40, 0.9, 0.16); },
+  sleep(){ this.tone('sine', 500, 400, 0.45, 0.06); },
+  meow(){ this.tone('sine', 620, 980, 0.18, 0.095); this.tone('sine', 820, 1250, 0.22, 0.08); },
+  fridge(){ this.tone('square', 180, 140, 0.15, 0.06); },
+  lock(){ this.tone('square', 200, 100, 0.08, 0.12); },
+  unlock(){ this.tone('square', 180, 220, 0.06, 0.1); },
+  bang(){ this.tone('sine', 80, 40, 0.2, 0.18); },
+  breakDoor(){ this.tone('sawtooth', 150, 50, 0.4, 0.18); this.tone('square', 80, 40, 0.5, 0.2, 0.1); },
+  boss(){ this.tone('sawtooth', 190, 55, 1.6, 0.2); this.tone('sine', 60, 28, 1.9, 0.24); },
   err(){ this.tone('sawtooth', 200, 100, 0.15, 0.1); }
 };
 
-// ===== THREE INIT =====
-function initThree(){
-  if(renderer) return;
-  clock = new THREE.Clock();
-  renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !isMobile });
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.2 : 2));
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
-
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x030408);
-  scene.fog = new THREE.FogExp2(0x04050a, isMobile ? 0.018 : 0.014);
-
-  camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 500);
-  camera.position.set(0, 24, 22);
-  camera.lookAt(0, 0, 55);
-
-  hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.5);
-  scene.add(hemi);
-  sun = new THREE.DirectionalLight(0x7a8aff, 0.55);
-  sun.position.set(40, 60, 20);
-  sun.castShadow = true;
-  const shSize = isMobile ? 1024 : 2048;
-  sun.shadow.mapSize.width = shSize;
-  sun.shadow.mapSize.height = shSize;
-  sun.shadow.camera.left = -120;
-  sun.shadow.camera.right = 120;
-  sun.shadow.camera.top = 120;
-  sun.shadow.camera.bottom = -120;
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 300;
-  sun.shadow.bias = -0.0005;
-  scene.add(sun);
-  moonLight = new THREE.DirectionalLight(0x8899cc, 0.25);
-  moonLight.position.set(-150, 100, -200);
-  scene.add(moonLight);
-
-  buildWorld();
-
-  aimRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.35, 0.48, 24),
-    new THREE.MeshBasicMaterial({ color: 0xff5544, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
-  );
-  aimRing.rotation.x = -Math.PI / 2;
-  aimRing.visible = false;
-  scene.add(aimRing);
-
-  addEventListener('resize', onResize);
-  if(window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
-  setTimeout(onResize, 200);
-}
-
-function onResize(){
-  const vw = window.visualViewport ? window.visualViewport.width : innerWidth;
-  const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
-  if(!renderer || !camera) return;
-  renderer.setSize(vw, vh);
-  camera.aspect = vw / vh;
-  camera.updateProjectionMatrix();
-}
-
-// ===== WORLD =====
-function buildWorld(){
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(MAP_HALF * 2, MAP_HALF * 2),
-    new THREE.MeshStandardMaterial({ color: 0x0f141c, roughness: 0.95 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1016, roughness: 0.95 });
-  for(let i = 0; i < 80; i++){
-    const a = i / 80 * Math.PI * 2;
-    const r = BOUNDS_PLAYER + 15;
-    const w = 8 + Math.random() * 4;
-    const h = 8 + Math.random() * 8;
-    const d = 8 + Math.random() * 4;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-    m.position.set(Math.cos(a) * r, h/2, Math.sin(a) * r);
-    m.rotation.y = Math.random() * Math.PI;
-    scene.add(m);
-  }
-
-  const crateMat = new THREE.MeshStandardMaterial({ color: 0x3a2c1f, roughness: 0.92 });
-  const crateCount = isMobile ? 40 : 70;
-  for(let i = 0; i < crateCount; i++){
-    const x = (Math.random() - 0.5) * BOUNDS_PLAYER * 1.7;
-    const z = (Math.random() - 0.5) * BOUNDS_PLAYER * 1.7;
-    let skip = false;
-    for(const h of HOUSE_DEFS) if(dist2D(x, z, h.x, h.z) < 14) skip = true;
-    for(const f of FARM_DEFS) if(dist2D(x, z, f.x, f.z) < 12) skip = true;
-    if(dist2D(x, z, SHOP_DEF.x, SHOP_DEF.z) < 12) skip = true;
-    if(dist2D(x, z, LAKE.x, LAKE.z) < LAKE.r + 5) skip = true;
-    if(dist2D(x, z, FOREST.x, FOREST.z) < FOREST.radius) skip = true;
-    if(skip) continue;
-    const s = 1.5 + Math.random() * 0.8;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
-    m.position.set(x, s/2, z);
-    m.rotation.y = Math.random() * Math.PI;
-    scene.add(m);
-    colliders.push({ x, z, r: s * 0.7 });
-  }
-
-  HOUSE_DEFS.forEach((h, i) => buildHouse(h, i));
-  FARM_DEFS.forEach((f, i) => buildFarm(f, i));
-  buildShop();
-  buildLake();
-  buildForest();
-  buildFireflies();
-  buildStars();
-}
-
-function buildHouse(def, idx){
-  const HX = def.x, HZ = def.z, half = def.hw;
-  const g = new THREE.Group();
-  g.position.set(HX, 0, HZ);
-  const floor = new THREE.Mesh(
-    new THREE.BoxGeometry(half * 2, 0.12, half * 2),
-    new THREE.MeshStandardMaterial({ color: 0x22160c, roughness: 0.95 })
-  );
-  floor.position.y = 0.06;
-  floor.receiveShadow = true;
-  g.add(floor);
-
-  const wallH = 3.5, wallT = 0.35;
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x3d2e1e, roughness: 0.9 });
-
-  const nW1 = new THREE.Mesh(new THREE.BoxGeometry(half * 0.65, wallH, wallT), wallMat);
-  nW1.position.set(-half * 0.65, wallH/2, -half);
-  g.add(nW1);
-  const nW2 = new THREE.Mesh(new THREE.BoxGeometry(half * 0.65, wallH, wallT), wallMat);
-  nW2.position.set(half * 0.65, wallH/2, -half);
-  g.add(nW2);
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(half * 0.7, 0.6, wallT), wallMat);
-  lintel.position.set(0, wallH - 0.3, -half);
-  g.add(lintel);
-
-  const southMat = wallMat.clone();
-  southMat.transparent = true;
-  southMat.opacity = 0.25;
-  const sWall = new THREE.Mesh(new THREE.BoxGeometry(half * 2, wallH, wallT), southMat);
-  sWall.position.set(0, wallH/2, half);
-  g.add(sWall);
-
-  const eWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, half * 2), wallMat);
-  eWall.position.set(half, wallH/2, 0);
-  g.add(eWall);
-  const wWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, half * 2), wallMat);
-  wWall.position.set(-half, wallH/2, 0);
-  g.add(wWall);
-
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x14100a, roughness: 0.95, transparent: true, opacity: 0.35 });
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(half * 2.1, 0.35, half * 2.1), roofMat);
-  roof.position.set(0, wallH + 0.175, 0);
-  g.add(roof);
-
-  const light = new THREE.PointLight(0xffdd99, 2.5, 20);
-  light.position.set(0, 2.5, 0);
-  g.add(light);
-
-  const bed = new THREE.Mesh(
-    new THREE.BoxGeometry(2.0, 0.7, 3.0),
-    new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95 })
-  );
-  bed.position.set(-half * 0.6, 0.35, -half * 0.5);
-  g.add(bed);
-
-  scene.add(g);
-
-  colliders.push({ x: HX - half * 0.65, z: HZ - half, hx: half * 0.325, hz: wallT/2 });
-  colliders.push({ x: HX + half * 0.65, z: HZ - half, hx: half * 0.325, hz: wallT/2 });
-  colliders.push({ x: HX, z: HZ + half, hx: half, hz: wallT/2 });
-  colliders.push({ x: HX + half, z: HZ, hx: wallT/2, hz: half });
-  colliders.push({ x: HX - half, z: HZ, hx: wallT/2, hz: half });
-  colliders.push({ x: HX - half * 0.6, z: HZ - half * 0.5, hx: 1.05, hz: 1.55 });
-
-  const label = makeLabel('HOUSE ' + (idx+1), '#ffd24d');
-  label.position.set(HX, wallH + 2, HZ);
-  scene.add(label);
-}
-
-function buildFarm(def, idx){
-  const FX = def.x, FZ = def.z;
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.95 });
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a8a2a, roughness: 0.8, emissive: 0x143814, emissiveIntensity: 0.6 });
-  const rows = isMobile ? 2 : 3;
-  const cols = isMobile ? 3 : 4;
-  for(let r = 0; r < rows; r++){
-    for(let c = 0; c < cols; c++){
-      const px = FX - 5 + c * (10 / cols);
-      const pz = FZ - 3 + r * (6 / rows);
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.14, 2.5), soilMat);
-      soil.position.set(px, 0.17, pz);
-      scene.add(soil);
-      for(let i = 0; i < 3; i++){
-        const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 5), stemMat);
-        s.position.set(px + (Math.random()-0.5)*0.6, 0.5, pz + (Math.random()-0.5)*0.6);
-        scene.add(s);
-      }
-    }
-  }
-  const label = makeLabel('FARM ' + (idx+1), '#22c55e');
-  label.position.set(FX, 3, FZ);
-  scene.add(label);
-}
-
-// ===== PHYSICAL SHOP =====
-function buildShop(){
-  const SX = SHOP_DEF.x, SZ = SHOP_DEF.z;
-  const g = new THREE.Group();
-  g.position.set(SX, 0, SZ);
-
-  const floor = new THREE.Mesh(
-    new THREE.BoxGeometry(9, 0.15, 7),
-    new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 })
-  );
-  floor.position.y = 0.08;
-  g.add(floor);
-
-  const counterMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(7, 1.0, 0.9), counterMat);
-  counter.position.set(0, 0.5, 2);
-  g.add(counter);
-
-  const counterTop = new THREE.Mesh(
-    new THREE.BoxGeometry(7.2, 0.12, 1.1),
-    new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.7 })
-  );
-  counterTop.position.set(0, 1.06, 2);
-  g.add(counterTop);
-
-  const backWall = new THREE.Mesh(
-    new THREE.BoxGeometry(9, 3.5, 0.25),
-    new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 })
-  );
-  backWall.position.set(0, 1.75, -3);
-  g.add(backWall);
-
-  const sideL = new THREE.Mesh(
-    new THREE.BoxGeometry(0.25, 3.2, 7),
-    new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 })
-  );
-  sideL.position.set(-4.5, 1.6, 0);
-  g.add(sideL);
-  const sideR = sideL.clone();
-  sideR.position.set(4.5, 1.6, 0);
-  g.add(sideR);
-
-  const roof = new THREE.Mesh(
-    new THREE.BoxGeometry(9.5, 0.3, 7.5),
-    new THREE.MeshStandardMaterial({ color: 0x8b1a1a, roughness: 0.9 })
-  );
-  roof.position.set(0, 3.7, 0);
-  g.add(roof);
-
-  const awning = new THREE.Mesh(
-    new THREE.BoxGeometry(9.5, 0.15, 2.5),
-    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.9 })
-  );
-  awning.position.set(0, 3.1, 3.8);
-  awning.rotation.x = -0.35;
-  g.add(awning);
-
-  const sign = makeLabel('SHOP', '#facc15');
-  sign.position.set(0, 4.9, 0);
-  sign.scale.set(8, 1.8, 1);
-  g.add(sign);
-
-  const shelfMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
-  const weaponColors = [0x991b1b, 0x1d4ed8, 0x166534, 0x7c3aed];
-  for(let i = 0; i < 4; i++){
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.8), shelfMat);
-    shelf.position.set(-3 + i * 2, 2.0, -2.5);
-    g.add(shelf);
-    const weapon = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 0.16, 0.28),
-      new THREE.MeshStandardMaterial({ color: weaponColors[i], roughness: 0.5, metalness: 0.6 })
-    );
-    weapon.position.set(-3 + i * 2, 2.15, -2.5);
-    g.add(weapon);
-  }
-
-  const keeper = new THREE.Group();
-  const kBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.38, 1.1, 8),
-    new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.85 })
-  );
-  kBody.position.y = 0.55;
-  keeper.add(kBody);
-  const kHead = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 12, 10),
-    new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.8 })
-  );
-  kHead.position.y = 1.35;
-  keeper.add(kHead);
-  const kHat = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12),
-    new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 })
-  );
-  kHat.position.y = 1.58;
-  keeper.add(kHat);
-  keeper.position.set(0, 0, -1.5);
-  g.add(keeper);
-
-  const light = new THREE.PointLight(0xffd700, 3, 18);
-  light.position.set(0, 3, 0);
-  g.add(light);
-
-  scene.add(g);
-
-  colliders.push({ x: SX, z: SZ + 2, hx: 3.5, hz: 0.45 });
-  colliders.push({ x: SX, z: SZ - 3, hx: 4.5, hz: 0.15 });
-  colliders.push({ x: SX - 4.5, z: SZ, hx: 0.15, hz: 3.5 });
-  colliders.push({ x: SX + 4.5, z: SZ, hx: 0.15, hz: 3.5 });
-}
-
-function buildLake(){
-  const LX = LAKE.x, LZ = LAKE.z, R = LAKE.r;
-  const water = new THREE.Mesh(
-    new THREE.CircleGeometry(R, isMobile ? 24 : 40),
-    new THREE.MeshStandardMaterial({ color: 0x1a4a6a, metalness: 0.7, roughness: 0.15, transparent: true, opacity: 0.88, emissive: 0x0a1a2a, emissiveIntensity: 0.35 })
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(LX, 0.05, LZ);
-  scene.add(water);
-  colliders.push({ x: LX, z: LZ, r: R + 0.5 });
-  const label = makeLabel('LAKE', '#38bdf8');
-  label.position.set(LX, 4, LZ);
-  scene.add(label);
-}
-
-function buildForest(){
-  const f = FOREST;
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.95 });
-  const folMat = new THREE.MeshStandardMaterial({ color: 0x142a14, roughness: 0.9 });
-  const treeCount = isMobile ? 30 : 55;
-  for(let i = 0; i < treeCount; i++){
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.random() * f.radius * 0.9;
-    const tx = f.x + Math.cos(a) * r;
-    const tz = f.z + Math.sin(a) * r;
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 3.5 + Math.random(), 6), trunkMat);
-    trunk.position.y = 1.75;
-    tree.add(trunk);
-    const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.0, 3.5, 7), folMat);
-    foliage.position.y = 4.5;
-    tree.add(foliage);
-    tree.position.set(tx, 0, tz);
-    scene.add(tree);
-    colliders.push({ x: tx, z: tz, r: 0.9 });
-  }
-  const label = makeLabel('FOREST', '#166534');
-  label.position.set(f.x, 10, f.z);
-  scene.add(label);
-}
-
-function buildFireflies(){
-  const count = isMobile ? 20 : 40;
-  const geo = new THREE.SphereGeometry(0.08, 4, 4);
-  for(let i = 0; i < count; i++){
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.8 });
-    const m = new THREE.Mesh(geo, mat);
-    const a = Math.random() * Math.PI * 2;
-    const r = 10 + Math.random() * 120;
-    m.position.set(Math.cos(a) * r, 1 + Math.random() * 2, Math.sin(a) * r);
-    scene.add(m);
-  }
-}
-
-function buildStars(){
-  const geo = new THREE.BufferGeometry();
-  const positions = [];
-  for(let i = 0; i < 400; i++){
-    const a = Math.random() * Math.PI * 2;
-    const el = 0.08 + Math.random() * 0.55;
-    const phi = Math.PI / 2 - el;
-    const r = 400;
-    positions.push(Math.cos(a)*Math.sin(phi)*r, Math.cos(phi)*r, Math.sin(a)*Math.sin(phi)*r);
-  }
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false });
-  scene.add(new THREE.Points(geo, mat));
-}
-
-function makeLabel(text, color){
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.78)';
-  ctx.fillRect(0, 0, 256, 64);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, 252, 60);
-  ctx.fillStyle = color;
-  ctx.font = 'bold 32px Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 128, 34);
-  const tex = new THREE.CanvasTexture(c);
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(4, 1, 1);
-  return sprite;
-}
-
-// ===== MESHES =====
-function buildPlayerMesh(skinColor, accentColor, name){
-  const g = new THREE.Group();
-  const jacket = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.78 });
-  const pants = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.9 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xc9a074, roughness: 0.8 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.5, metalness: 0.5 });
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.78, 12), jacket);
-  torso.position.y = 1.18;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), skin);
-  head.position.y = 1.78;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), dark);
-  cap.position.y = 1.82;
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
-  armL.position.set(0.2, 1.32, 0.32); armL.rotation.set(-0.15, 0.25, 0);
-  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
-  armR.position.set(-0.2, 1.32, 0.32); armR.rotation.set(-0.15, -0.25, 0);
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.72, 10), pants);
-  legL.position.set(0.15, 0.42, 0);
-  const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.72, 10), pants);
-  legR.position.set(-0.15, 0.42, 0);
-  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.7), dark);
-  gun.position.set(0, 1.28, 0.62);
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.6, 14),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.65, depthWrite: false })
-  );
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02;
-
-  g.add(torso, head, cap, armL, armR, legL, legR, gun, shadow);
-
-  if(name){
-    const nameLabel = makeLabel(name, '#ffd24d');
-    nameLabel.scale.set(2.4, 0.6, 1);
-    nameLabel.position.y = 2.4;
-    g.add(nameLabel);
-  }
-  return { group: g };
-}
-
-function buildZombieMesh(type){
-  const defs = {
-    walker: { color: 0x7fa36b, scale: 1.0 },
-    runner: { color: 0x93b06a, scale: 0.92 },
-    brute:  { color: 0x5f7d4f, scale: 1.55 },
-    boss:   { color: 0x4c6840, scale: 2.0 }
+// ============================================================
+//  PLAYER INIT (from original)
+// ============================================================
+function freshPlayer(){
+  return {
+    x: 0, z: 6, angle: 0,
+    hp: 100, maxHp: 100,
+    speed: 6.6,
+    dmgMult: 1, rateMult: 1, reloadMult: 1, magMult: 1,
+    coins: 0,
+    weapon: 'pistol',
+    unlocked: { pistol:true, smg:false, shotgun:false, rifle:false },
+    magAmmo: { pistol:12, smg:0, shotgun:0, rifle:0 },
+    reserveAmmo: { pistol:48, smg:0, shotgun:0, rifle:0 },
+    reloading: false, reloadT: 0, fireCd: 0,
+    dashT: 0, dashCd: 0, invuln: 0,
+    aimHold: 0,
+    sleepCd: 0,
+    fridgeWave: -1,
+    food: { beans: 1, tuna: 0, ghormeh: 0, rawMeat: 0, herb: 0, vegetable: 0 },
+    skin: mySkin.id,
+    name: myName
   };
-  const d = defs[type] || defs.walker;
-  const skinMat = new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.95 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.98 });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff3322 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.9 });
-
-  const g = new THREE.Group();
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.30, 0.85, 10), shirtMat);
-  torso.position.y = 1.12;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinMat);
-  head.position.set(0, 1.78, 0.06);
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat);
-  eyeL.position.set(0.09, 1.83, 0.26);
-  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat);
-  eyeR.position.set(-0.09, 1.83, 0.26);
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.62), skinMat);
-  armL.position.set(0.42, 1.38, 0.34); armL.rotation.x = -0.2;
-  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.62), skinMat);
-  armR.position.set(-0.42, 1.38, 0.34); armR.rotation.x = -0.2;
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.74, 8), dark);
-  legL.position.set(0.17, 0.37, 0);
-  const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.74, 8), dark);
-  legR.position.set(-0.17, 0.37, 0);
-
-  g.add(torso, head, eyeL, eyeR, armL, armR, legL, legR);
-  g.scale.setScalar(d.scale);
-  return { group: g, parts: { legL, legR, armL, armR }, scale: d.scale };
 }
+function magSize(k){ return Math.ceil(WEAPONS[k].mag * player.magMult); }
 
-// ===== COLLISION =====
+// ============================================================
+//  COLLISION (original)
+// ============================================================
 function resolveCollision(x, z, radius){
   for(let i = 0; i < colliders.length; i++){
     const c = colliders[i];
@@ -849,611 +457,1762 @@ function resolveCollision(x, z, radius){
   }
   return [x, z];
 }
-
-// ===== MQTT MULTIPLAYER =====
-function generateRoomCode(){
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let id = '';
-  for(let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
-  return id;
+function inHouse(x, z){
+  return Math.abs(x - HOUSE.x) < 4.2 && z > HOUSE.z - 4.35 && z < HOUSE.z + 4.35;
 }
 
-function mqttPublish(topic, obj){
-  if(!mqttClient || !mqttClient.connected) return;
-  try { mqttClient.publish(topic, JSON.stringify(obj), { qos: 0 }); } catch(e){}
+// ============================================================
+//  THREE SETUP
+// ============================================================
+function initThree(){
+  if(renderer) return;
+  clock = new THREE.Clock();
+  renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !isMobile });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.2 : 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+
+  scene = new THREE.Scene();
+  scene.background = NIGHT_BG.clone();
+  scene.fog = new THREE.FogExp2(0x04050a, 0.028);
+
+  camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 500);
+  camera.position.set(0, 16.5, 17);
+  camera.lookAt(0, 0.6, 0);
+
+  hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.20);
+  scene.add(hemi);
+  sun = new THREE.DirectionalLight(0x7a8aff, 0.25);
+  sun.position.set(25, 40, 15);
+  sun.castShadow = true;
+  const shSize = isMobile ? 1024 : 2048;
+  sun.shadow.mapSize.width = shSize;
+  sun.shadow.mapSize.height = shSize;
+  sun.shadow.camera.left = -90;
+  sun.shadow.camera.right = 90;
+  sun.shadow.camera.top = 90;
+  sun.shadow.camera.bottom = -90;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 200;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  moonLight = new THREE.DirectionalLight(0x8899cc, 0.25);
+  moonLight.position.set(-150, 100, -200);
+  scene.add(moonLight);
+
+  buildArena();
+  buildHouse();
+  buildDoor();
+  buildForest();
+  buildScatteredTrees();
+  buildBushes();
+  buildHerbNodes();
+  buildFarm();
+  buildLake();
+  buildGrass();
+  buildStars();
+  buildMoon();
+  buildFireflies();
+  initPools();
+  initDmgPool();
+  initAmbientParticles();
+
+  aimRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.35, 0.48, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff5544, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+  );
+  aimRing.rotation.x = -Math.PI / 2;
+  aimRing.visible = false;
+  scene.add(aimRing);
+
+  playerParts = buildPlayer();
+  playerMesh = playerParts.group;
+  scene.add(playerMesh);
+
+  addEventListener('resize', onResize);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+  setTimeout(onResize, 200);
+  miniCtx = $('minimap').getContext('2d');
 }
 
-function initMQTT(code, onConnect, onError){
-  if(mqttClient){
-    try { mqttClient.end(true); } catch(e){}
-    mqttClient = null;
+function onResize(){
+  const vw = window.visualViewport ? window.visualViewport.width : innerWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
+  if(!renderer || !camera) return;
+  renderer.setSize(vw, vh);
+  camera.aspect = vw / vh;
+  camera.updateProjectionMatrix();
+}
+
+// ============================================================
+//  TEXTURES (from original)
+// ============================================================
+function makeWoodTexture(){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#3a2414'; x.fillRect(0,0,256,256);
+  for(let i=0;i<64;i++){
+    const y = i*4;
+    x.fillStyle = 'rgba(0,0,0,' + (0.1 + Math.random()*0.15) + ')';
+    x.fillRect(0, y, 256, 1.5);
   }
-  const clientId = 'dz_' + myId + '_' + Math.random().toString(16).slice(2, 6);
-  mqttClient = mqtt.connect(MQTT_BROKER, {
-    clientId,
-    clean: true,
-    connectTimeout: 8000,
-    reconnectPeriod: 2000
-  });
-
-  let connectedOnce = false;
-  const connectTimer = setTimeout(() => {
-    if(!connectedOnce && onError) onError('MQTT connection timeout');
-  }, 9000);
-
-  mqttClient.on('connect', () => {
-    connectedOnce = true;
-    clearTimeout(connectTimer);
-    if(onConnect) onConnect();
-  });
-
-  mqttClient.on('error', (err) => {
-    console.error('MQTT error:', err);
-  });
-
-  mqttClient.on('message', (topic, payload) => {
-    try {
-      const data = JSON.parse(payload.toString());
-      handleMQTTMessage(topic, data);
-    } catch(e){}
-  });
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3,3);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
 }
 
-function roomTopic(code, suffix){
-  return 'deadzone_v1/' + code + '/' + suffix;
-}
-
-function setupHostMQTT(code){
-  initMQTT(code, () => {
-    mqttClient.subscribe(roomTopic(code, 'host'), { qos: 0 });
-    mqttClient.subscribe(roomTopic(code, 'client'), { qos: 0 });
-
-    $('lobby').style.display = 'none';
-    $('roomCode').textContent = code;
-    $('waitingTitle').textContent = 'ROOM CREATED — WAITING FOR PLAYERS';
-    $('waitingOverlay').classList.add('show');
-    $('startGameBtn').classList.add('show');
-    updateWaitingList();
-
-    if(hostAliveInterval) clearInterval(hostAliveInterval);
-    hostAliveInterval = setInterval(() => {
-      mqttPublish(roomTopic(code, 'all'), {
-        type: 'hostAlive',
-        hostId: myId,
-        players: getPlayersSummary(),
-        playing: phase === 'playing'
-      });
-    }, 1500);
-  }, (err) => {
-    setLobbyStatus('❌ ' + err + ' — Check internet', 'error');
-  });
-}
-
-function setupClientMQTT(code){
-  initMQTT(code, () => {
-    mqttClient.subscribe(roomTopic(code, 'all'), { qos: 0 });
-    mqttClient.subscribe(roomTopic(code, 'client'), { qos: 0 });
-
-    // Send join request to host
-    mqttPublish(roomTopic(code, 'host'), {
-      type: 'joinReq',
-      id: myId,
-      name: localPlayer.name,
-      skin: localPlayer.skin,
-      x: localPlayer.x,
-      z: localPlayer.z
-    });
-
-    // Wait for host response
-    let gotHost = false;
-    setTimeout(() => {
-      if(!gotHost && phase === 'lobby' && !isSolo){
-        setLobbyStatus('❌ Room "' + code + '" not found or Host offline. Make sure Host clicked CREATE ROOM.', 'error');
-        try { mqttClient.end(true); } catch(e){}
-        mqttClient = null;
-        $('waitingOverlay').classList.remove('show');
-        $('lobby').style.display = 'flex';
-        phase = 'lobby';
-      }
-    }, 6000);
-  }, (err) => {
-    setLobbyStatus('❌ ' + err + ' — Check internet', 'error');
-  });
-}
-
-function getPlayersSummary(){
-  const arr = [];
-  for(const p of players.values()){
-    arr.push({ id: p.id, name: p.name, skin: p.skin, x: p.x, z: p.z, angle: p.angle, hp: p.hp, weapon: p.weapon });
+function makeGroundTexture(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0a0c12'; x.fillRect(0,0,512,512);
+  for(let i=0;i<8000;i++){
+    const g = 10 + (Math.random()*22|0);
+    x.fillStyle = 'rgb('+g+','+(g+2)+','+(g+6)+')';
+    x.fillRect(Math.random()*512, Math.random()*512, 1+Math.random()*2, 1+Math.random()*2);
   }
-  return arr;
+  for(let i=0;i<20;i++){
+    const gx = Math.random()*512, gy = Math.random()*512, gr = 20 + Math.random()*60;
+    const g = x.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    g.addColorStop(0, 'rgba(30, 60, 30, 0.45)');
+    g.addColorStop(1, 'rgba(30, 60, 30, 0)');
+    x.fillStyle = g;
+    x.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10,10);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  return t;
 }
 
-function handleMQTTMessage(topic, data){
-  if(!data || !data.type) return;
+function makeLabelSprite(text, color){
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 48;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillRect(0, 0, 128, 48);
+  ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.strokeRect(1, 1, 126, 46);
+  ctx.fillStyle = color; ctx.font = 'bold 24px Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 64, 26);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.2, 0.85, 1);
+  return sprite;
+}
 
-  // Host receives client messages
-  if(isHost){
-    if(data.type === 'joinReq' && data.id !== myId){
-      if(!players.has(data.id)){
-        addPlayer(data.id, data.name, data.skin, data.x || 0, data.z || 48);
-        updateWaitingList();
-        updatePlayersHUD();
-        showBanner(data.name + ' JOINED', '#22c55e', '');
-      }
-      // Send room state to all
-      mqttPublish(roomTopic(roomCode, 'all'), {
-        type: 'roomState',
-        hostId: myId,
-        players: getPlayersSummary(),
-        playing: phase === 'playing',
-        wave
-      });
-    }
-    else if(data.type === 'playerState' && data.id !== myId){
-      let p = players.get(data.id);
-      if(!p){
-        addPlayer(data.id, data.name, data.skin, data.x, data.z);
-        updateWaitingList();
-      }
-      p = players.get(data.id);
-      if(p){
-        p.targetX = data.x; p.targetZ = data.z;
-        p.angle = data.angle; p.hp = data.hp; p.weapon = data.weapon;
-      }
-    }
-    else if(data.type === 'hitZombie'){
-      const z = zombies.get(data.id);
-      if(z && !z.dead) applyZombieDamage(z, data.dmg);
-    }
-    else if(data.type === 'coinPickup'){
-      const c = coins.find(x => x.id === data.coinId);
-      if(c){
-        if(c.mesh) scene.remove(c.mesh);
-        const idx = coins.indexOf(c);
-        if(idx >= 0) coins.splice(idx, 1);
-        const p = players.get(data.pid);
-        if(p) p.coins += c.value;
-        mqttPublish(roomTopic(roomCode, 'all'), { type: 'coinCollected', id: c.id, toId: data.pid, value: c.value });
-      }
-    }
-    else if(data.type === 'tracer'){
-      mqttPublish(roomTopic(roomCode, 'client'), data, { noLocal: false });
-    }
+// ============================================================
+//  WORLD (from original)
+// ============================================================
+function buildArena(){
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(300, 300),
+    new THREE.MeshStandardMaterial({ map: makeGroundTexture(), roughness: 0.95, metalness: 0.05 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1016, roughness: 0.95 });
+  for(let i=0;i<84;i++){
+    const a = i/84 * Math.PI * 2;
+    const r = BOUNDS.wallR + Math.random()*3;
+    const w = 4 + Math.random()*2, h = 6 + Math.random()*8, d = 4 + Math.random()*2;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    m.position.set(Math.cos(a)*r, h/2, Math.sin(a)*r);
+    m.rotation.y = Math.random()*Math.PI;
+    m.castShadow = !isMobile; m.receiveShadow = true;
+    scene.add(m);
   }
 
-  // Client receives host/all messages
-  if(!isHost){
-    if(data.type === 'hostAlive' && data.hostId !== myId){
-      if(!hostLastSeenMap.has(data.hostId)){
-        hostLastSeenMap.set(data.hostId, Date.now());
-        isHost = false;
-      }
-      // If we received host response, enter waiting overlay if not already
-      if($('lobby').style.display !== 'none'){
-        $('lobby').style.display = 'none';
-        $('roomCode').textContent = roomCode;
-        $('waitingOverlay').classList.add('show');
-      }
-      // Sync player list from hostAlive
-      if(data.players){
-        for(const pd of data.players){
-          if(pd.id !== myId && !players.has(pd.id)){
-            addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
-          }
-        }
-        updateWaitingList();
-        updatePlayersHUD();
-      }
-    }
-    else if(data.type === 'roomState' && data.hostId !== myId){
-      if(data.players){
-        for(const pd of data.players){
-          if(pd.id !== myId && !players.has(pd.id)){
-            addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
-          } else if(players.has(pd.id)){
-            const p = players.get(pd.id);
-            p.targetX = pd.x; p.targetZ = pd.z; p.angle = pd.angle; p.hp = pd.hp; p.weapon = pd.weapon;
-          }
-        }
-        updateWaitingList();
-        updatePlayersHUD();
-      }
-    }
-    else if(data.type === 'gameStart'){
-      $('waitingOverlay').classList.remove('show');
-      $('startGameBtn').classList.remove('show');
-      phase = 'playing';
-      wave = data.wave || 1;
-      updateHUD();
-      showBanner('WAVE ' + wave, '#ef4444', 'Survive!');
-    }
-    else if(data.type === 'snapshot'){
-      // Sync zombies
-      const seen = new Set();
-      if(data.zombies){
-        for(const z of data.zombies){
-          seen.add(z.id);
-          let existing = zombies.get(z.id);
-          if(!existing){
-            addZombieClient(z.id, z.type, z.x, z.z, z.hp, z.hp);
-          } else {
-            existing.targetX = z.x; existing.targetZ = z.z; existing.angle = z.angle;
-          }
-        }
-      }
-      for(const [id, z] of zombies){
-        if(!seen.has(id) && z.isClient){
-          if(z.mesh) scene.remove(z.mesh);
-          zombies.delete(id);
-        }
-      }
-      // Sync players
-      if(data.players){
-        for(const pd of data.players){
-          if(pd.id === myId) continue;
-          if(!players.has(pd.id)) addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
-          const p = players.get(pd.id);
-          p.targetX = pd.x; p.targetZ = pd.z; p.angle = pd.angle; p.hp = pd.hp; p.weapon = pd.weapon;
-        }
-      }
-      if(typeof data.kills === 'number') kills = data.kills;
-      if(typeof data.wave === 'number' && data.wave !== wave){
-        wave = data.wave;
-        updateHUD();
-      }
-    }
-    else if(data.type === 'zombieKill'){
-      const z = zombies.get(data.id);
-      if(z){
-        z.dead = true;
-        if(z.mesh) z.mesh.rotation.x = Math.PI / 2;
-        setTimeout(() => {
-          if(z.mesh) scene.remove(z.mesh);
-          zombies.delete(data.id);
-        }, 1200);
-      }
-      if(typeof data.kills === 'number') kills = data.kills;
-      updateHUD();
-    }
-    else if(data.type === 'damage' && data.toId === myId){
-      if(localPlayer && !localPlayer.dead){
-        localPlayer.hp = Math.max(0, localPlayer.hp - data.dmg);
-        shakeT = Math.max(shakeT, 0.15);
-        SFX.hurt();
-        if(localPlayer.hp <= 0){
-          localPlayer.dead = true;
-          localPlayer.deadT = 0;
-          showBanner('YOU DIED', '#ef4444', 'Respawning...');
-        }
-        updateHUD();
-      }
-    }
-    else if(data.type === 'tracer'){
-      spawnTracer(data.x1, 1.3, data.z1, data.x2, 1.3, data.z2);
-    }
-    else if(data.type === 'coinCollected'){
-      removeCoin(data.id);
-      if(data.toId === myId && localPlayer){
-        localPlayer.coins += data.value;
-        SFX.coin();
-        updateHUD();
-      }
-    }
-    else if(data.type === 'waveUpdate'){
-      wave = data.wave;
-      updateHUD();
-      showBanner('WAVE ' + wave, '#ffd24d', 'Get ready!');
-    }
-  }
-}
+  const crateMat = new THREE.MeshStandardMaterial({ color: 0x3a2c1f, roughness: 0.92 });
+  const barrelMat = new THREE.MeshStandardMaterial({ color: 0x5a2018, roughness: 0.75, metalness: 0.3 });
+  const carMat = new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.65, metalness: 0.45 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x080d12, roughness: 0.2, metalness: 0.6 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.95 });
 
-const hostLastSeenMap = new Map();
-
-// Host broadcast tick
-function hostNetTick(){
-  if(!mqttClient || !mqttClient.connected) return;
-  const now = performance.now();
-  if(now - lastHostNetT < 100) return;
-  lastHostNetT = now;
-
-  if(phase === 'playing' || phase === 'lobby'){
-    const zdata = [];
-    for(const z of zombies.values()){
-      if(z.dead) continue;
-      zdata.push({ id: z.id, type: z.type, x: z.x, z: z.z, angle: z.angle, hp: z.hp });
-    }
-    mqttPublish(roomTopic(roomCode, 'all'), {
-      type: 'snapshot',
-      zombies: zdata,
-      players: getPlayersSummary(),
-      kills,
-      wave
-    });
-  }
-}
-
-// Client send state tick
-function clientNetTick(){
-  if(!mqttClient || !mqttClient.connected || !localPlayer) return;
-  const now = performance.now();
-  if(now - lastClientNetT < 90) return;
-  lastClientNetT = now;
-
-  mqttPublish(roomTopic(roomCode, 'host'), {
-    type: 'playerState',
-    id: myId,
-    name: localPlayer.name,
-    skin: localPlayer.skin,
-    x: localPlayer.x,
-    z: localPlayer.z,
-    angle: localPlayer.angle,
-    hp: localPlayer.hp,
-    weapon: localPlayer.weapon
-  });
-}
-
-// ===== PLAYER MANAGEMENT =====
-function addPlayer(id, name, skinId, x, z, isLocal=false){
-  if(players.has(id)) return players.get(id);
-  const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
-  const parts = buildPlayerMesh(skin.color, skin.accent, name);
-  parts.group.position.set(x, 0, z);
-  scene.add(parts.group);
-  const p = {
-    id, name, skin: skinId,
-    x, z, targetX: x, targetZ: z, angle: 0,
-    hp: 100, maxHp: 100,
-    speed: 6.6,
-    coins: 0,
-    weapon: 'pistol',
-    unlocked: { pistol: true, smg: false, shotgun: false, rifle: false },
-    magAmmo: { pistol: 12, smg: 0, shotgun: 0, rifle: 0 },
-    reserveAmmo: { pistol: 48, smg: 0, shotgun: 0, rifle: 0 },
-    reloading: false, reloadT: 0, fireCd: 0,
-    dashT: 0, dashCd: 0, invuln: 0,
-    dead: false, deadT: 0,
-    parts, mesh: parts.group,
-    isLocal,
-    nearShop: false
-  };
-  players.set(id, p);
-  return p;
-}
-function removePlayer(id){
-  const p = players.get(id);
-  if(!p) return;
-  if(p.mesh) scene.remove(p.mesh);
-  players.delete(id);
-  updatePlayersHUD();
-}
-
-// ===== COINS =====
-const coinMaterialTemplate = new THREE.MeshStandardMaterial({
-  color: 0xffcc33, metalness: 0.8, roughness: 0.3,
-  emissive: 0x553300, emissiveIntensity: 0.7
-});
-const coinGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.07, 10);
-
-function spawnCoin(x, z, value){
-  const id = 'c' + (Math.random() * 1e9 | 0);
-  const mesh = new THREE.Mesh(coinGeo, coinMaterialTemplate);
-  mesh.position.set(x, 0.35, z);
-  mesh.rotation.x = Math.PI / 2;
-  scene.add(mesh);
-  coins.push({ id, x, z, value, mesh });
-}
-function removeCoin(id){
-  const i = coins.findIndex(c => c.id === id);
-  if(i >= 0){
-    if(coins[i].mesh) scene.remove(coins[i].mesh);
-    coins.splice(i, 1);
-  }
-}
-
-// ===== ZOMBIES =====
-function spawnZombie(type){
-  const id = 'z' + (zombieIdCounter++);
-  const a = Math.random() * Math.PI * 2;
-  const r = SPAWN_RADIUS;
-  const x = Math.cos(a) * r;
-  const z = Math.sin(a) * r;
-  const stats = {
-    walker: { hp: 60, speed: 2.1, dmg: 9, radius: 0.6 },
-    runner: { hp: 45, speed: 4.0, dmg: 7, radius: 0.5 },
-    brute:  { hp: 220, speed: 1.7, dmg: 16, radius: 1.0 },
-    boss:   { hp: 420, speed: 1.9, dmg: 24, radius: 1.2 }
-  }[type];
-  const hp = stats.hp + wave * 9;
-  const parts = buildZombieMesh(type);
-  parts.group.position.set(x, 0, z);
-  scene.add(parts.group);
-  zombies.set(id, {
-    id, type,
-    x, z, targetX: x, targetZ: z, angle: 0,
-    hp, maxHp: hp,
-    speed: stats.speed + Math.min(1.3, wave * 0.06),
-    dmg: stats.dmg,
-    radius: stats.radius,
-    dead: false,
-    attackT: Math.random() * 0.4,
-    parts, mesh: parts.group,
-    isHost: true
-  });
-}
-function addZombieClient(id, type, x, z, hp, maxHp){
-  if(zombies.has(id)) return;
-  const parts = buildZombieMesh(type);
-  parts.group.position.set(x, 0, z);
-  scene.add(parts.group);
-  zombies.set(id, {
-    id, type, x, z, targetX: x, targetZ: z, angle: 0,
-    hp, maxHp, dead: false, parts, mesh: parts.group,
-    radius: type === 'boss' ? 1.2 : type === 'brute' ? 1.0 : 0.7,
-    isClient: true
-  });
-}
-function updateZombiesHost(dt){
-  const allPlayers = Array.from(players.values()).filter(p => !p.dead);
-  for(const z of zombies.values()){
-    if(z.dead) continue;
-    let nearest = null, nd = Infinity;
-    for(const p of allPlayers){
-      const d = Math.hypot(p.x - z.x, p.z - z.z);
-      if(d < nd){ nd = d; nearest = p; }
-    }
-    if(!nearest) continue;
-    const dx = nearest.x - z.x, dz = nearest.z - z.z;
-    const dist = Math.hypot(dx, dz) || 0.001;
-    if(dist < 1.3 + z.radius){
-      z.attackT -= dt;
-      if(z.attackT <= 0){
-        z.attackT = 0.9;
-        if(nearest.isLocal){
-          if(localPlayer && !localPlayer.dead){
-            localPlayer.hp = Math.max(0, localPlayer.hp - z.dmg);
-            shakeT = Math.max(shakeT, 0.15);
-            SFX.hurt();
-            if(localPlayer.hp <= 0){
-              localPlayer.dead = true;
-              localPlayer.deadT = 0;
-            }
-          }
-        } else if(mqttClient && mqttClient.connected){
-          mqttPublish(roomTopic(roomCode, 'all'), { type: 'damage', toId: nearest.id, dmg: z.dmg });
-        }
-      }
+  const defs = [
+    { t:'crate', x:14, z:10 }, { t:'crate', x:-16, z:6 }, { t:'crate', x:8, z:-18 },
+    { t:'crate', x:-10, z:-20 }, { t:'crate', x:26, z:-8 }, { t:'crate', x:-28, z:-4 },
+    { t:'crate', x:40, z:20 }, { t:'crate', x:-42, z:24 }, { t:'crate', x:20, z:50 },
+    { t:'crate', x:-30, z:50 }, { t:'crate', x:62, z:10 }, { t:'crate', x:-60, z:-20 },
+    { t:'barrel', x:6, z:20 }, { t:'barrel', x:-6, z:22 }, { t:'barrel', x:22, z:18 },
+    { t:'barrel', x:-24, z:16 }, { t:'barrel', x:18, z:-26 }, { t:'barrel', x:-18, z:-24 },
+    { t:'barrel', x:44, z:-30 }, { t:'barrel', x:-48, z:-10 },
+    { t:'car', x:34, z:6, rot:0.4 }, { t:'car', x:-36, z:10, rot:-0.6 },
+    { t:'car', x:10, z:55, rot:1.2 }, { t:'car', x:-12, z:-50, rot:2.0 },
+    { t:'car', x:30, z:-40, rot:-1.1 }, { t:'car', x:65, z:-30, rot:0.8 },
+    { t:'car', x:-65, z:40, rot:-0.4 }, { t:'car', x:50, z:20, rot:1.6 },
+    { t:'rock', x:-55, z:55, s:2.5 }, { t:'rock', x:30, z:-60, s:3 },
+    { t:'rock', x:-40, z:-40, s:2.2 }, { t:'rock', x:70, z:0, s:2.6 }
+  ];
+  defs.forEach(d=>{
+    if(d.t === 'crate'){
+      const s = 1.7 + Math.random()*0.5;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
+      m.position.set(d.x, s/2, d.z);
+      m.rotation.y = Math.random()*Math.PI;
+      m.castShadow = !isMobile; m.receiveShadow = true;
+      scene.add(m);
+      colliders.push({ x:d.x, z:d.z, r:s*0.72 });
+    } else if(d.t === 'barrel'){
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.5, 12), barrelMat);
+      m.position.set(d.x, 0.75, d.z);
+      m.castShadow = !isMobile; m.receiveShadow = true;
+      scene.add(m);
+      colliders.push({ x:d.x, z:d.z, r:0.8 });
+    } else if(d.t === 'rock'){
+      const s = d.s || 2.5;
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
+      m.position.set(d.x, s*0.6, d.z);
+      m.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+      m.castShadow = !isMobile; m.receiveShadow = true;
+      scene.add(m);
+      colliders.push({ x:d.x, z:d.z, r:s*0.9 });
     } else {
-      const sp = z.speed;
-      z.x += (dx / dist) * sp * dt;
-      z.z += (dz / dist) * sp * dt;
-      z.angle = Math.atan2(dx, dz);
-      const res = resolveCollision(z.x, z.z, z.radius);
-      z.x = res[0]; z.z = res[1];
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 2.0), carMat); body.position.y = 0.75;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.75, 1.8), carMat); cabin.position.set(-0.2, 1.5, 0);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.5, 1.84), glassMat); glass.position.set(-0.2, 1.55, 0);
+      body.castShadow = !isMobile; cabin.castShadow = !isMobile;
+      g.add(body, cabin, glass);
+      g.position.set(d.x, 0, d.z);
+      g.rotation.y = d.rot || 0;
+      scene.add(g);
+      colliders.push({ x:d.x, z:d.z, r:2.1 });
     }
-    z.targetX = z.x; z.targetZ = z.z;
-    if(z.mesh){
-      z.mesh.position.set(z.x, 0, z.z);
-      z.mesh.rotation.y = z.angle;
-    }
-  }
-}
-function updateZombiesVisual(){
-  for(const z of zombies.values()){
-    if(z.dead) continue;
-    if(z.mesh && z.isClient){
-      z.x += (z.targetX - z.x) * 0.25;
-      z.z += (z.targetZ - z.z) * 0.25;
-      z.mesh.position.set(z.x, 0, z.z);
-      z.mesh.rotation.y = z.angle || 0;
-    }
-  }
-}
-function killZombieHost(z){
-  z.dead = true;
-  kills++;
-  SFX.death();
-  if(z.mesh) z.mesh.rotation.x = Math.PI / 2;
-  spawnCoin(z.x + (Math.random()-0.5)*1.5, z.z + (Math.random()-0.5)*1.5, 5);
-  mqttPublish(roomTopic(roomCode, 'all'), { type: 'zombieKill', id: z.id, kills });
-  setTimeout(() => {
-    if(z.mesh) scene.remove(z.mesh);
-    zombies.delete(z.id);
-  }, 1200);
+  });
 }
 
-// ===== SHOOTING =====
-const tracers = [];
-function spawnTracer(x1, y1, z1, x2, y2, z2){
-  let t = tracers.find(x => x.life <= 0);
-  if(!t){
+function buildHouse(){
+  const HX = HOUSE.x, HZ = HOUSE.z, half = HOUSE.hw;
+  const g = new THREE.Group();
+  g.position.set(HX, 0, HZ);
+
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(9.2, 0.12, 9.2),
+    new THREE.MeshStandardMaterial({ color: 0x22160c, roughness: 0.95 })
+  );
+  floor.position.y = 0.06;
+  floor.receiveShadow = true;
+  g.add(floor);
+
+  const interiorFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.6, 8.6),
+    new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.85 })
+  );
+  interiorFloor.rotation.x = -Math.PI / 2;
+  interiorFloor.position.y = 0.14;
+  interiorFloor.receiveShadow = true;
+  g.add(interiorFloor);
+
+  const wallH = 3, wallT = 0.35;
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x3d2e1e, roughness: 0.9 });
+  const southMat = wallMat.clone(); southMat.transparent = true; southMat.opacity = 0.25;
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x14100a, roughness: 0.95, transparent: true, opacity: 0.35 });
+
+  const nW1 = new THREE.Mesh(new THREE.BoxGeometry(2.9, wallH, wallT), wallMat);
+  nW1.position.set(-3.05, wallH/2, -half);
+  nW1.castShadow = !isMobile;
+  g.add(nW1);
+  const nW2 = new THREE.Mesh(new THREE.BoxGeometry(2.9, wallH, wallT), wallMat);
+  nW2.position.set(3.05, wallH/2, -half);
+  nW2.castShadow = !isMobile;
+  g.add(nW2);
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, wallT), wallMat);
+  lintel.position.set(0, wallH - 0.275, -half);
+  g.add(lintel);
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  for(const sx of [-1, 1]){
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.44), frameMat);
+    post.position.set(sx * 1.62, 1.25, -half);
+    g.add(post);
+  }
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.14, 0.44), frameMat);
+  topBeam.position.set(0, 2.5, -half);
+  g.add(topBeam);
+
+  const sWall = new THREE.Mesh(new THREE.BoxGeometry(9, wallH, wallT), southMat);
+  sWall.position.set(0, wallH/2, half);
+  g.add(sWall);
+
+  const eWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 9), wallMat);
+  eWall.position.set(half, wallH/2, 0);
+  eWall.castShadow = !isMobile;
+  g.add(eWall);
+  const wWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 9), wallMat);
+  wWall.position.set(-half, wallH/2, 0);
+  wWall.castShadow = !isMobile;
+  g.add(wWall);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.35, 9.7), roofMat);
+  roof.position.set(0, wallH + 0.175, 0);
+  roof.castShadow = !isMobile;
+  g.add(roof);
+
+  const interiorLight = new THREE.PointLight(0xffdd99, 1.9, 16);
+  interiorLight.position.set(0, 2.5, 0);
+  g.add(interiorLight);
+
+  const porchLight = new THREE.PointLight(0xffcc88, 1.2, 10);
+  porchLight.position.set(0, 2.6, -half - 1);
+  g.add(porchLight);
+
+  // BED
+  const bed = new THREE.Group();
+  const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x1e120a, roughness: 0.85 }));
+  bedBase.position.y = 0.4;
+  bed.add(bedBase);
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95 }));
+  mattress.position.y = 0.75;
+  bed.add(mattress);
+  const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.12, 2.0), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.95 }));
+  blanket.position.set(0, 0.93, 0.45);
+  bed.add(blanket);
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9 }));
+  pillow.position.set(0, 0.98, -1.1);
+  bed.add(pillow);
+  bed.position.set(-3.15, 0, 0);
+  g.add(bed);
+  const bedLabel = makeLabelSprite('BED', '#22c55e');
+  bedLabel.position.set(-3.15, 2.3, 0);
+  g.add(bedLabel);
+
+  // KITCHEN
+  const counter = new THREE.Group();
+  const counterBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 4.0), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.85 }));
+  counterBody.position.y = 0.45;
+  counter.add(counterBody);
+  const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 4.1), new THREE.MeshStandardMaterial({ color: 0x8a8a92, roughness: 0.4, metalness: 0.6 }));
+  counterTop.position.y = 0.94;
+  counter.add(counterTop);
+  counter.position.set(4.05, 0, -1.0);
+  g.add(counter);
+
+  // FRIDGE
+  const fridge = new THREE.Group();
+  const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5 }));
+  fBody.position.y = 0.95;
+  fridge.add(fBody);
+  fridge.position.set(3.4, 0, -3.6);
+  g.add(fridge);
+  const fridgeLabel = makeLabelSprite('FRIDGE', '#38bdf8');
+  fridgeLabel.position.set(3.4, 2.4, -3.6);
+  g.add(fridgeLabel);
+
+  // STOVE
+  const stove = new THREE.Group();
+  const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7 }));
+  stoveBody.position.y = 0.55;
+  stove.add(stoveBody);
+  const stoveTop = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.8 }));
+  stoveTop.position.y = 1.15;
+  stove.add(stoveTop);
+  const fireGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6600 }));
+  fireGlow.position.y = 1.32;
+  stove.add(fireGlow);
+  const fireLight = new THREE.PointLight(0xff6622, 2.8, 10);
+  fireLight.position.set(0, 1.5, 0);
+  stove.add(fireLight);
+  stove.position.set(3.8, 0, 2.2);
+  g.add(stove);
+  const stoveLabel = makeLabelSprite('COOK', '#ea580c');
+  stoveLabel.position.set(3.8, 2.3, 2.2);
+  g.add(stoveLabel);
+
+  // TABLE
+  const table = new THREE.Group();
+  const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.8 }));
+  tTop.position.y = 0.78;
+  table.add(tTop);
+  const tPed = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.75, 8), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 }));
+  tPed.position.y = 0.38;
+  table.add(tPed);
+  table.position.set(0.5, 0, 2.0);
+  g.add(table);
+
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.0, 3.0),
+    new THREE.MeshStandardMaterial({ color: 0x5c1a1a, roughness: 0.95 })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(0, 0.15, -0.5);
+  g.add(rug);
+
+  const houseLabel = makeLabelSprite('HOME', '#ffd24d');
+  houseLabel.position.set(0, 4.6, 0);
+  houseLabel.scale.set(2.8, 1.1, 1);
+  g.add(houseLabel);
+
+  scene.add(g);
+
+  colliders.push({ x: HX - 3.05, z: HZ - half, hx: 1.45, hz: wallT/2 });
+  colliders.push({ x: HX + 3.05, z: HZ - half, hx: 1.45, hz: wallT/2 });
+  colliders.push({ x: HX, z: HZ + half, hx: 4.5, hz: wallT/2 });
+  colliders.push({ x: HX + half, z: HZ, hx: wallT/2, hz: 4.5 });
+  colliders.push({ x: HX - half, z: HZ, hx: wallT/2, hz: 4.5 });
+  colliders.push({ x: HX - 3.15, z: HZ, hx: 1.15, hz: 1.65 });
+  colliders.push({ x: HX + 4.05, z: HZ - 1.0, hx: 0.33, hz: 2.05 });
+  colliders.push({ x: HX + 3.4, z: HZ - 3.6, hx: 0.48, hz: 0.42 });
+  colliders.push({ x: HX + 3.8, z: HZ + 2.2, hx: 0.52, hz: 0.52 });
+  colliders.push({ x: HX + 0.5, z: HZ + 2.0, r: 0.78 });
+
+  houseRefs = { group: g, roof, sWall, southMat, roofMat, interiorLight, fireLight, fireGlow };
+
+  cat = buildCat();
+  cat.mesh = cat.group;
+  cat.x = 1.0; cat.z = HZ - 1.5;
+  cat.targetX = cat.x; cat.targetZ = cat.z;
+  cat.angle = 0;
+  cat.state = 'idle';
+  cat.idleT = 2;
+  cat.tailPhase = 0;
+  cat.meowT = 4;
+  cat.petCd = 0;
+  cat.mesh.position.set(cat.x, 0, cat.z);
+  scene.add(cat.mesh);
+}
+
+function buildDoor(){
+  const HX = HOUSE.x, HZ = HOUSE.z, half = HOUSE.hw;
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.85 });
+  const doorDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xd4a03c, metalness: 0.9, roughness: 0.3 });
+
+  const group = new THREE.Group();
+  group.position.set(HX - 1.5, 0, HZ - half);
+
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.45, 0.14), doorMat);
+  panel.position.set(1.5, 1.225, 0);
+  panel.castShadow = !isMobile;
+  group.add(panel);
+
+  for (let i = 0; i < 2; i++){
+    const cross = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.15, 0.17), doorDarkMat);
+    cross.position.set(1.5, 0.6 + i * 1.2, 0);
+    group.add(cross);
+  }
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6), handleMat);
+  handle.position.set(2.6, 1.3, 0.12);
+  group.add(handle);
+
+  const lockIndicator = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  );
+  lockIndicator.position.set(HX, 3.1, HZ - half);
+  lockIndicator.visible = false;
+  scene.add(lockIndicator);
+
+  scene.add(group);
+
+  door = {
+    locked: false, broken: false,
+    hp: 100, maxHp: 100,
+    group, panel, lockIndicator,
+    collider: null,
+    currentAngle: -Math.PI * 0.55,
+    targetAngle: -Math.PI * 0.55
+  };
+  group.rotation.y = door.currentAngle;
+}
+
+function buildCat(){
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.92 });
+  const furDark = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.92 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd9f99d });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), fur);
+  body.scale.set(1.0, 0.9, 1.55);
+  body.position.y = 0.32;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), fur);
+  head.position.set(0, 0.44, 0.38);
+  g.add(head);
+
+  const earGeo = new THREE.ConeGeometry(0.085, 0.16, 4);
+  const earL = new THREE.Mesh(earGeo, fur); earL.position.set(-0.1, 0.6, 0.36); earL.rotation.z = 0.2;
+  const earR = new THREE.Mesh(earGeo, fur); earR.position.set(0.1, 0.6, 0.36); earR.rotation.z = -0.2;
+  g.add(earL, earR);
+
+  const eyeGeo = new THREE.SphereGeometry(0.032, 8, 8);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.075, 0.48, 0.53);
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.075, 0.48, 0.53);
+  g.add(eyeL, eyeR);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), noseMat);
+  nose.position.set(0, 0.42, 0.56);
+  g.add(nose);
+
+  const legGeo = new THREE.CylinderGeometry(0.05, 0.045, 0.2, 6);
+  const legs = {};
+  const legDefs = [['FL', -0.13, 0.18], ['FR', 0.13, 0.18], ['BL', -0.13, -0.18], ['BR', 0.13, -0.18]];
+  for(const [name, lx, lz] of legDefs){
+    const pivot = new THREE.Group();
+    pivot.position.set(lx, 0.24, lz);
+    const leg = new THREE.Mesh(legGeo, fur);
+    leg.position.y = -0.1;
+    pivot.add(leg);
+    g.add(pivot);
+    legs[name] = pivot;
+  }
+  const tailGroup = new THREE.Group();
+  tailGroup.position.set(0, 0.38, -0.38);
+  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.55, 6), fur);
+  tailMesh.position.set(0, 0.22, -0.12);
+  tailMesh.rotation.x = -0.55;
+  tailGroup.add(tailMesh);
+  g.add(tailGroup);
+
+  for(let i = 0; i < 3; i++){
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.08), furDark);
+    st.position.set(0, 0.53, -0.12 + i * 0.14);
+    g.add(st);
+  }
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.45, 12),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  g.add(shadow);
+
+  return { group: g, body, head, tail: tailGroup, legs };
+}
+
+function updateCat(dt){
+  if(!cat) return;
+  cat.tailPhase += dt * 3;
+  cat.tail.rotation.y = Math.sin(cat.tailPhase) * 0.45;
+  if(cat.petCd > 0) cat.petCd -= dt;
+  cat.meowT -= dt;
+
+  if(cat.state === 'idle'){
+    cat.idleT -= dt;
+    if(cat.idleT <= 0){
+      let tries = 0, ok = false, tx = cat.x, tz = cat.z;
+      while(tries < 12 && !ok){
+        tx = -1.6 + Math.random() * 4.4;
+        tz = (HOUSE.z - 3.0) + Math.random() * 4.5;
+        ok = true;
+        if(dist2D(tx, tz, HOUSE.x + 0.5, HOUSE.z + 2.0) < 1.4) ok = false;
+        if(dist2D(tx, tz, HOUSE.x + 3.8, HOUSE.z + 2.2) < 1.5) ok = false;
+        if(dist2D(tx, tz, HOUSE.x + 3.4, HOUSE.z - 3.6) < 1.4) ok = false;
+        if(dist2D(tx, tz, HOUSE.x, HOUSE.z - 3.5) < 1.2) ok = false;
+        tries++;
+      }
+      cat.targetX = tx; cat.targetZ = tz;
+      cat.state = 'walk';
+    }
+  } else {
+    const dx = cat.targetX - cat.x, dz = cat.targetZ - cat.z;
+    const d = Math.hypot(dx, dz);
+    if(d < 0.25){
+      cat.state = 'idle';
+      cat.idleT = 1.5 + Math.random() * 3.5;
+    } else {
+      const sp = 1.8;
+      cat.x = clamp(cat.x + dx/d * sp * dt, -1.9, 3.2);
+      cat.z = clamp(cat.z + dz/d * sp * dt, HOUSE.z - 3.6, HOUSE.z + 3.6);
+      cat.angle = Math.atan2(dx, dz);
+    }
+  }
+
+  const pd = dist2D(cat.x, cat.z, player.x, player.z);
+  if(pd < 3 && inHouse(player.x, player.z)){
+    cat.angle = Math.atan2(player.x - cat.x, player.z - cat.z);
+    if(cat.meowT <= 0){
+      cat.meowT = 6 + Math.random() * 8;
+      SFX.meow();
+    }
+  }
+
+  cat.mesh.position.set(cat.x, 0, cat.z);
+  cat.mesh.rotation.y = cat.angle;
+
+  const walking = cat.state === 'walk';
+  const gait = Math.sin(cat.tailPhase * 2) * (walking ? 0.5 : 0);
+  cat.legs.FL.rotation.x = gait;
+  cat.legs.FR.rotation.x = -gait;
+  cat.legs.BL.rotation.x = -gait;
+  cat.legs.BR.rotation.x = gait;
+}
+
+function buildFarm(){
+  const FX = FARM.x, FZ = FARM.z;
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 });
+  const postGeo = new THREE.BoxGeometry(0.2, 1.0, 0.2);
+  const posts = [
+    [FX-5, FZ-4], [FX+5, FZ-4], [FX-5, FZ+4], [FX+5, FZ+4],
+    [FX, FZ-4], [FX, FZ+4], [FX-5, FZ], [FX+5, FZ]
+  ];
+  posts.forEach(([x, z]) => {
+    const m = new THREE.Mesh(postGeo, postMat);
+    m.position.set(x, 0.5, z);
+    scene.add(m);
+    colliders.push({ x, z, r: 0.18 });
+  });
+
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.95 });
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a8a2a, roughness: 0.8, emissive: 0x143814, emissiveIntensity: 0.6 });
+  const carrotMat = new THREE.MeshStandardMaterial({ color: 0xff8800, roughness: 0.7, emissive: 0x552200, emissiveIntensity: 0.4 });
+
+  const rows = isMobile ? 2 : 2;
+  for(let r = 0; r < rows; r++){
+    for(let c = 0; c < 3; c++){
+      const px = FX - 3 + c * 3;
+      const pz = FZ - 2 + r * 4;
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 2.2), soilMat);
+      soil.position.set(px, 0.17, pz);
+      scene.add(soil);
+      const sprout = new THREE.Group();
+      for(let i = 0; i < 4; i++){
+        const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 5), stemMat);
+        s.position.set((Math.random()-0.5)*0.8, 0.5, (Math.random()-0.5)*0.8);
+        sprout.add(s);
+      }
+      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 6), carrotMat);
+      carrot.position.set(0, 0.28, 0);
+      carrot.rotation.x = Math.PI;
+      sprout.add(carrot);
+      sprout.position.set(px, 0.15, pz);
+      scene.add(sprout);
+      farmPlots.push({ x: px, z: pz, sprout, ready: true, timer: 0 });
+    }
+  }
+  const label = makeLabelSprite('FARM', '#22c55e');
+  label.position.set(FX, 2.6, FZ);
+  label.scale.set(2.8, 1.1, 1);
+  scene.add(label);
+}
+
+function updateFarm(dt){
+  for(const p of farmPlots){
+    if(!p.ready){
+      p.timer -= dt;
+      if(p.timer <= 0){
+        p.ready = true;
+        p.sprout.visible = true;
+      }
+    }
+  }
+}
+
+function buildLake(){
+  const LX = LAKE.x, LZ = LAKE.z, R = LAKE.r;
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x1a4a6a, metalness: 0.7, roughness: 0.15,
+    transparent: true, opacity: 0.88, emissive: 0x0a1a2a, emissiveIntensity: 0.35
+  });
+  const water = new THREE.Mesh(new THREE.CircleGeometry(R, isMobile ? 24 : 36), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(LX, 0.05, LZ);
+  scene.add(water);
+
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x2a6a8a, metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0.55 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 1.5, 36), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(LX, 0.04, LZ);
+  scene.add(ring);
+
+  const fishBodyMat = new THREE.MeshStandardMaterial({ color: 0xff8844, roughness: 0.5, metalness: 0.2, emissive: 0x552200, emissiveIntensity: 0.4 });
+  const fishTailMat = new THREE.MeshStandardMaterial({ color: 0xff6622, roughness: 0.5 });
+  for(let i = 0; i < 5; i++){
+    const fish = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), fishBodyMat);
+    body.scale.set(1.4, 0.7, 0.7);
+    fish.add(body);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 4), fishTailMat);
+    tail.position.x = -0.32;
+    tail.rotation.z = Math.PI / 2;
+    fish.add(tail);
+    fish.position.set(LX, 0.15, LZ);
+    scene.add(fish);
+    fishRefs.push({ mesh: fish, angle: Math.random() * Math.PI * 2, r: 2 + Math.random() * (R - 3), sp: 0.4 + Math.random() * 0.5, phase: Math.random() * 6 });
+  }
+
+  colliders.push({ x: LX, z: LZ, r: R + 0.5 });
+
+  const label = makeLabelSprite('LAKE', '#38bdf8');
+  label.position.set(LX, 3.5, LZ);
+  label.scale.set(2.8, 1.1, 1);
+  scene.add(label);
+}
+
+function updateLake(dt){
+  for(const f of fishRefs){
+    f.angle += dt * f.sp;
+    f.phase += dt * 3;
+    const fx = LAKE.x + Math.cos(f.angle) * f.r;
+    const fz = LAKE.z + Math.sin(f.angle) * f.r;
+    f.mesh.position.set(fx, 0.18 + Math.sin(f.phase) * 0.05, fz);
+    f.mesh.rotation.y = -f.angle + Math.PI / 2;
+  }
+}
+
+function buildForest(){
+  const f = FOREST;
+  const treeCount = isMobile ? 18 : 28;
+  let placed = 0, tries = 0;
+  while(placed < treeCount && tries < 120){
+    tries++;
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.random() * f.radius * 0.92;
+    const tx = f.x + Math.cos(a)*r;
+    const tz = f.z + Math.sin(a)*r;
+    let skip = false;
+    for(const c of colliders){
+      if(c.hx !== undefined) continue;
+      if(dist2D(tx, tz, c.x, c.z) < c.r + 1.6){ skip = true; break; }
+    }
+    if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) skip = true;
+    if(skip) continue;
+
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.4, 3.5 + Math.random(), 6),
+      new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.95 })
+    );
+    trunk.position.y = 1.75;
+    tree.add(trunk);
+    const foliage1 = new THREE.Mesh(
+      new THREE.ConeGeometry(2.0 + Math.random()*0.4, 3.5, 7),
+      new THREE.MeshStandardMaterial({ color: 0x142a14, roughness: 0.9 })
+    );
+    foliage1.position.y = 4.5;
+    tree.add(foliage1);
+    const foliage2 = new THREE.Mesh(
+      new THREE.ConeGeometry(1.5, 2.5, 7),
+      new THREE.MeshStandardMaterial({ color: 0x18321a, roughness: 0.9 })
+    );
+    foliage2.position.y = 6.2;
+    tree.add(foliage2);
+
+    tree.position.set(tx, 0, tz);
+    scene.add(tree);
+    colliders.push({ x: tx, z: tz, r: 0.9 });
+    placed++;
+  }
+}
+
+function buildScatteredTrees(){
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.95 });
+  const folMat = new THREE.MeshStandardMaterial({ color: 0x142a14, roughness: 0.9 });
+  let placed = 0, tries = 0;
+  const max = isMobile ? 12 : 22;
+  while(placed < max && tries < 200){
+    tries++;
+    const a = Math.random() * Math.PI * 2;
+    const r = 20 + Math.random() * 60;
+    const tx = Math.cos(a) * r;
+    const tz = Math.sin(a) * r;
+    if(dist2D(tx, tz, FOREST.x, FOREST.z) < FOREST.radius + 5) continue;
+    if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) continue;
+    if(dist2D(tx, tz, FARM.x, FARM.z) < 9) continue;
+    if(dist2D(tx, tz, LAKE.x, LAKE.z) < LAKE.r + 3) continue;
+    let skip = false;
+    for(const c of colliders){
+      if(c.hx !== undefined) continue;
+      if(dist2D(tx, tz, c.x, c.z) < c.r + 2){ skip = true; break; }
+    }
+    if(skip) continue;
+
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 3.2 + Math.random(), 6), trunkMat);
+    trunk.position.y = 1.6;
+    tree.add(trunk);
+    const f1 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.2, 7), folMat);
+    f1.position.y = 4.2;
+    tree.add(f1);
+    const f2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.2, 7), folMat);
+    f2.position.y = 5.8;
+    tree.add(f2);
+
+    tree.position.set(tx, 0, tz);
+    scene.add(tree);
+    colliders.push({ x: tx, z: tz, r: 0.85 });
+    placed++;
+  }
+}
+
+function buildBushes(){
+  const mats = [
+    new THREE.MeshStandardMaterial({ color: 0x142e1a, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: 0x1a3620, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({ color: 0x0f2410, roughness: 0.95 })
+  ];
+  let placed = 0, tries = 0;
+  const max = isMobile ? 20 : 45;
+  while(placed < max && tries < 250){
+    tries++;
+    const a = Math.random() * Math.PI * 2;
+    const r = 10 + Math.random() * 68;
+    const bx = Math.cos(a) * r;
+    const bz = Math.sin(a) * r;
+    if(dist2D(bx, bz, HOUSE.x, HOUSE.z) < 8) continue;
+    if(dist2D(bx, bz, FARM.x, FARM.z) < 8) continue;
+    if(dist2D(bx, bz, LAKE.x, LAKE.z) < LAKE.r + 2) continue;
+    let skip = false;
+    for(const c of colliders){
+      if(c.hx !== undefined) continue;
+      if(dist2D(bx, bz, c.x, c.z) < c.r + 1){ skip = true; break; }
+    }
+    if(skip) continue;
+    const s = 0.6 + Math.random() * 0.55;
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), mats[Math.floor(Math.random() * mats.length)]);
+    bush.scale.set(1, 0.72, 1);
+    bush.position.set(bx, s * 0.72, bz);
+    scene.add(bush);
+    placed++;
+  }
+}
+
+function makeGrassTexture(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  const greens = ['#1e3a1e', '#254a25', '#183218', '#2a5a2a', '#0f2810', '#204020'];
+  for(let i = 0; i < 14; i++){
+    const bx = 4 + Math.random() * 56;
+    const tx = bx + (Math.random() - 0.5) * 28;
+    const tipY = 4 + Math.random() * 22;
+    const w = 1.4 + Math.random() * 2.2;
+    x.fillStyle = greens[Math.floor(Math.random() * greens.length)];
+    x.beginPath();
+    x.moveTo(bx - w/2, 64);
+    x.lineTo(tx, tipY);
+    x.lineTo(bx + w/2, 64);
+    x.closePath();
+    x.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+
+function buildGrass(){
+  const grassTex = makeGrassTexture();
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const mat = new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide });
+  const N = isMobile ? 1000 : 2000;
+  const mesh = new THREE.InstancedMesh(geo, mat, N);
+  const dummy = new THREE.Object3D();
+  let placed = 0, tries = 0;
+  const maxTries = N * 4;
+  while(placed < N && tries < maxTries){
+    tries++;
+    const x = (Math.random() - 0.5) * 170;
+    const z = (Math.random() - 0.5) * 170;
+    const r = Math.hypot(x, z);
+    if(r > BOUNDS.player + 4) continue;
+    if(Math.abs(x - HOUSE.x) < HOUSE.hw + 0.8 && Math.abs(z - HOUSE.z) < HOUSE.hw + 0.8) continue;
+    if(Math.abs(x - FARM.x) < FARM.w/2 && Math.abs(z - FARM.z) < FARM.h/2) continue;
+    if(dist2D(x, z, LAKE.x, LAKE.z) < LAKE.r + 1) continue;
+    dummy.position.set(x, 0.35 + Math.random() * 0.15, z);
+    dummy.rotation.y = Math.random() * Math.PI;
+    const s = 0.55 + Math.random() * 0.6;
+    dummy.scale.set(s, s * (0.75 + Math.random() * 0.5), 1);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(placed, dummy.matrix);
+    placed++;
+  }
+  mesh.count = placed;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+}
+
+function buildStars(){
+  const geo = new THREE.BufferGeometry();
+  const positions = [];
+  for(let i = 0; i < 400; i++){
+    const a = Math.random() * Math.PI * 2;
+    const el = 0.08 + Math.random() * 0.55;
+    const phi = Math.PI / 2 - el;
+    const r = 420;
+    positions.push(
+      Math.cos(a) * Math.sin(phi) * r,
+      Math.cos(phi) * r,
+      Math.sin(a) * Math.sin(phi) * r
+    );
+  }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xffffff, size: 1.8, sizeAttenuation: false,
+    transparent: true, opacity: 0.75, fog: false
+  });
+  stars = new THREE.Points(geo, mat);
+  scene.add(stars);
+}
+
+function buildMoon(){
+  moonGroup = new THREE.Group();
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(18, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xe6e0c4, fog: false })
+  );
+  moon.position.set(-160, 190, -290);
+  moonGroup.add(moon);
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(34, 20, 14),
+    new THREE.MeshBasicMaterial({
+      color: 0xaabbdd, transparent: true, opacity: 0.15,
+      fog: false, depthWrite: false, blending: THREE.AdditiveBlending
+    })
+  );
+  halo.position.copy(moon.position);
+  moonGroup.add(halo);
+  scene.add(moonGroup);
+}
+
+function buildFireflies(){
+  const count = isMobile ? 15 : 25;
+  const geo = new THREE.SphereGeometry(0.09, 4, 4);
+  for(let i = 0; i < count; i++){
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.85 });
+    const m = new THREE.Mesh(geo, mat);
+    const a = Math.random() * Math.PI * 2;
+    const r = 8 + Math.random() * 55;
+    const f = {
+      mesh: m,
+      x: Math.cos(a) * r, z: Math.sin(a) * r,
+      y: 1 + Math.random() * 2.5,
+      t: Math.random() * 10,
+      sp: 0.5 + Math.random() * 0.8
+    };
+    m.position.set(f.x, f.y, f.z);
+    scene.add(m);
+    fireflies.push(f);
+  }
+}
+
+function updateFireflies(dt){
+  for(const f of fireflies){
+    f.t += dt * f.sp;
+    f.mesh.position.x = f.x + Math.sin(f.t * 0.6) * 3;
+    f.mesh.position.y = f.y + Math.sin(f.t * 1.3) * 0.6;
+    f.mesh.position.z = f.z + Math.cos(f.t * 0.8) * 3;
+    f.mesh.material.opacity = (0.4 + Math.sin(f.t * 3) * 0.4) * (1 - dayFactor * 0.8);
+  }
+}
+
+function buildHerbNodes(){
+  for(let i=0;i<8;i++){
+    let placed = false, tries = 0;
+    while(!placed && tries < 40){
+      tries++;
+      const a = Math.random() * Math.PI * 2;
+      const r = 3 + Math.random() * (FOREST.radius - 5);
+      const hx = FOREST.x + Math.cos(a)*r;
+      const hz = FOREST.z + Math.sin(a)*r;
+      let skip = false;
+      for(const c of colliders){
+        if(c.hx !== undefined) continue;
+        if(dist2D(hx, hz, c.x, c.z) < c.r + 1.3){ skip = true; break; }
+      }
+      if(skip) continue;
+
+      const herb = new THREE.Group();
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.08, 0.65, 5),
+        new THREE.MeshStandardMaterial({ color: 0x2a5a2a, roughness: 0.9 })
+      );
+      stem.position.y = 0.32;
+      herb.add(stem);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.75, emissive: 0x224422, emissiveIntensity: 0.5 });
+      const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), leafMat);
+      leaf1.position.set(0.22, 0.62, 0);
+      leaf1.scale.set(1, 0.4, 1);
+      herb.add(leaf1);
+      const leaf2 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), leafMat);
+      leaf2.position.set(-0.22, 0.62, 0);
+      leaf2.scale.set(1, 0.4, 1);
+      herb.add(leaf2);
+      const leaf3 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 6, 5), leafMat);
+      leaf3.position.set(0, 0.62, 0.22);
+      leaf3.scale.set(1, 0.4, 1);
+      herb.add(leaf3);
+      const glow = new THREE.PointLight(0x4ade80, 0.6, 3);
+      glow.position.y = 0.5;
+      herb.add(glow);
+
+      herb.position.set(hx, 0, hz);
+      scene.add(herb);
+      herbNodes.push({ mesh: herb, x: hx, z: hz, picked: false, respawnT: 0 });
+      placed = true;
+    }
+  }
+}
+
+function buildPlayer(){
+  const g = new THREE.Group();
+  const jacket = new THREE.MeshStandardMaterial({ color: mySkin.color, roughness: 0.78 });
+  const pants = new THREE.MeshStandardMaterial({ color: mySkin.accent, roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc9a074, roughness: 0.8 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.5, metalness: 0.5 });
+
+  function leg(sx){
+    const hip = new THREE.Group();
+    hip.position.set(sx*0.15, 0.78, 0);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.72, 10), pants);
+    m.position.y = -0.36;
+    hip.add(m);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.3), dark);
+    shoe.position.set(0, -0.74, 0.06);
+    hip.add(shoe);
+    g.add(hip);
+    return hip;
+  }
+  const legL = leg(1), legR = leg(-1);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.78, 12), jacket);
+  torso.position.y = 1.18;
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.2), dark);
+  pack.position.set(0, 1.2, -0.3);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), skin);
+  head.position.y = 1.78;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), dark);
+  cap.position.y = 1.82;
+
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
+  armL.position.set(0.2, 1.32, 0.32); armL.rotation.set(-0.15, 0.25, 0);
+  const armR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
+  armR.position.set(-0.2, 1.32, 0.32); armR.rotation.set(-0.15, -0.25, 0);
+
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.7), dark);
+  gun.position.set(0, 1.28, 0.62);
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.6, 14),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.65, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02;
+
+  g.add(torso, pack, head, cap, armL, armR, gun, shadow);
+
+  const spot = new THREE.SpotLight(0xffe0a0, 2.8, 30, 0.38, 0.85, 1.0);
+  spot.position.set(0, 1.5, 0.3);
+  const spotTarget = new THREE.Object3D();
+  spotTarget.position.set(0, 0.4, 9);
+  g.add(spot); g.add(spotTarget);
+  spot.target = spotTarget;
+
+  const muzzleLight = new THREE.PointLight(0xffb060, 0, 15);
+  muzzleLight.position.set(0, 1.4, 1.0);
+  g.add(muzzleLight);
+
+  return { group: g, legL, legR, gun, muzzleLight, spot };
+}
+
+function buildZombieMesh(type){
+  const defs = {
+    walker: { color: 0x7fa36b, scale: 1.0 },
+    runner: { color: 0x93b06a, scale: 0.92 },
+    brute: { color: 0x5f7d4f, scale: 1.55 },
+    boss: { color: 0x4c6840, scale: 2.0 }
+  };
+  const d = defs[type] || defs.walker;
+  const skinMat = new THREE.MeshStandardMaterial({ color: d.color, roughness: 0.95 });
+  const shirtCols = [0x2a2e38, 0x3d2a2c, 0x28323f, 0x35382a];
+  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtCols[Math.floor(Math.random()*shirtCols.length)], roughness: 0.98 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: (type === 'boss' || type === 'brute') ? 0xff7722 : 0xff3322 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.9 });
+
+  const g = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.30, 0.85, 10), shirtMat);
+  torso.position.y = 1.12;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinMat);
+  head.position.set(0, 1.78, 0.06);
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeL.position.set(0.09, 1.83, 0.26);
+  const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeR.position.set(-0.09, 1.83, 0.26);
+  const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.62);
+  const armL = new THREE.Mesh(armGeo, skinMat); armL.position.set(0.42, 1.38, 0.34); armL.rotation.x = -0.2;
+  const armR = new THREE.Mesh(armGeo, skinMat); armR.position.set(-0.42, 1.38, 0.34); armR.rotation.x = -0.2;
+
+  function leg(sx){
+    const hip = new THREE.Group();
+    hip.position.set(sx*0.17, 0.74, 0);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.74, 8), dark);
+    m.position.y = -0.37;
+    hip.add(m);
+    g.add(hip);
+    return hip;
+  }
+  const legL = leg(1), legR = leg(-1);
+
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.55, 12),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02;
+
+  g.add(torso, head, eyeL, eyeR, armL, armR, shadow);
+  g.scale.setScalar(d.scale);
+  return { group: g, legL, legR, armL, armR, mats: [skinMat, shirtMat], scale: d.scale };
+}
+
+function initPools(){
+  for(let i=0;i<20;i++){
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     const mat = new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0 });
     const line = new THREE.Line(geo, mat);
-    line.frustumCulled = false;
+    line.frustumCulled = false; line.visible = false;
     scene.add(line);
-    t = { line, mat, life: 0 };
-    tracers.push(t);
+    tracersPool.push({ line, mat, life: 0 });
   }
+  const bGeo = new THREE.SphereGeometry(0.08, 5, 5);
+  for(let i=0;i<100;i++){
+    const mat = new THREE.MeshBasicMaterial({ color: 0xaa1111, transparent: true });
+    const m = new THREE.Mesh(bGeo, mat);
+    m.visible = false;
+    scene.add(m);
+    bloodPool.push({ mesh: m, mat, active: false, life: 0, vx: 0, vy: 0, vz: 0 });
+  }
+}
+
+function initAmbientParticles(){
+  const geo = new THREE.SphereGeometry(0.14, 4, 4);
+  for(let i=0;i<30;i++){
+    const mat = new THREE.MeshBasicMaterial({ color: 0x5a4030, transparent: true, opacity: 0.35, depthWrite: false });
+    const m = new THREE.Mesh(geo, mat);
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.random()*80;
+    m.position.set(Math.cos(a)*r, 0.5 + Math.random()*4, Math.sin(a)*r);
+    scene.add(m);
+    ambientParticles.push({ mesh: m, x: m.position.x, z: m.position.z, y: m.position.y, t: Math.random()*6, sp: 0.4 + Math.random()*0.6 });
+  }
+}
+
+function updateAmbientParticles(dt){
+  for(const p of ambientParticles){
+    p.t += dt * p.sp;
+    p.mesh.position.y = p.y + Math.sin(p.t) * 1.2;
+    p.mesh.position.x = p.x + Math.cos(p.t*0.7) * 2.5;
+    p.mesh.position.z = p.z + Math.sin(p.t*0.5) * 2.5;
+    p.mesh.material.opacity = 0.25 + Math.sin(p.t*1.3)*0.18;
+  }
+}
+
+function initDmgPool(){
+  for(let i=0;i<20;i++){
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(1.5, 0.75, 1);
+    sprite.visible = false;
+    scene.add(sprite);
+    dmgNumbers.push({ sprite, canvas, ctx, tex, mat, life: 0, vy: 0 });
+  }
+}
+
+function spawnDamageNumber(x, y, z, value, color){
+  const dn = dmgNumbers.find(d => d.life <= 0) || dmgNumbers[0];
+  dn.life = 0.85;
+  dn.ctx.clearRect(0, 0, 128, 64);
+  dn.ctx.font = 'bold 42px Arial';
+  dn.ctx.textAlign = 'center';
+  dn.ctx.textBaseline = 'middle';
+  dn.ctx.lineWidth = 7;
+  dn.ctx.strokeStyle = '#000';
+  dn.ctx.strokeText(String(value), 64, 34);
+  dn.ctx.fillStyle = color || '#ffffff';
+  dn.ctx.fillText(String(value), 64, 34);
+  dn.tex.needsUpdate = true;
+  dn.sprite.position.set(x, y, z);
+  dn.sprite.visible = true;
+  dn.mat.opacity = 1;
+  dn.vy = 2.2;
+}
+
+function updateDmgNumbers(dt){
+  for(const dn of dmgNumbers){
+    if(dn.life <= 0) continue;
+    dn.life -= dt;
+    if(dn.life <= 0){ dn.sprite.visible = false; continue; }
+    dn.sprite.position.y += dn.vy * dt;
+    dn.vy *= 0.93;
+    dn.mat.opacity = Math.min(1, dn.life * 1.8);
+  }
+}
+
+function spawnTracer(x1,y1,z1,x2,y2,z2,color){
+  let t = tracersPool.find(tr => tr.life <= 0) || tracersPool[0];
   const pos = t.line.geometry.attributes.position;
   pos.setXYZ(0, x1, y1, z1);
   pos.setXYZ(1, x2, y2, z2);
   pos.needsUpdate = true;
+  t.mat.color.setHex(color || 0xffe08a);
   t.mat.opacity = 0.95;
   t.line.visible = true;
   t.life = 0.07;
 }
+
 function updateTracers(dt){
-  for(const t of tracers){
+  for(const t of tracersPool){
     if(t.life > 0){
       t.life -= dt;
-      t.mat.opacity = Math.max(0, t.life / 0.07 * 0.95);
+      t.mat.opacity = Math.max(0, t.life/0.07 * 0.95);
       if(t.life <= 0) t.line.visible = false;
     }
   }
 }
 
-function fire(){
-  if(!localPlayer || localPlayer.dead) return;
-  const w = WEAPONS[localPlayer.weapon];
-  if(localPlayer.reloading || localPlayer.fireCd > 0) return;
-  if(localPlayer.magAmmo[localPlayer.weapon] <= 0){ startReload(); return; }
-  localPlayer.fireCd = w.rate;
-  localPlayer.magAmmo[localPlayer.weapon]--;
-  SFX.shoot();
+function spawnBlood(x, y, z, dx, dz, color){
+  let count = 0;
+  for(const p of bloodPool){
+    if(p.active) continue;
+    p.active = true;
+    p.life = 0.5 + Math.random()*0.2;
+    p.mesh.visible = true;
+    p.mesh.position.set(x + (Math.random()-0.5)*0.3, y + (Math.random()-0.5)*0.3, z + (Math.random()-0.5)*0.3);
+    p.vx = (dx||0)*2 + (Math.random()-0.5)*3;
+    p.vy = 1.5 + Math.random()*2.5;
+    p.vz = (dz||0)*2 + (Math.random()-0.5)*3;
+    p.mesh.scale.setScalar(0.7 + Math.random()*0.8);
+    p.mat.color.setHex(color || 0xaa1111);
+    p.mat.opacity = 1;
+    if(++count >= 4) break;
+  }
+}
 
-  const dx = aimPoint.x - localPlayer.x, dz = aimPoint.z - localPlayer.z;
+function updateBlood(dt){
+  for(const p of bloodPool){
+    if(!p.active) continue;
+    p.life -= dt;
+    if(p.life <= 0){ p.active = false; p.mesh.visible = false; continue; }
+    p.vy -= 9 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y = Math.max(0.03, p.mesh.position.y + p.vy * dt);
+    p.mesh.position.z += p.vz * dt;
+    p.mat.opacity = Math.max(0, p.life * 1.8);
+  }
+}
+
+// ============================================================
+//  ZOMBIES (from original)
+// ============================================================
+function zombieStats(type, n){
+  switch(type){
+    case 'runner': return { hp: 45 + n*7,  speed: 4.0 + Math.min(1.6, n*0.07), radius: 0.52, dmg: 7 };
+    case 'brute':  return { hp: 220 + n*28, speed: 1.7 + Math.min(0.5, n*0.02), radius: 0.95, dmg: 16 };
+    case 'boss':   return { hp: 420 + n*70, speed: 1.9, radius: 1.15, dmg: 24, boss: true };
+    default:       return { hp: 60 + n*9,  speed: 2.1 + Math.min(1.3, n*0.06), radius: 0.60, dmg: 9 };
+  }
+}
+
+let zombieIdCounter = 1;
+
+function spawnZombie(type){
+  const st = zombieStats(type, wave);
+  const md = buildZombieMesh(type);
+  let sx = 0, sz = 0, ok = false, tries = 0;
+  while(!ok && tries < 20){
+    const a = Math.random() * Math.PI * 2;
+    const r = BOUNDS.zSpawnMin + Math.random() * (BOUNDS.zSpawnMax - BOUNDS.zSpawnMin);
+    sx = Math.cos(a)*r; sz = Math.sin(a)*r;
+    ok = true;
+    for(const c of colliders){
+      if(c.hx !== undefined) continue;
+      if(dist2D(sx, sz, c.x, c.z) < c.r + 1.5){ ok = false; break; }
+    }
+    tries++;
+  }
+  const z = {
+    id: 'z' + (zombieIdCounter++),
+    type, x: sx, z: sz, hp: st.hp, maxHp: st.hp,
+    speed: st.speed, radius: st.radius, dmg: st.dmg,
+    boss: !!st.boss, mesh: md.group, parts: md,
+    dead: false, deathT: 0,
+    fallDir: Math.random() < 0.5 ? 1 : -1,
+    flash: 0, attackT: Math.random()*0.4,
+    phase: Math.random()*6, lunge: 0
+  };
+  z.mesh.position.set(sx, 0, sz);
+  scene.add(z.mesh);
+  zombies.push(z);
+
+  // Broadcast to clients
+  if(isOnline && isHost && mqttClient && mqttClient.connected){
+    mqttPublish({ type: 'zombie_spawn', id: z.id, ztype: type, x: sx, z: sz, hp: st.hp });
+  }
+  if(type === 'boss'){
+    showBanner('⚠ BOSS ⚠', '#ff3333', 'It is coming...');
+    shakeT = 0.9;
+    dmgFlashV = 0.85;
+    SFX.boss();
+  }
+}
+
+function updateZombies(dt){
+  if(phase !== 'playing') return;
+  if(isOnline && !isHost) return; // clients don't simulate
+
+  for(let i = zombies.length - 1; i >= 0; i--){
+    const z = zombies[i];
+    if(z.dead){
+      z.deathT += dt;
+      if(z.deathT < 0.45){
+        z.mesh.rotation.x = Math.min(Math.PI/2, z.deathT/0.45 * Math.PI/2) * z.fallDir;
+      }
+      if(z.deathT > 0.6){
+        z.mesh.position.y = -(z.deathT - 0.6) * 1.2;
+      }
+      if(z.deathT > 1.6){
+        scene.remove(z.mesh);
+        zombies.splice(i, 1);
+      }
+      continue;
+    }
+    if(!player) continue;
+    const pIn = inHouse(player.x, player.z);
+    const zIn = inHouse(z.x, z.z);
+
+    let isDoorAttack = false;
+    let targetX, targetZ;
+    if(pIn && !zIn && door && door.locked && !door.broken){
+      isDoorAttack = true;
+      targetX = HOUSE.x;
+      targetZ = HOUSE.z - HOUSE.hw - 0.3;
+    } else {
+      targetX = player.x;
+      targetZ = player.z;
+    }
+    const dx = targetX - z.x, dz = targetZ - z.z;
+    const dist = Math.hypot(dx, dz) || 0.001;
+
+    z.phase += dt * (z.speed * 1.6) * (1 - dayFactor * 0.2);
+
+    if(z.flash > 0){
+      z.flash -= dt;
+      if(z.flash <= 0){
+        for(const m of z.parts.mats){ m.emissive.setHex(0x000000); m.emissiveIntensity = 1; }
+      }
+    }
+
+    const atkRange = isDoorAttack ? (1.3 + z.radius + 0.4) : (1.0 + z.radius + 0.35);
+
+    if(dist < atkRange){
+      z.attackT -= dt;
+      z.lunge = Math.max(0, z.lunge - dt);
+      z.mesh.rotation.y = Math.atan2(dx, dz);
+      if(z.attackT <= 0){
+        z.attackT = isDoorAttack ? 1.2 : 0.9;
+        z.lunge = 0.22;
+        if(isDoorAttack){
+          door.hp = Math.max(0, door.hp - z.dmg * 0.65);
+          shakeT = Math.max(shakeT, 0.1);
+          SFX.bang();
+          if(door.hp <= 0) breakDoor();
+        } else {
+          damagePlayer(z.dmg);
+        }
+      }
+    } else {
+      const sp = z.speed * (1 - dayFactor * 0.25);
+      z.x += (dx/dist) * sp * dt;
+      z.z += (dz/dist) * sp * dt;
+      z.mesh.rotation.y = Math.atan2(dx, dz);
+      z.lunge = Math.max(0, z.lunge - dt);
+    }
+
+    const sw = Math.sin(z.phase);
+    z.parts.legL.rotation.x = sw * 0.55;
+    z.parts.legR.rotation.x = -sw * 0.55;
+    z.mesh.position.y = Math.abs(sw) * 0.05;
+    z.mesh.rotation.x = z.lunge > 0 ? -0.3 * Math.sin(z.lunge/0.22 * Math.PI) : 0;
+    z.mesh.position.x = z.x;
+    z.mesh.position.z = z.z;
+  }
+
+  // Separation
+  for(let i=0;i<zombies.length;i++){
+    const a = zombies[i];
+    if(a.dead) continue;
+    for(let j=i+1;j<zombies.length;j++){
+      const b = zombies[j];
+      if(b.dead) continue;
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const d = Math.hypot(dx, dz) || 0.001;
+      const minD = a.radius + b.radius;
+      if(d < minD){
+        const push = (minD - d) * 0.5;
+        const nx = dx/d, nz = dz/d;
+        a.x -= nx*push; a.z -= nz*push;
+        b.x += nx*push; b.z += nz*push;
+      }
+    }
+  }
+  for(const z of zombies){
+    if(z.dead) continue;
+    const res = resolveCollision(z.x, z.z, z.radius);
+    z.x = res[0]; z.z = res[1];
+    if(player && !z.boss){
+      const pdx = z.x - player.x, pdz = z.z - player.z;
+      const pd = Math.hypot(pdx, pdz) || 0.001;
+      const minP = z.radius + 0.5;
+      if(pd < minP){
+        z.x = player.x + pdx/pd * minP;
+        z.z = player.z + pdz/pd * minP;
+      }
+    }
+    const rr = Math.hypot(z.x, z.z);
+    if(rr > BOUNDS.zBound){ z.x = z.x/rr * BOUNDS.zBound; z.z = z.z/rr * BOUNDS.zBound; }
+    z.mesh.position.x = z.x;
+    z.mesh.position.z = z.z;
+  }
+}
+
+function damageZombie(z, dmg, dx, dz){
+  if(z.dead) return;
+  z.hp -= dmg;
+  z.flash = 0.08;
+  for(const m of z.parts.mats){ m.emissive.setHex(0x881111); m.emissiveIntensity = 1; }
+  spawnBlood(z.x, 1.2 * z.parts.scale, z.z, dx, dz);
+  spawnDamageNumber(z.x, 1.7 * z.parts.scale + 0.3, z.z, Math.round(dmg), '#fde047');
+  SFX.hit();
+  if(z.hp <= 0) killZombie(z);
+}
+
+function killZombie(z){
+  z.dead = true; z.deathT = 0;
+  kills++;
+  addCombo();
+  for(const m of z.parts.mats){ m.emissive.setHex(0x000000); m.emissiveIntensity = 1; }
+  SFX.death();
+  const nCoins = (z.boss ? 14 : (z.type === 'brute' ? 4 : (2 + (Math.random() < 0.4 ? 1 : 0))));
+  for(let i=0;i<nCoins;i++) spawnCoin(z.x, z.z);
+  if(z.boss || Math.random() < 0.09) spawnHealthPack(z.x, z.z);
+  const roll = Math.random();
+  if(roll < 0.08) spawnFood(z.x, z.z, 'beans');
+  else if(roll < 0.13) spawnFood(z.x, z.z, 'tuna');
+  else if(roll < 0.25) spawnFood(z.x, z.z, 'rawMeat');
+  updateHUD();
+
+  // Broadcast kill
+  if(isOnline && isHost && mqttClient && mqttClient.connected){
+    mqttPublish({ type: 'zombie_kill', id: z.id, kills });
+  }
+}
+
+function nearestZombie(maxDist){
+  let best = null, bd = maxDist;
+  for(const z of zombies){
+    if(z.dead) continue;
+    const d = Math.hypot(z.x - player.x, z.z - player.z);
+    if(d < bd){ bd = d; best = z; }
+  }
+  return best;
+}
+
+// ============================================================
+//  PICKUPS
+// ============================================================
+function spawnCoin(x, z){
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffcc33, metalness: 0.8, roughness: 0.3, emissive: 0x553300, emissiveIntensity: 0.7 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 10), mat);
+  m.rotation.z = Math.PI/2;
+  const a = Math.random() * Math.PI * 2;
+  const ox = x + Math.cos(a)*0.4, oz = z + Math.sin(a)*0.4;
+  m.position.set(ox, 0.35, oz);
+  scene.add(m);
+  coins.push({ mesh: m, x: ox, z: oz, vx: Math.cos(a)*2.5, vz: Math.sin(a)*2.5, t: 0, value: 5 });
+}
+
+function updateCoins(dt){
+  for(let i=coins.length-1;i>=0;i--){
+    const c = coins[i];
+    c.t += dt;
+    c.mesh.rotation.y += dt * 6;
+    const dx = player.x - c.x, dz = player.z - c.z;
+    const d = Math.hypot(dx, dz);
+    if(c.t < 0.35){
+      c.x += c.vx*dt; c.z += c.vz*dt;
+      c.vx *= 0.9; c.vz *= 0.9;
+    } else if(d < 5){
+      const sp = 10 + (5 - d)*4;
+      if(d > 0.01){ c.x += dx/d * sp * dt; c.z += dz/d * sp * dt; }
+      if(d < 0.7){
+        player.coins += c.value;
+        SFX.coin();
+        scene.remove(c.mesh);
+        coins.splice(i, 1);
+        updateHUD();
+        continue;
+      }
+    }
+    c.mesh.position.set(c.x, 0.35 + Math.sin(c.t*4)*0.08, c.z);
+  }
+}
+
+function spawnHealthPack(x, z){
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.35, 0.55),
+    new THREE.MeshStandardMaterial({ color: 0xdd3333, roughness: 0.5, emissive: 0x550000, emissiveIntensity: 0.7 })
+  );
+  box.position.y = 0.3;
+  const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.14), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.4), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  c1.position.set(0, 0.49, 0); c2.position.set(0, 0.49, 0);
+  g.add(box, c1, c2);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  pickups.push({ mesh: g, x, z, t: 0, type: 'health' });
+}
+
+function spawnFood(x, z, type){
+  const colors = { beans: 0xdc2626, tuna: 0x2563eb, rawMeat: 0xb04a5a };
+  const c = colors[type] || 0xdc2626;
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.45, 0.5),
+    new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.3, emissive: c, emissiveIntensity: 0.3 })
+  );
+  box.position.y = 0.35;
+  g.add(box);
+  const label = makeLabelSprite(type.toUpperCase(), '#ffffff');
+  label.position.set(0, 1.0, 0);
+  label.scale.set(1.4, 0.5, 1);
+  g.add(label);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  pickups.push({ mesh: g, x, z, t: 0, type: 'food', foodType: type });
+}
+
+function updatePickups(dt){
+  for(let i=pickups.length-1;i>=0;i--){
+    const p = pickups[i];
+    p.t += dt;
+    p.mesh.position.y = Math.sin(p.t*2)*0.1;
+    const d = dist2D(p.x, p.z, player.x, player.z);
+    if(d < 1.2){
+      if(p.type === 'health'){
+        player.hp = Math.min(player.maxHp, player.hp + 30);
+        SFX.coin();
+        showBanner('+30 HP', '#22c55e', '');
+      } else if(p.type === 'food'){
+        player.food[p.foodType] = (player.food[p.foodType] || 0) + 1;
+        SFX.coin();
+        showBanner('+' + p.foodType.toUpperCase(), '#22c55e', '');
+      }
+      scene.remove(p.mesh);
+      pickups.splice(i, 1);
+      updateHUD();
+    }
+  }
+}
+
+// ============================================================
+//  HERBS & FARM INTERACTION
+// ============================================================
+function updateHerbs(dt){
+  for(const h of herbNodes){
+    if(h.picked){
+      h.respawnT -= dt;
+      if(h.respawnT <= 0){
+        h.picked = false;
+        h.mesh.visible = true;
+      }
+    }
+  }
+}
+
+function updateFishFish(dt){
+  updateLake(dt);
+}
+
+// ============================================================
+//  COMBAT & PLAYER
+// ============================================================
+function damagePlayer(dmg){
+  if(player.invuln > 0 || player.dashT > 0) return;
+  if(phase !== 'playing') return;
+  player.hp = Math.max(0, player.hp - dmg);
+  player.invuln = 0.35;
+  dmgFlashV = 1;
+  shakeT = Math.max(shakeT, 0.15);
+  SFX.hurt();
+  updateHUD();
+  if(player.hp <= 0){
+    gameOver();
+  }
+}
+
+function addCombo(){
+  comboCount++;
+  comboT = 3.0;
+  if(comboCount >= 2){
+    $('comboTxt').textContent = 'x' + comboCount + ' COMBO';
+    $('comboTxt').classList.add('show');
+  }
+}
+
+function updateCombo(dt){
+  if(comboT > 0){
+    comboT -= dt;
+    if(comboT <= 0){
+      comboCount = 0;
+      $('comboTxt').classList.remove('show');
+    }
+  }
+}
+
+function breakDoor(){
+  if(!door || door.broken) return;
+  door.locked = false;
+  door.broken = true;
+  door.hp = 0;
+  door.targetAngle = -Math.PI * 0.55;
+  if(door.collider){
+    const idx = colliders.indexOf(door.collider);
+    if(idx >= 0) colliders.splice(idx, 1);
+    door.collider = null;
+  }
+  door.panel.rotation.x = -Math.PI / 2;
+  door.panel.position.y = 0.12;
+  door.panel.position.z = 0.4;
+  SFX.breakDoor();
+  shakeT = Math.max(shakeT, 0.55);
+  dmgFlashV = Math.max(dmgFlashV, 0.6);
+  showBanner('⚠ DOOR BROKEN!', '#ef4444', 'Zombies are coming in');
+}
+
+function repairDoor(){
+  if(!door) return;
+  door.broken = false;
+  door.hp = door.maxHp;
+  door.panel.rotation.x = 0;
+  door.panel.position.set(1.5, 1.225, 0);
+}
+
+function updateDoor(dt){
+  if(!door) return;
+  const k = Math.min(1, dt * 8);
+  door.currentAngle += (door.targetAngle - door.currentAngle) * k;
+  door.group.rotation.y = door.currentAngle;
+
+  if(door.broken){
+    door.lockIndicator.visible = true;
+    door.lockIndicator.material.color.setHex(0xef4444);
+  } else if(door.locked){
+    door.lockIndicator.visible = true;
+    const pct = door.hp / door.maxHp;
+    door.lockIndicator.material.color.setHex(pct > 0.5 ? 0x22c55e : (pct > 0.25 ? 0xf59e0b : 0xef4444));
+  } else {
+    door.lockIndicator.visible = false;
+  }
+}
+
+function toggleDoorLock(){
+  if(!door || !player || phase !== 'playing') return;
+  if(dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw) > 3) return;
+  if(door.broken){
+    showBanner('DOOR BROKEN', '#ef4444', 'Repair in shop ($250)');
+    SFX.err();
+    return;
+  }
+  if(door.locked){
+    door.locked = false;
+    door.targetAngle = -Math.PI * 0.55;
+    if(door.collider){
+      const idx = colliders.indexOf(door.collider);
+      if(idx >= 0) colliders.splice(idx, 1);
+      door.collider = null;
+    }
+    SFX.unlock();
+    showBanner('DOOR UNLOCKED', '#f59e0b', 'Zombies can enter!');
+  } else {
+    door.locked = true;
+    door.hp = door.maxHp;
+    door.targetAngle = 0;
+    door.collider = { x: HOUSE.x, z: HOUSE.z - HOUSE.hw, hx: 1.6, hz: 0.2 };
+    colliders.push(door.collider);
+    SFX.lock();
+    showBanner('DOOR LOCKED', '#22c55e', 'HP: 100');
+  }
+  updateHUD();
+}
+
+function startReload(){
+  if(!player || player.reloading) return;
+  const w = WEAPONS[player.weapon];
+  const magSize = Math.ceil(w.mag * player.magMult);
+  if(player.magAmmo[player.weapon] >= magSize) return;
+  if(player.reserveAmmo[player.weapon] <= 0) return;
+  player.reloading = true;
+  player.reloadT = w.reload * player.reloadMult;
+  SFX.reloadStart();
+}
+
+function fire(){
+  if(!player || phase !== 'playing') return;
+  const w = WEAPONS[player.weapon];
+  if(player.reloading || player.fireCd > 0) return;
+  if(player.magAmmo[player.weapon] <= 0){ startReload(); return; }
+  player.fireCd = w.rate * player.rateMult;
+  player.magAmmo[player.weapon]--;
+  SFX.shoot(player.weapon);
+
+  // muzzle flash
+  playerParts.muzzleLight.intensity = 3;
+  setTimeout(()=>{ if(playerParts) playerParts.muzzleLight.intensity = 0; }, 60);
+
+  const dx = aimPoint.x - player.x, dz = aimPoint.z - player.z;
   const len = Math.hypot(dx, dz) || 1;
   const nx = dx / len, nz = dz / len;
+  let hitSomething = false;
 
   for(let i = 0; i < w.pellets; i++){
     const spX = nx + (Math.random() - 0.5) * w.spread;
     const spZ = nz + (Math.random() - 0.5) * w.spread;
     const spLen = Math.hypot(spX, spZ) || 1;
     const fx = spX / spLen, fz = spZ / spLen;
-    const hit = raycastZombie(localPlayer.x, localPlayer.z, fx, fz, w.range);
-    const endX = hit ? hit.x : localPlayer.x + fx * w.range;
-    const endZ = hit ? hit.z : localPlayer.z + fz * w.range;
-    spawnTracer(localPlayer.x, 1.3, localPlayer.z, endX, 1.3, endZ);
+    const hit = raycastZombie(player.x, player.z, fx, fz, w.range);
+    const endX = hit ? hit.x : player.x + fx * w.range;
+    const endZ = hit ? hit.z : player.z + fz * w.range;
+    spawnTracer(player.x, 1.3, player.z, endX, 1.3, endZ);
     if(hit){
-      if(isHost || isSolo){
-        applyZombieDamage(hit.z, w.dmg);
-      } else if(mqttClient && mqttClient.connected){
-        mqttPublish(roomTopic(roomCode, 'host'), { type: 'hitZombie', id: hit.z.id, dmg: w.dmg });
+      hitSomething = true;
+      const dmg = w.dmg * player.dmgMult;
+      if(isOnline && !isHost){
+        // Send hit to host
+        mqttPublish({ type: 'hit_zombie', id: hit.z.id, dmg });
+      } else {
+        damageZombie(hit.z, dmg, fx, fz);
       }
     }
   }
-  if(mqttClient && mqttClient.connected && !isSolo){
-    mqttPublish(roomTopic(roomCode, 'client'), {
-      type: 'tracer',
-      x1: localPlayer.x, z1: localPlayer.z,
-      x2: aimPoint.x, z2: aimPoint.z
-    });
-  }
-  updateHUD();
-}
 
-function applyZombieDamage(z, dmg){
-  if(z.dead) return;
-  z.hp -= dmg;
-  SFX.hit();
-  if(z.hp <= 0) killZombieHost(z);
+  // Broadcast shot for visual
+  if(isOnline && mqttClient && mqttClient.connected){
+    mqttPublish({ type: 'shot', x1: player.x, z1: player.z, x2: aimPoint.x, z2: aimPoint.z, pid: myId });
+  }
+
+  updateHUD();
 }
 
 function raycastZombie(ox, oz, dx, dz, range){
   let best = null, bestD = range;
-  for(const z of zombies.values()){
+  for(const z of zombies){
     if(z.dead) continue;
-    const zx = z.targetX !== undefined ? z.targetX : z.x;
-    const zz = z.targetZ !== undefined ? z.targetZ : z.z;
-    const t = ((zx - ox) * dx + (zz - oz) * dz);
+    const t = ((z.x - ox) * dx + (z.z - oz) * dz);
     if(t < 0 || t > bestD) continue;
     const px = ox + dx * t;
     const pz = oz + dz * t;
-    const perp = Math.hypot(px - zx, pz - zz);
-    const radius = z.radius || 0.7;
-    if(perp < radius){
+    const perp = Math.hypot(px - z.x, pz - z.z);
+    if(perp < z.radius + 0.2){
       best = { z, x: px, z: pz };
       bestD = t;
     }
@@ -1461,103 +2220,30 @@ function raycastZombie(ox, oz, dx, dz, range){
   return best;
 }
 
-function startReload(){
-  if(!localPlayer || localPlayer.reloading) return;
-  const w = WEAPONS[localPlayer.weapon];
-  const magSize = Math.ceil(w.mag);
-  if(localPlayer.magAmmo[localPlayer.weapon] >= magSize) return;
-  if(localPlayer.reserveAmmo[localPlayer.weapon] <= 0) return;
-  localPlayer.reloading = true;
-  localPlayer.reloadT = w.reload;
-  SFX.reload();
-  $('reloadTxt').style.display = 'block';
-}
+// ============================================================
+//  PLAYER UPDATE
+// ============================================================
+function updatePlayer(dt){
+  if(!player || phase !== 'playing') return;
 
-// ===== AIM =====
-function updateAim(){
-  if(!localPlayer) return;
+  player.fireCd = Math.max(0, player.fireCd - dt);
+  player.dashCd = Math.max(0, player.dashCd - dt);
+  player.dashT = Math.max(0, player.dashT - dt);
+  player.invuln = Math.max(0, player.invuln - dt);
+  player.sleepCd = Math.max(0, player.sleepCd - dt);
 
-  if(isMobile && isTouch){
-    let nearest = null, nd = 45;
-    for(const z of zombies.values()){
-      if(z.dead) continue;
-      const zx = z.targetX !== undefined ? z.targetX : z.x;
-      const zz = z.targetZ !== undefined ? z.targetZ : z.z;
-      const d = Math.hypot(zx - localPlayer.x, zz - localPlayer.z);
-      if(d < nd){ nd = d; nearest = z; }
-    }
-    if(nearest){
-      const zx = nearest.targetX !== undefined ? nearest.targetX : nearest.x;
-      const zz = nearest.targetZ !== undefined ? nearest.targetZ : nearest.z;
-      aimPoint.set(zx, 0, zz);
-    } else if(Math.hypot(joyX, joyY) > 0.15){
-      aimPoint.set(localPlayer.x + joyX * 20, 0, localPlayer.z + joyY * 20);
-    } else {
-      aimPoint.set(localPlayer.x + Math.sin(localPlayer.angle) * 20, 0, localPlayer.z + Math.cos(localPlayer.angle) * 20);
-    }
-  } else {
-    raycaster.setFromCamera(mouseNDC, camera);
-    raycaster.ray.intersectPlane(groundPlane, aimPoint);
-  }
-
-  if(aimPoint){
-    aimRing.position.set(aimPoint.x, 0.05, aimPoint.z);
-    aimRing.visible = true;
-  }
-}
-
-// ===== SHOP PROMPT =====
-function updateShopPrompt(){
-  const prompt = $('shopPrompt');
-  if(!prompt || !localPlayer) return;
-  if(localPlayer.nearShop && !localPlayer.dead){
-    prompt.textContent = isMobile ? '🛒 TAP SHOP BUTTON' : '🛒 PRESS E TO OPEN SHOP';
-    prompt.style.display = 'block';
-    if(isMobile){
-      const btn = $('btnShop');
-      if(btn) btn.style.display = 'flex';
-    }
-  } else {
-    prompt.style.display = 'none';
-    if(isMobile){
-      const btn = $('btnShop');
-      if(btn) btn.style.display = 'none';
-    }
-  }
-}
-
-// ===== LOCAL PLAYER UPDATE =====
-function updateLocalPlayer(dt){
-  if(!localPlayer || phase !== 'playing') return;
-
-  if(localPlayer.dead){
-    localPlayer.deadT = (localPlayer.deadT || 0) + dt;
-    if(localPlayer.deadT > 3){
-      localPlayer.dead = false;
-      localPlayer.deadT = 0;
-      localPlayer.hp = localPlayer.maxHp;
-      localPlayer.x = HOUSE_DEFS[0].x;
-      localPlayer.z = HOUSE_DEFS[0].z - 7;
-      showBanner('RESPAWNED', '#22c55e', '');
-    }
-    return;
-  }
-
-  localPlayer.fireCd = Math.max(0, localPlayer.fireCd - dt);
-  localPlayer.dashCd = Math.max(0, localPlayer.dashCd - dt);
-  localPlayer.dashT = Math.max(0, localPlayer.dashT - dt);
-
-  if(localPlayer.reloading){
-    localPlayer.reloadT -= dt;
-    if(localPlayer.reloadT <= 0){
-      localPlayer.reloading = false;
-      const w = WEAPONS[localPlayer.weapon];
-      const magSize = Math.ceil(w.mag);
-      const need = magSize - localPlayer.magAmmo[localPlayer.weapon];
-      const have = localPlayer.reserveAmmo[localPlayer.weapon];
+  if(player.reloading){
+    player.reloadT -= dt;
+    if(player.reloadT <= 0){
+      player.reloading = false;
+      const w = WEAPONS[player.weapon];
+      const magSize = Math.ceil(w.mag * player.magMult);
+      const need = magSize - player.magAmmo[player.weapon];
+      const have = player.reserveAmmo[player.weapon];
       const take = Math.min(need, have);
-      localPlayer.magAmmo[localPlayer.weapon] += take;
-      localPlayer.reserveAmmo[localPlayer.weapon] -= take;
+      player.magAmmo[player.weapon] += take;
+      player.reserveAmmo[player.weapon] -= take;
+      SFX.reloadDone();
       $('reloadTxt').style.display = 'none';
       updateHUD();
     }
@@ -1573,124 +2259,351 @@ function updateLocalPlayer(dt){
   const len = Math.hypot(mx, mz);
   if(len > 0.01){
     mx /= len; mz /= len;
-    const sp = localPlayer.speed * (localPlayer.dashT > 0 ? 2.5 : 1);
-    localPlayer.x += mx * sp * dt;
-    localPlayer.z += mz * sp * dt;
+    const sp = player.speed * (player.dashT > 0 ? 2.6 : 1);
+    player.x += mx * sp * dt;
+    player.z += mz * sp * dt;
   }
 
-  const res = resolveCollision(localPlayer.x, localPlayer.z, 0.5);
-  localPlayer.x = res[0]; localPlayer.z = res[1];
+  const res = resolveCollision(player.x, player.z, 0.5);
+  player.x = res[0]; player.z = res[1];
 
-  const r = Math.hypot(localPlayer.x, localPlayer.z);
-  if(r > BOUNDS_PLAYER){
-    localPlayer.x = localPlayer.x / r * BOUNDS_PLAYER;
-    localPlayer.z = localPlayer.z / r * BOUNDS_PLAYER;
+  const rr = Math.hypot(player.x, player.z);
+  if(rr > BOUNDS.player){
+    player.x = player.x / rr * BOUNDS.player;
+    player.z = player.z / rr * BOUNDS.player;
   }
 
-  localPlayer.angle = Math.atan2(aimPoint.x - localPlayer.x, aimPoint.z - localPlayer.z);
-
-  if(localPlayer.mesh){
-    localPlayer.mesh.position.set(localPlayer.x, 0, localPlayer.z);
-    localPlayer.mesh.rotation.y = localPlayer.angle;
+  // Aim
+  if(isTouch){
+    const nz = nearestZombie(35);
+    if(nz){
+      aimPoint.set(nz.x, 0, nz.z);
+    } else if(Math.hypot(joyX, joyY) > 0.15){
+      aimPoint.set(player.x + joyX * 20, 0, player.z + joyY * 20);
+    } else {
+      aimPoint.set(player.x + Math.sin(player.angle) * 20, 0, player.z + Math.cos(player.angle) * 20);
+    }
+  } else {
+    raycaster.setFromCamera(mouseNDC, camera);
+    raycaster.ray.intersectPlane(groundPlane, aimPoint);
+  }
+  if(aimPoint){
+    player.angle = Math.atan2(aimPoint.x - player.x, aimPoint.z - player.z);
+    aimRing.position.set(aimPoint.x, 0.05, aimPoint.z);
+    aimRing.visible = true;
   }
 
+  // Player mesh
+  if(playerMesh){
+    playerMesh.position.set(player.x, 0, player.z);
+    playerMesh.rotation.y = player.angle;
+    // Walk animation
+    const moving = len > 0.01;
+    playerAnimPhase += dt * (moving ? 12 : 0);
+    playerParts.legL.rotation.x = Math.sin(playerAnimPhase) * 0.6;
+    playerParts.legR.rotation.x = -Math.sin(playerAnimPhase) * 0.6;
+    playerMesh.position.y = Math.abs(Math.sin(playerAnimPhase)) * 0.05;
+  }
+
+  // Fire
   if(firing) fire();
 
-  // Shop proximity (front of counter is around SHOP_DEF.z + 4)
-  const shopDist = dist2D(localPlayer.x, localPlayer.z, SHOP_DEF.x, SHOP_DEF.z + 3.5);
-  const nearShop = shopDist < 5.5;
-  if(nearShop !== localPlayer.nearShop){
-    localPlayer.nearShop = nearShop;
-    updateShopPrompt();
+  // Room interaction prompt
+  updatePrompt();
+}
+
+function updatePrompt(){
+  if(!player) return;
+  const p = $('promptTxt');
+  let action = null;
+  let text = '';
+
+  // Bed
+  if(dist2D(player.x, player.z, HOUSE.x - 3.15, HOUSE.z) < 2.5 && inHouse(player.x, player.z)){
+    action = 'bed'; text = isTouch ? '🛏️ TAP USE TO SLEEP' : '🛏️ PRESS F TO SLEEP';
+  }
+  // Fridge
+  else if(dist2D(player.x, player.z, HOUSE.x + 3.4, HOUSE.z - 3.6) < 2 && inHouse(player.x, player.z)){
+    action = 'fridge'; text = isTouch ? '❄️ TAP USE TO OPEN FRIDGE' : '❄️ PRESS F TO OPEN FRIDGE';
+  }
+  // Stove
+  else if(dist2D(player.x, player.z, HOUSE.x + 3.8, HOUSE.z + 2.2) < 2 && inHouse(player.x, player.z)){
+    action = 'stove'; text = isTouch ? '🍲 TAP USE TO COOK' : '🍲 PRESS F TO COOK GHORMEH';
+  }
+  // Cat
+  else if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2){
+    action = 'cat'; text = isTouch ? '🐱 TAP USE TO PET CAT' : '🐱 PRESS F TO PET CAT';
+  }
+  // Door
+  else if(dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw) < 3){
+    action = 'door'; text = isTouch ? (door.locked ? '🔒 TAP USE TO UNLOCK' : '🚪 TAP USE TO LOCK') : (door.locked ? '🔒 PRESS F TO UNLOCK' : '🚪 PRESS F TO LOCK');
+  }
+  // Herb
+  else {
+    for(const h of herbNodes){
+      if(!h.picked && dist2D(player.x, player.z, h.x, h.z) < 2){
+        action = 'herb'; text = isTouch ? '🌿 TAP USE TO PICK' : '🌿 PRESS F TO PICK HERB';
+        break;
+      }
+    }
+  }
+  // Farm plot
+  if(!action){
+    for(const p of farmPlots){
+      if(p.ready && dist2D(player.x, player.z, p.x, p.z) < 2){
+        action = 'farm'; text = isTouch ? '🥕 TAP USE TO HARVEST' : '🥕 PRESS F TO HARVEST';
+        break;
+      }
+    }
+  }
+  // Fish (lake)
+  if(!action && dist2D(player.x, player.z, LAKE.x, LAKE.z) < LAKE.r + 2){
+    action = 'fish'; text = isTouch ? '🐟 TAP USE TO FISH' : '🐟 PRESS F TO FISH';
   }
 
-  // Coin pickup
-  for(let i = coins.length - 1; i >= 0; i--){
-    const c = coins[i];
-    const d = dist2D(c.x, c.z, localPlayer.x, localPlayer.z);
-    if(d < 1.8){
-      if(isHost || isSolo){
-        if(c.mesh) scene.remove(c.mesh);
-        coins.splice(i, 1);
-        localPlayer.coins += c.value;
+  window.currentAction = action;
+  if(action){
+    p.textContent = text;
+    p.style.display = 'block';
+    if(isTouch) $('btnAction').style.display = 'flex';
+  } else {
+    p.style.display = 'none';
+    if(isTouch) $('btnAction').style.display = 'none';
+  }
+}
+
+function doAction(){
+  const a = window.currentAction;
+  if(!a || !player) return;
+  if(a === 'bed'){
+    if(player.sleepCd > 0){ SFX.err(); return; }
+    player.sleepCd = 5;
+    dayTargetFactor = 1;
+    dayTimer = 0;
+    SFX.sleep();
+    showBanner('☀️ صبح شد!', '#fbbf24', 'خورشید طلوع کرد');
+    player.hp = Math.min(player.maxHp, player.hp + 20);
+    updateHUD();
+  } else if(a === 'fridge'){
+    if(player.fridgeWave === wave){ SFX.err(); showBanner('FRIDGE EMPTY', '#ef4444', 'Come back next wave'); return; }
+    player.fridgeWave = wave;
+    player.food.beans = (player.food.beans || 0) + 1;
+    player.food.tuna = (player.food.tuna || 0) + 1;
+    SFX.fridge();
+    showBanner('❄️ FRIDGE', '#38bdf8', '+1 BEANS, +1 TUNA');
+    updateHUD();
+  } else if(a === 'stove'){
+    if(player.food.rawMeat >= 1 && player.food.herb >= 1){
+      player.food.rawMeat--;
+      player.food.herb--;
+      player.food.ghormeh++;
+      SFX.fridge();
+      showBanner('🍲 GHORMEH SABZI', '#ea580c', 'Cooked! +1 ghormeh');
+      updateHUD();
+    } else {
+      SFX.err();
+      showBanner('NEED INGREDIENTS', '#ef4444', 'Raw meat + herb');
+    }
+  } else if(a === 'cat'){
+    if(cat && cat.petCd <= 0){
+      cat.petCd = 5;
+      SFX.meow();
+      showBanner('🐱 MEOW!', '#f472b6', 'The cat likes you');
+    }
+  } else if(a === 'door'){
+    toggleDoorLock();
+  } else if(a === 'herb'){
+    for(const h of herbNodes){
+      if(!h.picked && dist2D(player.x, player.z, h.x, h.z) < 2){
+        h.picked = true;
+        h.respawnT = 30;
+        h.mesh.visible = false;
+        player.food.herb = (player.food.herb || 0) + 1;
         SFX.coin();
-        if(mqttClient && mqttClient.connected && !isSolo){
-          mqttPublish(roomTopic(roomCode, 'all'), { type: 'coinCollected', id: c.id, value: c.value, toId: myId });
-        }
+        showBanner('🌿 HERB', '#22c55e', '+1 herb');
         updateHUD();
-      } else if(mqttClient && mqttClient.connected){
-        mqttPublish(roomTopic(roomCode, 'host'), { type: 'coinPickup', coinId: c.id, pid: myId });
+        break;
+      }
+    }
+  } else if(a === 'farm'){
+    for(const p of farmPlots){
+      if(p.ready && dist2D(player.x, player.z, p.x, p.z) < 2){
+        p.ready = false;
+        p.timer = 15;
+        p.sprout.visible = false;
+        player.food.vegetable = (player.food.vegetable || 0) + 1;
+        SFX.coin();
+        showBanner('🥕 HARVEST', '#22c55e', '+1 vegetable');
+        updateHUD();
+        break;
+      }
+    }
+  } else if(a === 'fish'){
+    if(Math.random() < 0.6){
+      player.food.tuna = (player.food.tuna || 0) + 1;
+      SFX.coin();
+      showBanner('🐟 FISH', '#38bdf8', '+1 tuna');
+    } else {
+      SFX.err();
+      showBanner('MISSED', '#ef4444', 'Try again');
+    }
+    updateHUD();
+  }
+}
+
+// ============================================================
+//  DAY/NIGHT
+// ============================================================
+function updateDayNight(dt){
+  dayTimer += dt;
+  if(dayTimer > 120){
+    dayTargetFactor = 0;
+    dayTimer = 0;
+  }
+  dayFactor += (dayTargetFactor - dayFactor) * Math.min(1, dt * 0.5);
+  if(scene){
+    scene.background.lerpColors(NIGHT_BG, DAY_BG, dayFactor);
+    scene.fog.color.lerpColors(NIGHT_FOG, DAY_FOG, dayFactor);
+    hemi.color.lerpColors(NIGHT_HEMI_SKY, DAY_HEMI_SKY, dayFactor);
+    hemi.groundColor.lerpColors(NIGHT_HEMI_G, DAY_HEMI_G, dayFactor);
+    sun.color.lerpColors(NIGHT_SUN, DAY_SUN, dayFactor);
+    sun.intensity = 0.25 + dayFactor * 0.6;
+  }
+  if(stars) stars.visible = dayFactor < 0.5;
+  if(moonGroup) moonGroup.visible = dayFactor < 0.5;
+}
+
+// ============================================================
+//  WAVES
+// ============================================================
+function startWave(){
+  if(!isSoloMode && isOnline && !isHost) return; // clients wait for host
+  spawnList = [];
+  const count = 5 + wave * 2;
+  const types = ['walker'];
+  if(wave >= 3) types.push('runner');
+  if(wave >= 5) types.push('brute');
+  if(wave % 5 === 0) types.push('boss');
+  for(let i = 0; i < count; i++){
+    spawnList.push(types[Math.floor(Math.random() * types.length)]);
+  }
+  spawnTimer = 0;
+  waveClearT = 0;
+  SFX.wave();
+  showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
+  updateHUD();
+
+  if(isOnline && isHost && mqttClient && mqttClient.connected){
+    mqttPublish({ type: 'wave_start', wave });
+  }
+}
+
+function updateWaves(dt){
+  if(phase !== 'playing') return;
+  if(isOnline && !isHost) return; // host handles spawning
+
+  if(spawnList.length > 0){
+    spawnTimer -= dt;
+    if(spawnTimer <= 0){
+      const t = spawnList.shift();
+      spawnZombie(t);
+      spawnTimer = 0.3;
+    }
+  } else {
+    const alive = zombies.filter(z => !z.dead).length;
+    if(alive === 0){
+      waveClearT += dt;
+      if(waveClearT > 3){
+        wave++;
+        updateHUD();
+        if(isOnline && isHost && mqttClient && mqttClient.connected){
+          mqttPublish({ type: 'wave_start', wave });
+        }
+        startWave();
       }
     }
   }
 }
 
-// ===== CAMERA =====
-function updateCamera(dt){
-  if(!localPlayer) return;
-  const tx = localPlayer.x, tz = localPlayer.z;
-  const camX = tx, camY = isMobile ? 26 : 24, camZ = tz + (isMobile ? 24 : 22);
-  camera.position.x += (camX - camera.position.x) * Math.min(1, dt * 5);
-  camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 5);
-  camera.position.z += (camZ - camera.position.z) * Math.min(1, dt * 5);
-  camera.lookAt(tx, 0.6, tz);
-  if(shakeT > 0){
-    shakeT -= dt;
-    const s = shakeT * 0.5;
-    camera.position.x += (Math.random() - 0.5) * s;
-    camera.position.y += (Math.random() - 0.5) * s;
-  }
-}
-
-// ===== HUD =====
+// ============================================================
+//  HUD
+// ============================================================
 function updateHUD(){
-  if(!localPlayer) return;
-  const hp = Math.floor(localPlayer.hp);
-  const coinsVal = localPlayer.coins;
-  const weapon = localPlayer.weapon;
-  const ammo = localPlayer.magAmmo[weapon];
-  const reserve = localPlayer.reserveAmmo[weapon];
+  if(!player) return;
+  $('hpFill').style.width = (player.hp / player.maxHp * 100) + '%';
+  $('waveTxt').textContent = 'WAVE ' + wave;
+  $('killTxt').textContent = 'KILLS ' + kills;
+  $('coinTxt').textContent = '$ ' + player.coins;
+  const f = player.food;
+  $('foodTxt').textContent = `B:${f.beans} T:${f.tuna} G:${f.ghormeh} V:${f.vegetable} · M:${f.rawMeat} H:${f.herb}`;
+  $('todTxt').textContent = dayFactor > 0.5 ? '☀️' : '🌙';
+  const w = WEAPONS[player.weapon];
+  $('weaponTxt').textContent = w.name + ' · ' + player.magAmmo[player.weapon] + '/' + player.reserveAmmo[player.weapon];
+  $('reloadTxt').style.display = player.reloading ? 'block' : 'none';
 
-  if(lastHUD.hp !== hp){
-    $('hpFill').style.width = (hp / localPlayer.maxHp * 100) + '%';
-    lastHUD.hp = hp;
+  if(door){
+    if(door.locked){
+      $('doorTxt').style.display = 'block';
+      $('doorTxt').textContent = '🔒 DOOR ' + Math.round(door.hp / door.maxHp * 100) + '%';
+    } else if(door.broken){
+      $('doorTxt').style.display = 'block';
+      $('doorTxt').textContent = '💥 DOOR BROKEN';
+    } else {
+      $('doorTxt').style.display = 'none';
+    }
   }
-  if(lastHUD.wave !== wave){
-    $('waveTxt').textContent = 'WAVE ' + wave;
-    lastHUD.wave = wave;
+  $('houseTxt').style.display = inHouse(player.x, player.z) ? 'block' : 'none';
+
+  // Low HP vignette
+  $('lowHpVignette').style.opacity = player.hp < 30 ? (1 - player.hp / 30) * 0.8 : 0;
+
+  // Boss bar
+  const boss = zombies.find(z => z.boss && !z.dead);
+  if(boss){
+    $('bossWrap').style.display = 'block';
+    $('bossFill').style.width = (boss.hp / boss.maxHp * 100) + '%';
+  } else {
+    $('bossWrap').style.display = 'none';
   }
-  if(lastHUD.kills !== kills){
-    $('killTxt').textContent = 'KILLS ' + kills;
-    lastHUD.kills = kills;
-  }
-  if(lastHUD.coins !== coinsVal){
-    $('coinTxt').textContent = '$ ' + coinsVal;
-    lastHUD.coins = coinsVal;
-  }
-  if(lastHUD.weapon !== weapon || lastHUD.ammo !== ammo || lastHUD.reserve !== reserve){
-    $('weaponTxt').textContent = WEAPONS[weapon].name + ' · ' + ammo + '/' + reserve;
-    lastHUD.weapon = weapon;
-    lastHUD.ammo = ammo;
-    lastHUD.reserve = reserve;
+
+  // Online players
+  if(isOnline){
+    $('playersHud').style.display = 'block';
+    const n = remotePlayers.size + 1;
+    $('playersHud').textContent = n + ' PLAYER' + (n === 1 ? '' : 'S') + ' · ' + SERVER_NAME;
+  } else {
+    $('playersHud').style.display = 'none';
   }
 }
 
-function updatePlayersHUD(){
-  const n = players.size;
-  $('playersTxt').textContent = n + ' PLAYER' + (n === 1 ? '' : 'S');
-}
-
-function updateWaitingList(){
-  const list = $('roomPlayersList');
-  if(!list) return;
-  list.innerHTML = '';
-  for(const p of players.values()){
-    const skin = SKINS.find(s => s.id === p.skin) || SKINS[0];
-    const el = document.createElement('div');
-    el.className = 'playerItem';
-    el.innerHTML = `<span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${p.name}${p.id === myId ? ' (YOU)' : ''}`;
-    list.appendChild(el);
+function updateMinimap(){
+  if(!miniCtx || !player) return;
+  miniCtx.clearRect(0, 0, 130, 130);
+  const scale = 130 / 200;
+  const cx = 65, cz = 65;
+  // Draw player
+  miniCtx.fillStyle = '#ef4444';
+  miniCtx.beginPath();
+  miniCtx.arc(cx + player.x * scale, cz + player.z * scale, 4, 0, Math.PI * 2);
+  miniCtx.fill();
+  // Remote players
+  miniCtx.fillStyle = '#facc15';
+  for(const rp of remotePlayers.values()){
+    miniCtx.beginPath();
+    miniCtx.arc(cx + rp.x * scale, cz + rp.z * scale, 3, 0, Math.PI * 2);
+    miniCtx.fill();
   }
+  // Zombies
+  miniCtx.fillStyle = '#22c55e';
+  for(const z of zombies){
+    if(z.dead) continue;
+    miniCtx.beginPath();
+    miniCtx.arc(cx + z.x * scale, cz + z.z * scale, 2, 0, Math.PI * 2);
+    miniCtx.fill();
+  }
+  // House
+  miniCtx.fillStyle = '#facc15';
+  miniCtx.fillRect(cx + (HOUSE.x - 5) * scale, cz + (HOUSE.z - 5) * scale, 10 * scale, 10 * scale);
 }
 
 function showBanner(title, color, sub){
@@ -1700,35 +2613,37 @@ function showBanner(title, color, sub){
   setTimeout(() => b.classList.remove('show'), 2200);
 }
 
-// ===== SHOP MODAL =====
+// ============================================================
+//  SHOP
+// ============================================================
 function openShop(){
-  if(!localPlayer) return;
-  if(!localPlayer.nearShop && phase === 'playing'){
-    SFX.err();
-    showBanner('TOO FAR', '#ef4444', 'Go to the SHOP building');
-    return;
-  }
+  if(phase !== 'playing' && phase !== 'shop') return;
   $('shopModal').classList.add('show');
   renderShop();
 }
-
 function renderShop(){
-  $('shopCoins').textContent = '$ ' + localPlayer.coins;
+  if(!player) return;
+  $('shopCoins').textContent = '$ ' + player.coins;
   const list = $('shopList');
   list.innerHTML = '';
-  for(const key of WKEYS){
-    const w = WEAPONS[key];
-    if(localPlayer.unlocked[key]) continue;
+
+  // Upgrades
+  const hdr = document.createElement('div');
+  hdr.className = 'shopHeader';
+  hdr.textContent = 'UPGRADES';
+  list.appendChild(hdr);
+  for(const u of UPGRADES){
+    const lv = upgLv[u.id] || 0;
+    const price = Math.ceil(u.base * Math.pow(u.mult, lv));
     const btn = document.createElement('button');
     btn.className = 'shopItem';
-    btn.innerHTML = `<span>${w.name} <small>(${w.dmg} dmg · ${w.mag} mag)</small></span><span class="price">$${w.cost}</span>`;
-    btn.disabled = localPlayer.coins < w.cost;
+    btn.innerHTML = `<span>${u.name} <small>Lv.${lv}</small></span><span class="price">$${price}</span>`;
+    btn.disabled = player.coins < price;
     btn.onclick = () => {
-      if(localPlayer.coins >= w.cost){
-        localPlayer.coins -= w.cost;
-        localPlayer.unlocked[key] = true;
-        localPlayer.magAmmo[key] = w.mag;
-        localPlayer.reserveAmmo[key] = w.startReserve;
+      if(player.coins >= price){
+        player.coins -= price;
+        upgLv[u.id] = lv + 1;
+        applyUpgrade(u.id);
         SFX.buy();
         renderShop();
         updateHUD();
@@ -1736,17 +2651,25 @@ function renderShop(){
     };
     list.appendChild(btn);
   }
+
+  // Weapons
+  const hdr2 = document.createElement('div');
+  hdr2.className = 'shopHeader';
+  hdr2.textContent = 'WEAPONS';
+  list.appendChild(hdr2);
   for(const key of WKEYS){
-    if(!localPlayer.unlocked[key]) continue;
     const w = WEAPONS[key];
+    if(player.unlocked[key]) continue;
     const btn = document.createElement('button');
     btn.className = 'shopItem';
-    btn.innerHTML = `<span>${w.name} ammo +${w.ammoPack}</span><span class="price">$${w.ammoPrice}</span>`;
-    btn.disabled = localPlayer.coins < w.ammoPrice;
+    btn.innerHTML = `<span>${w.name} <small>${w.dmg} dmg</small></span><span class="price">$${w.cost}</span>`;
+    btn.disabled = player.coins < w.cost;
     btn.onclick = () => {
-      if(localPlayer.coins >= w.ammoPrice){
-        localPlayer.coins -= w.ammoPrice;
-        localPlayer.reserveAmmo[key] += w.ammoPack;
+      if(player.coins >= w.cost){
+        player.coins -= w.cost;
+        player.unlocked[key] = true;
+        player.magAmmo[key] = w.mag;
+        player.reserveAmmo[key] = w.startReserve;
         SFX.buy();
         renderShop();
         updateHUD();
@@ -1754,43 +2677,104 @@ function renderShop(){
     };
     list.appendChild(btn);
   }
-  // Health pack
-  const hpBtn = document.createElement('button');
-  hpBtn.className = 'shopItem';
-  hpBtn.innerHTML = `<span>❤️ Health Pack (+50 HP)</span><span class="price">$80</span>`;
-  hpBtn.disabled = localPlayer.coins < 80 || localPlayer.hp >= localPlayer.maxHp;
-  hpBtn.onclick = () => {
-    if(localPlayer.coins >= 80 && localPlayer.hp < localPlayer.maxHp){
-      localPlayer.coins -= 80;
-      localPlayer.hp = Math.min(localPlayer.maxHp, localPlayer.hp + 50);
-      SFX.buy();
-      renderShop();
-      updateHUD();
-    }
-  };
-  list.appendChild(hpBtn);
+
+  // Ammo
+  const hdr3 = document.createElement('div');
+  hdr3.className = 'shopHeader';
+  hdr3.textContent = 'AMMO';
+  list.appendChild(hdr3);
+  for(const key of WKEYS){
+    if(!player.unlocked[key]) continue;
+    const w = WEAPONS[key];
+    const btn = document.createElement('button');
+    btn.className = 'shopItem';
+    btn.innerHTML = `<span>${w.name} +${w.ammoPack}</span><span class="price">$${w.ammoPrice}</span>`;
+    btn.disabled = player.coins < w.ammoPrice;
+    btn.onclick = () => {
+      if(player.coins >= w.ammoPrice){
+        player.coins -= w.ammoPrice;
+        player.reserveAmmo[key] += w.ammoPack;
+        SFX.buy();
+        renderShop();
+        updateHUD();
+      }
+    };
+    list.appendChild(btn);
+  }
+
+  // Food
+  const hdr4 = document.createElement('div');
+  hdr4.className = 'shopHeader';
+  hdr4.textContent = 'FOOD';
+  list.appendChild(hdr4);
+  for(const f of FOOD_SHOP){
+    const btn = document.createElement('button');
+    btn.className = 'shopItem';
+    btn.innerHTML = `<span>${f.name}</span><span class="price">$${f.price}</span>`;
+    btn.disabled = player.coins < f.price;
+    btn.onclick = () => {
+      if(player.coins >= f.price){
+        player.coins -= f.price;
+        player.food[f.id] = (player.food[f.id] || 0) + 1;
+        SFX.buy();
+        renderShop();
+        updateHUD();
+      }
+    };
+    list.appendChild(btn);
+  }
+
+  // Door repair
+  if(door && door.broken){
+    const hdr5 = document.createElement('div');
+    hdr5.className = 'shopHeader';
+    hdr5.textContent = 'REPAIR';
+    list.appendChild(hdr5);
+    const btn = document.createElement('button');
+    btn.className = 'shopItem';
+    btn.innerHTML = `<span>Repair Door</span><span class="price">$250</span>`;
+    btn.disabled = player.coins < 250;
+    btn.onclick = () => {
+      if(player.coins >= 250){
+        player.coins -= 250;
+        repairDoor();
+        SFX.buy();
+        renderShop();
+        updateHUD();
+      }
+    };
+    list.appendChild(btn);
+  }
 }
 
-// ===== INPUT =====
+function applyUpgrade(id){
+  if(id === 'dmg') player.dmgMult *= 1.15;
+  else if(id === 'rate') player.rateMult *= 0.88;
+  else if(id === 'speed') player.speed *= 1.08;
+  else if(id === 'hp'){ player.maxHp += 20; player.hp += 20; }
+  else if(id === 'reload') player.reloadMult *= 0.85;
+  else if(id === 'mag') player.magMult *= 1.25;
+}
+
+// ============================================================
+//  INPUT
+// ============================================================
 function setupInput(){
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     keys[k] = true;
     if(k === 'r') startReload();
-    if(k === ' ' && localPlayer && localPlayer.dashCd <= 0){
-      localPlayer.dashT = 0.25;
-      localPlayer.dashCd = 1.5;
+    if(k === ' ' && player && player.dashCd <= 0){
+      player.dashT = 0.25;
+      player.dashCd = 1.5;
+      SFX.dash();
     }
-    if(k === 'e' && localPlayer && localPlayer.nearShop){
-      openShop();
-    }
-    if(k === 'b' && localPlayer){
-      openShop();
-    }
-    if(e.key === '1' && localPlayer && localPlayer.unlocked.pistol) localPlayer.weapon = 'pistol';
-    if(e.key === '2' && localPlayer && localPlayer.unlocked.smg) localPlayer.weapon = 'smg';
-    if(e.key === '3' && localPlayer && localPlayer.unlocked.shotgun) localPlayer.weapon = 'shotgun';
-    if(e.key === '4' && localPlayer && localPlayer.unlocked.rifle) localPlayer.weapon = 'rifle';
+    if(k === 'f') doAction();
+    if(k === 'b') openShop();
+    if(e.key === '1' && player && player.unlocked.pistol) player.weapon = 'pistol';
+    if(e.key === '2' && player && player.unlocked.smg) player.weapon = 'smg';
+    if(e.key === '3' && player && player.unlocked.shotgun) player.weapon = 'shotgun';
+    if(e.key === '4' && player && player.unlocked.rifle) player.weapon = 'rifle';
   });
   addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
   addEventListener('mousemove', e => {
@@ -1835,7 +2819,7 @@ function setupInput(){
       }
     }, { passive: false });
 
-    addEventListener('touchend', e => {
+    const endJoy = e => {
       for(const t of e.changedTouches){
         if(t.identifier === joyId){
           joyActive = false;
@@ -1844,17 +2828,9 @@ function setupInput(){
           joyKnob.style.opacity = '0';
         }
       }
-    });
-    addEventListener('touchcancel', e => {
-      for(const t of e.changedTouches){
-        if(t.identifier === joyId){
-          joyActive = false;
-          joyId = null;
-          joyX = 0; joyY = 0;
-          joyKnob.style.opacity = '0';
-        }
-      }
-    });
+    };
+    addEventListener('touchend', endJoy);
+    addEventListener('touchcancel', endJoy);
 
     $('btnFire').addEventListener('touchstart', e => { e.preventDefault(); firing = true; });
     $('btnFire').addEventListener('touchend', e => { e.preventDefault(); firing = false; });
@@ -1862,198 +2838,581 @@ function setupInput(){
     $('btnReload').addEventListener('touchstart', e => { e.preventDefault(); startReload(); });
     $('btnDash').addEventListener('touchstart', e => {
       e.preventDefault();
-      if(localPlayer && localPlayer.dashCd <= 0){
-        localPlayer.dashT = 0.25;
-        localPlayer.dashCd = 1.5;
+      if(player && player.dashCd <= 0){
+        player.dashT = 0.25;
+        player.dashCd = 1.5;
+        SFX.dash();
       }
     });
-
-    $('btnShop').addEventListener('touchstart', e => { e.preventDefault(); openShop(); });
-
-    const wpnBtn = $('btnWeapon');
-    if(isMobile) wpnBtn.style.display = 'flex';
-    wpnBtn.addEventListener('touchstart', e => {
+    $('btnSwap').addEventListener('touchstart', e => {
       e.preventDefault();
-      if(!localPlayer) return;
-      const unlocked = WKEYS.filter(k => localPlayer.unlocked[k]);
+      if(!player) return;
+      const unlocked = WKEYS.filter(k => player.unlocked[k]);
       if(unlocked.length < 2) return;
-      const idx = unlocked.indexOf(localPlayer.weapon);
-      localPlayer.weapon = unlocked[(idx + 1) % unlocked.length];
-      SFX.reload();
+      const idx = unlocked.indexOf(player.weapon);
+      player.weapon = unlocked[(idx + 1) % unlocked.length];
       updateHUD();
     });
+    $('btnAction').addEventListener('touchstart', e => { e.preventDefault(); doAction(); });
   }
 }
 
-// ===== WAVE SYSTEM =====
-function startWaveHost(){
-  if(waveCheckInterval) clearInterval(waveCheckInterval);
-  const count = 5 + wave * 2;
-  const types = ['walker'];
-  if(wave >= 3) types.push('runner');
-  if(wave >= 5) types.push('brute');
-  if(wave % 5 === 0) types.push('boss');
-
-  for(let i = 0; i < count; i++){
-    spawnQueue.push({ t: i * 300, type: types[Math.floor(Math.random() * types.length)] });
+// ============================================================
+//  GAME OVER / START
+// ============================================================
+function gameOver(){
+  phase = 'gameover';
+  SFX.gameover();
+  $('gameOver').classList.add('show');
+  $('goStats').innerHTML = `Wave: ${wave}<br>Kills: ${kills}<br>Coins: $${player ? player.coins : 0}`;
+  if(isOnline && mqttClient){
+    // Leave
   }
-  if(mqttClient && mqttClient.connected && !isSolo){
-    mqttPublish(roomTopic(roomCode, 'all'), { type: 'waveUpdate', wave });
-  }
-  showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
-  updateHUD();
-
-  const processQueue = () => {
-    if(spawnQueue.length === 0) return;
-    const item = spawnQueue.shift();
-    setTimeout(() => {
-      if(phase === 'playing'){
-        spawnZombie(item.type);
-        processQueue();
-      }
-    }, item.t);
-  };
-  processQueue();
-
-  waveCheckInterval = setInterval(() => {
-    if(phase !== 'playing'){ clearInterval(waveCheckInterval); return; }
-    const alive = Array.from(zombies.values()).filter(z => !z.dead).length;
-    const pending = spawnQueue.length;
-    if(alive === 0 && pending === 0){
-      clearInterval(waveCheckInterval);
-      wave++;
-      updateHUD();
-      if(mqttClient && mqttClient.connected && !isSolo){
-        mqttPublish(roomTopic(roomCode, 'all'), { type: 'waveUpdate', wave });
-      }
-      showBanner('WAVE ' + wave, '#ffd24d', 'Get ready!');
-      setTimeout(() => { if(phase === 'playing') startWaveHost(); }, 3000);
-    }
-  }, 1000);
 }
 
-// ===== MAIN LOOP =====
+// ============================================================
+//  MAIN LOOP
+// ============================================================
 function animate(){
   requestAnimationFrame(animate);
+  if(!renderer) return;
   const dt = Math.min(clock.getDelta(), 0.05);
-  if(phase === 'playing'){
-    updateAim();
-    updateLocalPlayer(dt);
-    if(isHost || isSolo) updateZombiesHost(dt);
-    updateZombiesVisual();
-    for(const p of players.values()){
-      if(p.isLocal) continue;
-      if(p.targetX !== undefined){
-        p.x += (p.targetX - p.x) * 0.2;
-        p.z += (p.targetZ - p.z) * 0.2;
-        if(p.mesh){
-          p.mesh.position.set(p.x, 0, p.z);
-          p.mesh.rotation.y = p.angle;
-        }
-      }
-    }
+  time += dt;
+
+  if(phase === 'playing' || phase === 'shop'){
+    updatePlayer(dt);
+    updateZombies(dt);
+    updateCoins(dt);
+    updatePickups(dt);
+    updateHerbs(dt);
+    updateFarm(dt);
+    updateLake(dt);
+    updateCat(dt);
+    updateDoor(dt);
+    updateDayNight(dt);
+    updateFireflies(dt);
+    updateAmbientParticles(dt);
     updateTracers(dt);
+    updateBlood(dt);
+    updateDmgNumbers(dt);
+    updateCombo(dt);
+    updateWaves(dt);
     updateCamera(dt);
+
+    // Screen effects
+    if(dmgFlashV > 0){
+      dmgFlashV -= dt * 3;
+      $('dmgFlash').style.opacity = Math.max(0, dmgFlashV);
+    }
+    if(shakeT > 0) shakeT -= dt;
+
+    // Network
+    if(isOnline) updateNetwork(dt);
+
+    // HUD update
     updateHUD();
+    updateMinimap();
   }
-  if(isHost || isSolo) hostNetTick();
-  else clientNetTick();
   renderer.render(scene, camera);
 }
 
-// ===== LOBBY ACTIONS =====
-function setLobbyStatus(text, cls){
-  const el = $('lobbyStatus');
-  el.textContent = text;
+function updateCamera(dt){
+  if(!player) return;
+  const tx = player.x, tz = player.z;
+  const camY = 16.5 + camInsideK * 2;
+  const camZ = tz + 17;
+  camera.position.x += (tx - camera.position.x) * Math.min(1, dt * 6);
+  camera.position.y += (camY - camera.position.y) * Math.min(1, dt * 6);
+  camera.position.z += (camZ - camera.position.z) * Math.min(1, dt * 6);
+  camera.lookAt(tx, 0.6, tz);
+  if(shakeT > 0){
+    const s = shakeT * 0.5;
+    camera.position.x += (Math.random() - 0.5) * s;
+    camera.position.y += (Math.random() - 0.5) * s;
+  }
+  // Inside house camera adjustment
+  const inside = inHouse(player.x, player.z);
+  camInsideK += ((inside ? 1 : 0) - camInsideK) * Math.min(1, dt * 3);
+}
+
+// ============================================================
+//  NETWORK (MQTT — Server "پاتریک")
+// ============================================================
+function mqttPublish(obj){
+  if(!mqttClient || !mqttClient.connected) return;
+  try { mqttClient.publish(TOPIC_GAME, JSON.stringify(obj)); } catch(e){}
+}
+
+function setupMQTT(isHostCandidate){
+  return new Promise((resolve, reject) => {
+    if(mqttClient){ try { mqttClient.end(true); } catch(e){} mqttClient = null; }
+    const clientId = 'patrick_' + myId;
+    mqttClient = mqtt.connect(MQTT_BROKER, { clientId, clean: true, connectTimeout: 8000, reconnectPeriod: 0 });
+
+    let connected = false;
+    const timeout = setTimeout(() => {
+      if(!connected){ reject(new Error('timeout')); }
+    }, 10000);
+
+    mqttClient.on('connect', () => {
+      connected = true;
+      clearTimeout(timeout);
+      mqttClient.subscribe(TOPIC_GAME, { qos: 0 });
+      mqttClient.subscribe(TOPIC_HOST, { qos: 0 });
+      // Wait 1.5s to see if host exists
+      setTimeout(() => {
+        if(isHostCandidate){
+          if(!hostId || hostId === myId){
+            // Become host
+            hostId = myId;
+            isHost = true;
+            try { mqttClient.publish(TOPIC_HOST, myId, { retain: true }); } catch(e){}
+            mqttPublish({ type: 'host_announce', hostId: myId });
+            setTimeout(() => {
+              if(hostId === myId) resolve('host');
+              else resolve('client');
+            }, 600);
+          } else {
+            isHost = false;
+            resolve('client');
+          }
+        } else {
+          resolve('client');
+        }
+      }, 1500);
+    });
+
+    mqttClient.on('message', (topic, payload) => {
+      const str = payload.toString();
+      if(topic === TOPIC_HOST){
+        if(str === '') hostId = null;
+        else hostId = str;
+        return;
+      }
+      try {
+        const data = JSON.parse(str);
+        handleNetMessage(data);
+      } catch(e){}
+    });
+
+    mqttClient.on('error', err => {
+      if(!connected){ clearTimeout(timeout); reject(err); }
+      console.error('MQTT:', err);
+    });
+  });
+}
+
+function handleNetMessage(data){
+  if(!data || !data.type) return;
+
+  // Don't process our own messages
+  if(data.pid === myId) return;
+
+  // Host receives
+  if(isHost){
+    if(data.type === 'join_request'){
+      // Send full state
+      setTimeout(() => {
+        mqttPublish({
+          type: 'welcome',
+          hostId: myId,
+          wave, kills,
+          zombies: zombies.filter(z => !z.dead).map(z => ({ id: z.id, ztype: z.type, x: z.x, z: z.z, hp: z.hp })),
+          coins: coins.map(c => ({ x: c.x, z: c.z, value: c.value })),
+          players: Array.from(remotePlayers.values()).map(p => ({ pid: p.pid, x: p.x, z: p.z, angle: p.angle, skin: p.skin, name: p.name, hp: p.hp }))
+        });
+      }, 300);
+    } else if(data.type === 'player_state'){
+      // Update remote player
+      if(!remotePlayers.has(data.pid)){
+        addRemotePlayer(data.pid, data.x, data.z, data.skin, data.name);
+      }
+      const rp = remotePlayers.get(data.pid);
+      if(rp){
+        rp.targetX = data.x; rp.targetZ = data.z;
+        rp.angle = data.angle;
+        rp.hp = data.hp;
+        rp.weapon = data.weapon;
+      }
+    } else if(data.type === 'hit_zombie'){
+      const z = zombies.find(z => z.id === data.id);
+      if(z && !z.dead) damageZombie(z, data.dmg, 0, 0);
+    } else if(data.type === 'shot'){
+      spawnTracer(data.x1, 1.3, data.z1, data.x2, 1.3, data.z2);
+    } else if(data.type === 'leave'){
+      removeRemotePlayer(data.pid);
+    }
+  }
+
+  // Client receives
+  if(!isHost){
+    if(data.type === 'host_announce'){
+      hostId = data.hostId;
+    } else if(data.type === 'welcome'){
+      hostId = data.hostId;
+      wave = data.wave || 1;
+      kills = data.kills || 0;
+      // Sync zombies
+      for(const z of zombies) scene.remove(z.mesh);
+      zombies.length = 0;
+      for(const zd of data.zombies || []){
+        addZombieFromNet(zd);
+      }
+      // Sync coins
+      for(const c of coins) scene.remove(c.mesh);
+      coins.length = 0;
+      for(const cd of data.coins || []){
+        addCoinFromNet(cd);
+      }
+      // Sync players
+      for(const pd of data.players || []){
+        if(pd.pid !== myId){
+          if(!remotePlayers.has(pd.pid)) addRemotePlayer(pd.pid, pd.x, pd.z, pd.skin, pd.name);
+          const rp = remotePlayers.get(pd.pid);
+          rp.targetX = pd.x; rp.targetZ = pd.z; rp.angle = pd.angle;
+        }
+      }
+      updateHUD();
+    } else if(data.type === 'zombie_spawn'){
+      addZombieFromNet(data);
+    } else if(data.type === 'zombie_kill'){
+      const z = zombies.find(z => z.id === data.id);
+      if(z){
+        z.dead = true;
+        setTimeout(() => { scene.remove(z.mesh); const i = zombies.indexOf(z); if(i>=0) zombies.splice(i,1); }, 1200);
+      }
+      if(typeof data.kills === 'number') kills = data.kills;
+      updateHUD();
+    } else if(data.type === 'player_state'){
+      if(!remotePlayers.has(data.pid)) addRemotePlayer(data.pid, data.x, data.z, data.skin, data.name);
+      const rp = remotePlayers.get(data.pid);
+      if(rp){
+        rp.targetX = data.x; rp.targetZ = data.z; rp.angle = data.angle; rp.hp = data.hp;
+      }
+    } else if(data.type === 'shot'){
+      spawnTracer(data.x1, 1.3, data.z1, data.x2, 1.3, data.z2);
+    } else if(data.type === 'wave_start'){
+      wave = data.wave;
+      showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
+      updateHUD();
+    } else if(data.type === 'coin_spawn'){
+      addCoinFromNet(data);
+    } else if(data.type === 'coin_collect'){
+      const idx = coins.findIndex(c => c.x === data.x && c.z === data.z);
+      if(idx >= 0){
+        scene.remove(coins[idx].mesh);
+        coins.splice(idx, 1);
+      }
+    } else if(data.type === 'leave'){
+      removeRemotePlayer(data.pid);
+    }
+  }
+
+  // Everyone
+  if(data.type === 'damage' && data.to === myId){
+    damagePlayer(data.dmg);
+  }
+  if(data.type === 'player_damage'){
+    damagePlayer(data.dmg);
+  }
+}
+
+function addRemotePlayer(pid, x, z, skinId, name){
+  if(remotePlayers.has(pid)) return;
+  const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
+  const parts = buildPlayer();
+  // Rebuild with remote skin color
+  parts.group.traverse(o => {
+    if(o.material && o.material.color && o.geometry && o.geometry.type === 'CylinderGeometry' && o.position.y > 1){
+      o.material.color.setHex(skin.color);
+    }
+  });
+  parts.group.position.set(x, 0, z);
+  scene.add(parts.group);
+  const label = makeLabelSprite(name, '#facc15');
+  label.position.set(0, 2.4, 0);
+  label.scale.set(2, 0.6, 1);
+  parts.group.add(label);
+  remotePlayers.set(pid, { pid, x, z, targetX: x, targetZ: z, angle: 0, hp: 100, skin: skinId, name, mesh: parts.group, parts });
+}
+
+function removeRemotePlayer(pid){
+  const rp = remotePlayers.get(pid);
+  if(rp && rp.mesh) scene.remove(rp.mesh);
+  remotePlayers.delete(pid);
+}
+
+function addZombieFromNet(zd){
+  if(zombies.find(z => z.id === zd.id)) return;
+  const md = buildZombieMesh(zd.ztype || zd.type);
+  md.group.position.set(zd.x, 0, zd.z);
+  scene.add(md.group);
+  zombies.push({
+    id: zd.id, type: zd.ztype || zd.type,
+    x: zd.x, z: zd.z, targetX: zd.x, targetZ: zd.z,
+    hp: zd.hp, maxHp: zd.hp, dead: false, deathT: 0,
+    mesh: md.group, parts: md, radius: 0.6, isClient: true,
+    phase: 0, attackT: 0, lunge: 0, flash: 0
+  });
+}
+
+function addCoinFromNet(cd){
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffcc33, metalness: 0.8, roughness: 0.3, emissive: 0x553300, emissiveIntensity: 0.7 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 10), mat);
+  m.rotation.z = Math.PI/2;
+  m.position.set(cd.x, 0.35, cd.z);
+  scene.add(m);
+  coins.push({ mesh: m, x: cd.x, z: cd.z, vx: 0, vz: 0, t: 0, value: cd.value || 5 });
+}
+
+let lastHostSyncT = 0, lastClientSyncT = 0;
+
+function updateNetwork(dt){
+  if(!mqttClient || !mqttClient.connected) return;
+  const now = performance.now();
+
+  if(isHost){
+    // Send full state every 200ms
+    if(now - lastHostSyncT > 200){
+      lastHostSyncT = now;
+      const zdata = zombies.filter(z => !z.dead).map(z => ({ id: z.id, ztype: z.type, x: z.x, z: z.z, hp: z.hp, angle: z.mesh.rotation.y }));
+      mqttPublish({ type: 'state_sync', zombies: zdata, kills, wave, hostId: myId });
+      // Sync coins
+      const cdata = coins.map(c => ({ x: c.x, z: c.z, value: c.value }));
+      mqttPublish({ type: 'coin_sync', coins: cdata });
+    }
+    // Host also sends its own player state
+    if(now - lastClientSyncT > 80 && player){
+      lastClientSyncT = now;
+      mqttPublish({
+        type: 'player_state', pid: myId,
+        x: player.x, z: player.z, angle: player.angle,
+        skin: player.skin, name: player.name, hp: player.hp, weapon: player.weapon
+      });
+    }
+    // Update remote players visually
+    for(const rp of remotePlayers.values()){
+      if(rp.targetX !== undefined){
+        rp.x += (rp.targetX - rp.x) * 0.25;
+        rp.z += (rp.targetZ - rp.z) * 0.25;
+        rp.mesh.position.set(rp.x, 0, rp.z);
+        rp.mesh.rotation.y = rp.angle;
+      }
+    }
+  } else {
+    // Client sends its own state
+    if(now - lastClientSyncT > 80 && player){
+      lastClientSyncT = now;
+      mqttPublish({
+        type: 'player_state', pid: myId,
+        x: player.x, z: player.z, angle: player.angle,
+        skin: player.skin, name: player.name, hp: player.hp, weapon: player.weapon
+      });
+    }
+    // Update remote players
+    for(const rp of remotePlayers.values()){
+      if(rp.targetX !== undefined){
+        rp.x += (rp.targetX - rp.x) * 0.25;
+        rp.z += (rp.targetZ - rp.z) * 0.25;
+        rp.mesh.position.set(rp.x, 0, rp.z);
+        rp.mesh.rotation.y = rp.angle;
+      }
+    }
+    // Update zombies from network (they were updated via state_sync handler)
+  }
+}
+
+// ============================================================
+//  MENU UI
+// ============================================================
+function buildSkinUI(){
+  const c = $('skins');
+  c.innerHTML = '';
+  SKINS.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'skin' + (i === 0 ? ' active' : '');
+    el.dataset.skin = s.id;
+    el.innerHTML = `<div class="swatch" style="background:#${s.color.toString(16).padStart(6,'0')}"></div><div class="name">${s.name}</div>`;
+    el.onclick = () => {
+      document.querySelectorAll('.skin').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+    };
+    c.appendChild(el);
+  });
+}
+buildSkinUI();
+
+function getSelectedSkin(){
+  const el = document.querySelector('.skin.active');
+  return el ? (SKINS.find(s => s.id === el.dataset.skin) || SKINS[0]) : SKINS[0];
+}
+
+function setStatus(msg, cls){
+  const el = $('status');
+  el.textContent = msg;
   el.className = 'show ' + (cls || '');
 }
 
-// SOLO MODE
+// Check server status (passive)
+function checkServerStatus(){
+  try {
+    const tempClient = mqtt.connect(MQTT_BROKER, { clientId: 'patrick_check_' + Math.random().toString(36).slice(2, 8), clean: true, connectTimeout: 5000, reconnectPeriod: 0 });
+    const t = setTimeout(() => { try { tempClient.end(true); } catch(e){} }, 6000);
+    let hostFound = false;
+    let playerCount = 0;
+    tempClient.on('connect', () => {
+      tempClient.subscribe(TOPIC_HOST, { qos: 0 });
+      tempClient.subscribe(TOPIC_GAME, { qos: 0 });
+    });
+    tempClient.on('message', (topic, payload) => {
+      const str = payload.toString();
+      if(topic === TOPIC_HOST && str){
+        hostFound = true;
+        $('serverCount').textContent = 'فعال · میزبان آنلاین';
+      }
+      if(topic === TOPIC_GAME){
+        try {
+          const d = JSON.parse(str);
+          if(d.type === 'player_state') playerCount++;
+        } catch(e){}
+      }
+    });
+    setTimeout(() => {
+      clearTimeout(t);
+      if(!hostFound){
+        $('serverCount').textContent = 'آماده · اولین نفر میزبان می‌شود';
+      }
+      try { tempClient.end(true); } catch(e){}
+    }, 3000);
+  } catch(e){
+    $('serverCount').textContent = 'خطا در اتصال';
+  }
+}
+checkServerStatus();
+
+// ============================================================
+//  START GAME
+// ============================================================
+function startGameCommon(){
+  phase = 'playing';
+  wave = 1; kills = 0;
+  dayFactor = 0; dayTargetFactor = 0; dayTimer = 0;
+  $('menu').style.display = 'none';
+  $('gameOver').classList.remove('show');
+  $('waitingBox').classList.remove('show');
+  updateHUD();
+}
+
 $('soloBtn').onclick = () => {
-  const name = ($('playerName').value.trim() || 'Survivor').slice(0, 16);
-  const skin = getSelectedSkin();
   SFX.init(); SFX.resume();
-  isSolo = true;
+  myName = ($('nameInput').value.trim() || 'بازمانده').slice(0, 16);
+  mySkin = getSelectedSkin();
+  isSoloMode = true;
+  isOnline = false;
   isHost = true;
-  phase = 'playing';
+  player = freshPlayer();
+  player.name = myName;
+  player.skin = mySkin.id;
   initThree();
-  const p = addPlayer(myId, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-  localPlayer = p;
+  // Update player mesh color if needed (already built with mySkin)
   setupInput();
-  $('lobby').style.display = 'none';
-  $('waitingOverlay').classList.remove('show');
-  $('startGameBtn').classList.remove('show');
-  updatePlayersHUD();
-  updateHUD();
+  if(!document.body.classList.contains('has-touch')) $('btnAction').style.display = 'none';
+  startGameCommon();
+  showBanner('تک‌نفره', '#2563eb', 'موفق باشی!');
   animate();
-  wave = 1; kills = 0;
-  showBanner('SOLO MODE', '#2563eb', 'Survive!');
-  startWaveHost();
+  startWave();
 };
 
-// HOST ROOM
-$('createRoomBtn').onclick = () => {
-  const name = ($('playerName').value.trim() || 'Survivor').slice(0, 16);
-  const skin = getSelectedSkin();
+$('onlineBtn').onclick = async () => {
   SFX.init(); SFX.resume();
-  isSolo = false;
-  isHost = true;
-  roomCode = generateRoomCode();
-  setLobbyStatus('Connecting to server...', 'ok');
+  myName = ($('nameInput').value.trim() || 'بازمانده').slice(0, 16);
+  mySkin = getSelectedSkin();
+  isSoloMode = false;
+  isOnline = true;
+  player = freshPlayer();
+  player.name = myName;
+  player.skin = mySkin.id;
+  setStatus('در حال اتصال به سرور پاتریک...', 'ok');
+  $('menu').style.display = 'none';
+  $('waitingBox').classList.add('show');
+  $('waitingTitle').textContent = 'در حال اتصال به پاتریک...';
+  $('waitingHint').textContent = '';
 
   initThree();
-  const p = addPlayer(myId, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-  localPlayer = p;
   setupInput();
   animate();
 
-  setupHostMQTT(roomCode);
-  setLobbyStatus('✅ Room created! Code: ' + roomCode, 'ok');
+  try {
+    const role = await setupMQTT(true);
+    if(role === 'host'){
+      isHost = true;
+      $('waitingTitle').textContent = '✅ شما میزبان سرور پاتریک هستید';
+      $('waitingHint').textContent = 'در حال شروع بازی...';
+      mqttPublish({ type: 'join_request', pid: myId });
+      setTimeout(() => {
+        startGameCommon();
+        showBanner('سرور پاتریک', '#22c55e', 'شما میزبان هستید!');
+        startWave();
+      }, 800);
+    } else {
+      isHost = false;
+      $('waitingTitle').textContent = '✅ متصل به سرور پاتریک';
+      $('waitingHint').textContent = 'در حال دریافت وضعیت بازی...';
+      mqttPublish({ type: 'join_request', pid: myId });
+      // Wait for welcome message
+      let welcomed = false;
+      const welcomeCheck = setInterval(() => {
+        if(wave >= 1 && phase === 'playing'){ welcomed = true; clearInterval(welcomeCheck); }
+      }, 200);
+      setTimeout(() => {
+        clearInterval(welcomeCheck);
+        // Start anyway with default state
+        startGameCommon();
+        showBanner('سرور پاتریک', '#22c55e', 'متصل شدی!');
+      }, 1500);
+    }
+  } catch(err){
+    console.error('Online error:', err);
+    setStatus('❌ اتصال به سرور پاتریک ناموفق. اینترنت را بررسی کنید.', 'err');
+    $('menu').style.display = 'flex';
+    $('waitingBox').classList.remove('show');
+    isOnline = false;
+  }
 };
 
-// JOIN ROOM
-$('joinRoomBtn').onclick = () => {
-  const name = ($('playerName').value.trim() || 'Survivor').slice(0, 16);
-  const skin = getSelectedSkin();
-  const code = $('roomInput').value.trim().toUpperCase();
-  if(code.length !== 6){ setLobbyStatus('Enter 6-char room code', 'error'); return; }
-  SFX.init(); SFX.resume();
-  isSolo = false;
-  isHost = false;
-  roomCode = code;
-  setLobbyStatus('Connecting to room ' + code + '...', 'ok');
+$('topShopBtn').onclick = openShop;
+$('nextWaveBtn').onclick = () => { $('shopModal').classList.remove('show'); };
+$('restartBtn').onclick = () => location.reload();
 
-  initThree();
-  const p = addPlayer(myId, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-  localPlayer = p;
-  setupInput();
-  animate();
-
-  setupClientMQTT(code);
+$('voiceBtn').onclick = async () => {
+  if(!micEnabled){
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micEnabled = true;
+      $('voiceBtn').textContent = '🎤 ON';
+      $('voiceBtn').className = 'on';
+    } catch(e){
+      showBanner('MIC DENIED', '#ef4444', '');
+    }
+  } else {
+    const t = micStream && micStream.getAudioTracks()[0];
+    if(t){
+      t.enabled = !t.enabled;
+      if(t.enabled){ $('voiceBtn').textContent = '🎤 ON'; $('voiceBtn').className = 'on'; }
+      else { $('voiceBtn').textContent = '🎤 MUTED'; $('voiceBtn').className = 'muted'; }
+    }
+  }
 };
-
-// START GAME (Host only)
-$('startGameBtn').onclick = () => {
-  if(!isHost || isSolo) return;
-  $('waitingOverlay').classList.remove('show');
-  $('startGameBtn').classList.remove('show');
-  phase = 'playing';
-  wave = 1; kills = 0;
-  updateHUD();
-  mqttPublish(roomTopic(roomCode, 'all'), { type: 'gameStart', wave: 1 });
-  showBanner('WAVE 1', '#ef4444', 'Survive!');
-  startWaveHost();
-};
-
-$('closeShopBtn').onclick = () => $('shopModal').classList.remove('show');
 
 addEventListener('beforeunload', () => {
-  if(hostAliveInterval) clearInterval(hostAliveInterval);
-  if(waveCheckInterval) clearInterval(waveCheckInterval);
-  if(mqttClient){ try { mqttClient.end(true); } catch(e){} }
+  if(mqttClient){ try { mqttClient.publish(TOPIC_GAME, JSON.stringify({ type: 'leave', pid: myId })); } catch(e){} }
+  if(micStream) micStream.getTracks().forEach(t => t.stop());
+  if(isHost && mqttClient){ try { mqttClient.publish(TOPIC_HOST, '', { retain: true }); } catch(e){} }
 });
 
-console.log('DEAD ZONE — MQTT Edition loaded. SHOP at (' + SHOP_DEF.x + ',' + SHOP_DEF.z + ')');
+console.log('DEAD ZONE — Patrick Server loaded');
+console.log('سرور آنلاین: پاتریک');
+console.log('Solo: 🎮 · Online: 🌐');
 </script>
 </body>
   </html>
