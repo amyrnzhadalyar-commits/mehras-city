@@ -4,31 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="screen-orientation" content="landscape">
-<meta name="x5-orientation" content="landscape">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<title>DEAD ZONE — Multiplayer Zombie Survival</title>
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<title>DEAD ZONE — Multiplayer</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
-  margin:0;padding:0;
-  width:100%;height:100%;
-  height:100dvh;
-  overflow:hidden;
-  background:#030408;
-  font-family:system-ui,-apple-system,sans-serif;
-  color:#fff;
-  user-select:none;
-  -webkit-user-select:none;
-  touch-action:none;
-  position:fixed;
-  inset:0;
-}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#030408;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;position:fixed;inset:0}
 canvas#game{display:block;width:100vw;height:100dvh;touch-action:none}
 
-/* ===== LOBBY ===== */
-#lobby{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(3,4,8,.97);padding:16px;overflow:auto;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+/* LOBBY */
+#lobby{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(3,4,8,.97);padding:16px;overflow:auto}
 .card{background:#0d1118;border:1px solid rgba(255,255,255,.16);border-radius:16px;max-width:520px;width:100%;padding:20px;max-height:92vh;overflow:auto}
 h1{margin:0 0 6px;font-size:clamp(28px,8vw,44px);font-weight:900;letter-spacing:3px;background:linear-gradient(180deg,#fff,#ff5555 60%,#7a1010);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
 .sub{color:#94a3b8;font-size:13px;margin:0 0 14px;text-align:center}
@@ -47,14 +32,14 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .btn-primary{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff}
 .btn-secondary{background:linear-gradient(180deg,#16a34a,#15803d);color:#fff}
 .divider{text-align:center;color:#64748b;font-size:11px;margin:12px 0;font-weight:700;letter-spacing:2px}
-#lobbyStatus{margin-top:12px;padding:10px;border-radius:8px;background:rgba(0,0,0,.5);font-size:12px;text-align:center;display:none}
+#lobbyStatus{margin-top:12px;padding:10px;border-radius:8px;background:rgba(0,0,0,.5);font-size:12px;text-align:center;display:none;line-height:1.5}
 #lobbyStatus.show{display:block}
 #lobbyStatus.error{background:rgba(220,38,38,.2);color:#fca5a5}
 #lobbyStatus.ok{background:rgba(34,197,94,.2);color:#86efac}
-#roomCode{font-family:monospace;font-size:18px;font-weight:900;letter-spacing:3px;color:#facc15;background:rgba(0,0,0,.5);padding:10px;border-radius:8px;text-align:center;margin:10px 0}
+#roomCode{font-family:monospace;font-size:24px;font-weight:900;letter-spacing:4px;color:#facc15;background:rgba(0,0,0,.5);padding:14px;border-radius:8px;text-align:center;margin:10px 0;user-select:all;-webkit-user-select:all}
 
-/* ===== HUD ===== */
-#hud{position:fixed;inset:0;pointer-events:none;z-index:10;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 #hpWrap{position:absolute;left:14px;top:14px;width:180px;height:16px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.3);border-radius:8px;overflow:hidden}
 #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .15s}
 #waveTxt{position:absolute;left:14px;top:38px;font-size:12px;font-weight:800;color:#ffd24d;text-shadow:0 2px 4px #000}
@@ -63,44 +48,31 @@ button:disabled{opacity:.35;cursor:not-allowed}
 #playersTxt{position:absolute;right:14px;top:44px;font-size:11px;color:#cbd5e1;text-align:right;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px}
 #weaponTxt{position:absolute;right:14px;bottom:14px;font-size:13px;font-weight:800;color:#e2e8f0;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2)}
 #reloadTxt{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);font-size:12px;font-weight:900;color:#ffb020;display:none;text-shadow:0 2px 4px #000;letter-spacing:1px}
-#voiceBtn{
-  position:absolute;
-  right:14px;
-  top:74px;
-  pointer-events:auto;
-  padding:7px 12px;
-  border-radius:8px;
-  border:1px solid rgba(255,255,255,.25);
-  background:rgba(0,0,0,.65);
-  color:#fff;
-  font-size:11px;
-  font-weight:800;
-  cursor:pointer;
-  width:auto;
-  letter-spacing:.5px;
-}
+#voiceBtn{position:absolute;right:14px;top:74px;pointer-events:auto;padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;cursor:pointer;width:auto;letter-spacing:.5px}
 #voiceBtn.on{background:rgba(34,197,94,.85);border-color:#22c55e}
 #voiceBtn.muted{background:rgba(220,38,38,.85);border-color:#ef4444}
+#shopPrompt{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);background:rgba(0,0,0,.9);padding:12px 24px;border-radius:12px;border:2px solid #facc15;color:#facc15;font-weight:900;font-size:14px;letter-spacing:1px;display:none;text-shadow:0 2px 4px #000;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 10px rgba(250,204,21,.5)}50%{box-shadow:0 0 20px rgba(250,204,21,.9)}}
 
 #banner{position:fixed;top:26%;left:50%;transform:translate(-50%,-10px) scale(.9);z-index:30;pointer-events:none;text-align:center;opacity:0;transition:all .35s;background:rgba(0,0,0,.78);padding:12px 26px;border-radius:12px;border:1px solid rgba(255,255,255,.25);max-width:88vw}
 #banner.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .bTitle{font-size:clamp(20px,5vw,30px);font-weight:900;letter-spacing:2px;text-shadow:0 2px 8px #000}
 .bSub{font-size:12px;color:#cbd5e1;margin-top:3px}
 
-/* ===== TOUCH ===== */
-#touch{display:none;position:fixed;inset:0;z-index:12;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* TOUCH */
+#touch{display:none;position:fixed;inset:0;z-index:12;pointer-events:none}
 body.has-touch #touch{display:block}
-#joyBase{position:fixed;left:26px;bottom:calc(34px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.3);pointer-events:none}
+#joyBase{position:fixed;left:26px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.3);pointer-events:none}
 #joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none;opacity:0}
 .tbtn{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.5);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);font-size:11px;text-transform:uppercase;width:auto;font-family:inherit;letter-spacing:.5px}
 .tbtn:active{transform:scale(.92)}
-#btnFire{right:22px;bottom:calc(34px + env(safe-area-inset-bottom));width:86px;height:86px;font-size:15px;background:rgba(220,38,38,.75)}
-#btnReload{right:118px;bottom:calc(40px + env(safe-area-inset-bottom));width:56px;height:56px;background:rgba(37,99,235,.75)}
-#btnDash{right:30px;bottom:calc(132px + env(safe-area-inset-bottom));width:56px;height:56px;background:rgba(6,182,212,.75)}
-#btnShop{right:14px;bottom:calc(200px + env(safe-area-inset-bottom));width:56px;height:56px;background:rgba(250,204,21,.85);color:#000;display:none}
-#btnWeapon{right:14px;bottom:calc(264px + env(safe-area-inset-bottom));width:56px;height:56px;background:rgba(168,85,247,.85);display:none}
+#btnFire{right:22px;bottom:34px;width:86px;height:86px;font-size:15px;background:rgba(220,38,38,.75)}
+#btnReload{right:118px;bottom:40px;width:56px;height:56px;background:rgba(37,99,235,.75)}
+#btnDash{right:30px;bottom:132px;width:56px;height:56px;background:rgba(6,182,212,.75)}
+#btnShop{right:14px;bottom:200px;width:56px;height:56px;background:rgba(250,204,21,.9);color:#000;display:none}
+#btnWeapon{right:14px;bottom:264px;width:56px;height:56px;background:rgba(168,85,247,.85);display:none}
 
-/* ===== WAITING ===== */
+/* WAITING */
 #waitingOverlay{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);text-align:center;padding:20px}
 #waitingOverlay.show{display:flex}
 #waitingOverlay .card{max-width:420px}
@@ -111,10 +83,10 @@ body.has-touch #touch{display:block}
 #voiceBtn2.on{background:linear-gradient(180deg,#22c55e,#16a34a)}
 #voiceBtn2.muted{background:linear-gradient(180deg,#dc2626,#991b1b)}
 
-#startGameBtn{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;padding:14px 40px;font-size:16px;display:none;background:linear-gradient(180deg,#16a34a,#15803d);color:#fff;border-radius:12px;border:0;font-weight:900;cursor:pointer;letter-spacing:1px;width:auto}
+#startGameBtn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:14px 40px;font-size:16px;display:none;background:linear-gradient(180deg,#16a34a,#15803d);color:#fff;border-radius:12px;border:0;font-weight:900;cursor:pointer;letter-spacing:1px;width:auto}
 #startGameBtn.show{display:block}
 
-/* ===== SHOP ===== */
+/* SHOP */
 .shopModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.94);padding:16px}
 .shopModal.show{display:flex}
 .shopModal .card{max-width:520px}
@@ -122,7 +94,7 @@ body.has-touch #touch{display:block}
 .shopItem:disabled{opacity:.35;cursor:not-allowed}
 .shopItem .price{color:#4ade80;font-weight:900}
 
-/* ===== GAME OVER ===== */
+/* GAME OVER */
 #gameOver{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);padding:16px;text-align:center}
 #gameOver.show{display:flex}
 #gameOver h1{font-size:clamp(34px,9vw,50px);margin:0 0 10px;color:#ef4444;letter-spacing:3px;font-weight:900}
@@ -132,9 +104,9 @@ body.has-touch #touch{display:block}
   #hpWrap{width:140px}
   #btnFire{width:76px;height:76px;font-size:13px}
   #btnReload{width:50px;height:50px;right:106px}
-  #btnDash{width:50px;height:50px;right:26px;bottom:calc(120px + env(safe-area-inset-bottom))}
-  #btnShop{width:50px;height:50px;bottom:calc(180px + env(safe-area-inset-bottom))}
-  #btnWeapon{width:50px;height:50px;bottom:calc(240px + env(safe-area-inset-bottom))}
+  #btnDash{width:50px;height:50px;right:26px;bottom:120px}
+  #btnShop{width:50px;height:50px;bottom:180px}
+  #btnWeapon{width:50px;height:50px;bottom:240px}
 }
 </style>
 </head>
@@ -144,7 +116,7 @@ body.has-touch #touch{display:block}
 <div id="lobby">
   <div class="card">
     <h1>DEAD ZONE</h1>
-    <div class="sub">Multiplayer Zombie Survival · 10 Players · 3 Houses · 5 Farms</div>
+    <div class="sub">Multiplayer Zombie Survival · 10 Players · 3 Houses · 5 Farms · Shop</div>
     <div class="row">
       <label>Your Name</label>
       <input type="text" id="playerName" placeholder="Enter your name" maxlength="16" value="Survivor">
@@ -159,7 +131,7 @@ body.has-touch #touch{display:block}
     </div>
     <div class="row">
       <label>Room Code</label>
-      <input type="text" id="roomInput" placeholder="e.g. DZ-ABC123" maxlength="12" style="text-transform:uppercase">
+      <input type="text" id="roomInput" placeholder="6-char code e.g. ABC234" maxlength="6" style="text-transform:uppercase;letter-spacing:3px;font-family:monospace;font-size:16px">
     </div>
     <div class="row">
       <button id="joinRoomBtn" class="btn-secondary">🚪 JOIN ROOM</button>
@@ -181,6 +153,7 @@ body.has-touch #touch{display:block}
   <div id="weaponTxt">PISTOL · 12</div>
   <div id="reloadTxt">RELOADING...</div>
   <button id="voiceBtn">🎤 OFF</button>
+  <div id="shopPrompt">🛒 PRESS E TO OPEN SHOP</div>
 </div>
 <div id="banner"></div>
 
@@ -232,12 +205,9 @@ body.has-touch #touch{display:block}
 <script>
 'use strict';
 
-// ============================================================
-//  CONFIG
-// ============================================================
+// ===== CONFIG =====
 const MAP_HALF = 180;
 const BOUNDS_PLAYER = 160;
-const MAX_PLAYERS = 10;
 const SPAWN_RADIUS = 170;
 
 const SKINS = [
@@ -248,14 +218,14 @@ const SKINS = [
   { id:'s5', name:'Yellow',   color:0xb45309, accent:0x78350f },
   { id:'s6', name:'Purple',   color:0x7c3aed, accent:0x5b21b6 },
   { id:'s7', name:'Cyan',     color:0x0f766e, accent:0x115e59 },
-  { id:'s8', name:'Pink',     color:0x9f1239, accent:0x831843 },
+  { id:'s8', name:'Pink',     color:0x9f1239, accent:0x831843 }
 ];
 
 const WEAPONS = {
-  pistol:  { name:'PISTOL',  dmg:26, rate:0.26,  mag:12, reload:1.0,  pellets:1, spread:0.015, range:40, cost:0,   startReserve:48 },
-  smg:     { name:'SMG',     dmg:15, rate:0.075, mag:30, reload:1.35, pellets:1, spread:0.055, range:34, cost:220, startReserve:60 },
-  shotgun: { name:'SHOTGUN', dmg:15, rate:0.75,  mag:6,  reload:1.7,  pellets:7, spread:0.20,  range:22, cost:380, startReserve:12 },
-  rifle:   { name:'RIFLE',   dmg:44, rate:0.22,  mag:20, reload:1.6,  pellets:1, spread:0.012, range:58, cost:620, startReserve:40 }
+  pistol:  { name:'PISTOL',  dmg:26, rate:0.26,  mag:12, reload:1.0,  pellets:1, spread:0.015, range:40, cost:0,   startReserve:48, ammoPack:24, ammoPrice:60 },
+  smg:     { name:'SMG',     dmg:15, rate:0.075, mag:30, reload:1.35, pellets:1, spread:0.055, range:34, cost:220, startReserve:60, ammoPack:60, ammoPrice:100 },
+  shotgun: { name:'SHOTGUN', dmg:15, rate:0.75,  mag:6,  reload:1.7,  pellets:7, spread:0.20,  range:22, cost:380, startReserve:12, ammoPack:12, ammoPrice:90 },
+  rifle:   { name:'RIFLE',   dmg:44, rate:0.22,  mag:20, reload:1.6,  pellets:1, spread:0.012, range:58, cost:620, startReserve:40, ammoPack:30, ammoPrice:110 }
 };
 const WKEYS = ['pistol','smg','shotgun','rifle'];
 
@@ -271,6 +241,7 @@ const FARM_DEFS = [
   { x: 100,  z: -90,  w: 14, h: 10 },
   { x: 0,    z: -110, w: 14, h: 10 }
 ];
+const SHOP_DEF = { x: 15, z: 40 };
 const FOREST = { x: 130, z: 130, radius: 40 };
 const LAKE   = { x: -130, z: -130, r: 30 };
 
@@ -278,20 +249,15 @@ const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const dist2D = (x1,z1,x2,z2) => Math.hypot(x1-x2, z1-z2);
 
-// ===== Device Detection =====
-const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
-if(isTouch){
-  document.body.classList.add('has-touch');
-  if(isTouch && screen.orientation && screen.orientation.lock){
-    try { screen.orientation.lock('landscape').catch(()=>{}); } catch(e){}
-  }
+if(isTouch) document.body.classList.add('has-touch');
+if(isMobile && screen.orientation && screen.orientation.lock){
+  try { screen.orientation.lock('landscape').catch(()=>{}); } catch(e){}
 }
 
-// ============================================================
-//  STATE
-// ============================================================
+// ===== STATE =====
 let scene, camera, renderer, clock;
 let sun, hemi, moonLight;
 let aimRing;
@@ -319,10 +285,15 @@ let micEnabled = false;
 let audioElements = new Map();
 let spawnQueue = [];
 let joyActive = false, joyX = 0, joyY = 0, joyId = null, joyCX = 0, joyCY = 0;
+let lastHUD = { hp: -1, wave: -1, kills: -1, coins: -1, weapon: '', ammo: -1, reserve: -1 };
 
-// ============================================================
-//  SKIN UI
-// ============================================================
+// ===== LIBRARY CHECK =====
+window.addEventListener('load', () => {
+  if(typeof Peer === 'undefined') setLobbyStatus('❌ PeerJS failed to load. Check internet & refresh.', 'error');
+  if(typeof THREE === 'undefined') setLobbyStatus('❌ Three.js failed to load. Check internet & refresh.', 'error');
+});
+
+// ===== SKIN UI =====
 function buildSkinUI(){
   const c = $('skins');
   c.innerHTML = '';
@@ -341,28 +312,28 @@ function buildSkinUI(){
 buildSkinUI();
 function getSelectedSkin(){
   const el = document.querySelector('.skin.active');
-  return el ? SKINS.find(s => s.id === el.dataset.skin) : SKINS[0];
+  return el ? (SKINS.find(s => s.id === el.dataset.skin) || SKINS[0]) : SKINS[0];
 }
 
-// ============================================================
-//  SFX
-// ============================================================
+// ===== SFX =====
 const SFX = {
   ctx: null,
   init(){ if(!this.ctx){ try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } },
   resume(){ if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
   tone(type, f1, f2, dur, vol){
     if(!this.ctx) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f1, t);
-    if(f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.ctx.destination);
-    o.start(t); o.stop(t + dur + 0.03);
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f1, t);
+      if(f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch(e){}
   },
   shoot(){ this.tone('square', 420, 90, 0.09, 0.12); },
   hit(){ this.tone('triangle', 200, 100, 0.05, 0.07); },
@@ -371,12 +342,12 @@ const SFX = {
   coin(){ this.tone('sine', 1000, 1500, 0.08, 0.06); },
   reload(){ this.tone('square', 300, 200, 0.05, 0.06); },
   buy(){ this.tone('sine', 900, 1350, 0.12, 0.09); },
+  err(){ this.tone('sawtooth', 200, 100, 0.15, 0.1); }
 };
 
-// ============================================================
-//  THREE.JS INIT
-// ============================================================
+// ===== THREE INIT =====
 function initThree(){
+  if(renderer) return; // already initialized
   clock = new THREE.Clock();
   renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !isMobile });
   renderer.setSize(innerWidth, innerHeight);
@@ -426,9 +397,7 @@ function initThree(){
   scene.add(aimRing);
 
   addEventListener('resize', onResize);
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize', onResize);
-  }
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
   setTimeout(onResize, 200);
 }
 
@@ -441,9 +410,7 @@ function onResize(){
   camera.updateProjectionMatrix();
 }
 
-// ============================================================
-//  WORLD
-// ============================================================
+// ===== WORLD =====
 function buildWorld(){
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(MAP_HALF * 2, MAP_HALF * 2),
@@ -453,7 +420,6 @@ function buildWorld(){
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Border walls
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1016, roughness: 0.95 });
   for(let i = 0; i < 80; i++){
     const a = i / 80 * Math.PI * 2;
@@ -465,11 +431,9 @@ function buildWorld(){
     m.position.set(Math.cos(a) * r, h/2, Math.sin(a) * r);
     m.rotation.y = Math.random() * Math.PI;
     m.castShadow = !isMobile;
-    m.receiveShadow = true;
     scene.add(m);
   }
 
-  // Obstacles
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x3a2c1f, roughness: 0.92 });
   const crateCount = isMobile ? 40 : 70;
   for(let i = 0; i < crateCount; i++){
@@ -478,6 +442,7 @@ function buildWorld(){
     let skip = false;
     for(const h of HOUSE_DEFS) if(dist2D(x, z, h.x, h.z) < 14) skip = true;
     for(const f of FARM_DEFS) if(dist2D(x, z, f.x, f.z) < 12) skip = true;
+    if(dist2D(x, z, SHOP_DEF.x, SHOP_DEF.z) < 12) skip = true;
     if(dist2D(x, z, LAKE.x, LAKE.z) < LAKE.r + 5) skip = true;
     if(dist2D(x, z, FOREST.x, FOREST.z) < FOREST.radius) skip = true;
     if(skip) continue;
@@ -486,13 +451,13 @@ function buildWorld(){
     m.position.set(x, s/2, z);
     m.rotation.y = Math.random() * Math.PI;
     m.castShadow = !isMobile;
-    m.receiveShadow = true;
     scene.add(m);
     colliders.push({ x, z, r: s * 0.7 });
   }
 
   HOUSE_DEFS.forEach((h, i) => buildHouse(h, i));
   FARM_DEFS.forEach((f, i) => buildFarm(f, i));
+  buildShop();
   buildLake();
   buildForest();
   buildFireflies();
@@ -556,7 +521,6 @@ function buildHouse(def, idx){
     new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95 })
   );
   bed.position.set(-half * 0.6, 0.35, -half * 0.5);
-  bed.castShadow = !isMobile;
   g.add(bed);
   const pillow = new THREE.Mesh(
     new THREE.BoxGeometry(1.4, 0.18, 0.7),
@@ -570,7 +534,6 @@ function buildHouse(def, idx){
     new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.8 })
   );
   table.position.set(0, 0.78, 0);
-  table.castShadow = !isMobile;
   g.add(table);
   const tLeg = new THREE.Mesh(
     new THREE.CylinderGeometry(0.1, 0.15, 0.75, 8),
@@ -578,14 +541,6 @@ function buildHouse(def, idx){
   );
   tLeg.position.set(0, 0.38, 0);
   g.add(tLeg);
-
-  const fridge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 1.9, 0.8),
-    new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5 })
-  );
-  fridge.position.set(half * 0.7, 0.95, half * 0.6);
-  fridge.castShadow = !isMobile;
-  g.add(fridge);
 
   scene.add(g);
 
@@ -595,7 +550,6 @@ function buildHouse(def, idx){
   colliders.push({ x: HX + half, z: HZ, hx: wallT/2, hz: half });
   colliders.push({ x: HX - half, z: HZ, hx: wallT/2, hz: half });
   colliders.push({ x: HX - half * 0.6, z: HZ - half * 0.5, hx: 1.05, hz: 1.55 });
-  colliders.push({ x: HX + half * 0.7, z: HZ + half * 0.6, hx: 0.48, hz: 0.42 });
 
   const label = makeLabel('HOUSE ' + (idx+1), '#ffd24d');
   label.position.set(HX, wallH + 2, HZ);
@@ -629,7 +583,6 @@ function buildFarm(def, idx){
       for(let i = 0; i < 3; i++){
         const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 5), stemMat);
         s.position.set(px + (Math.random()-0.5)*0.6, 0.5, pz + (Math.random()-0.5)*0.6);
-        s.castShadow = !isMobile;
         scene.add(s);
       }
     }
@@ -637,6 +590,120 @@ function buildFarm(def, idx){
   const label = makeLabel('FARM ' + (idx+1), '#22c55e');
   label.position.set(FX, 3, FZ);
   scene.add(label);
+}
+
+// ===== PHYSICAL SHOP =====
+function buildShop(){
+  const SX = SHOP_DEF.x, SZ = SHOP_DEF.z;
+  const g = new THREE.Group();
+  g.position.set(SX, 0, SZ);
+
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 0.15, 7),
+    new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 })
+  );
+  floor.position.y = 0.08;
+  floor.receiveShadow = true;
+  g.add(floor);
+
+  const counterMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(7, 1.0, 0.9), counterMat);
+  counter.position.set(0, 0.5, 2);
+  counter.castShadow = !isMobile;
+  g.add(counter);
+
+  const counterTop = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 0.12, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.7 })
+  );
+  counterTop.position.set(0, 1.06, 2);
+  g.add(counterTop);
+
+  const backWall = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 3.5, 0.25),
+    new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 })
+  );
+  backWall.position.set(0, 1.75, -3);
+  backWall.castShadow = !isMobile;
+  g.add(backWall);
+
+  const sideL = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 3.2, 7),
+    new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 })
+  );
+  sideL.position.set(-4.5, 1.6, 0);
+  g.add(sideL);
+  const sideR = sideL.clone();
+  sideR.position.set(4.5, 1.6, 0);
+  g.add(sideR);
+
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(9.5, 0.3, 7.5),
+    new THREE.MeshStandardMaterial({ color: 0x8b1a1a, roughness: 0.9 })
+  );
+  roof.position.set(0, 3.7, 0);
+  g.add(roof);
+
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(9.5, 0.15, 2.5),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.9 })
+  );
+  awning.position.set(0, 3.1, 3.8);
+  awning.rotation.x = -0.35;
+  g.add(awning);
+
+  const sign = makeLabel('SHOP', '#facc15');
+  sign.position.set(0, 4.8, 0);
+  sign.scale.set(7, 1.6, 1);
+  g.add(sign);
+
+  const shelfMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
+  const weaponColors = [0x991b1b, 0x1d4ed8, 0x166534, 0x7c3aed];
+  for(let i = 0; i < 4; i++){
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.8), shelfMat);
+    shelf.position.set(-3 + i * 2, 2.0, -2.5);
+    g.add(shelf);
+    const weapon = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.16, 0.28),
+      new THREE.MeshStandardMaterial({ color: weaponColors[i], roughness: 0.5, metalness: 0.6 })
+    );
+    weapon.position.set(-3 + i * 2, 2.15, -2.5);
+    g.add(weapon);
+  }
+
+  const keeper = new THREE.Group();
+  const kBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.38, 1.1, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.85 })
+  );
+  kBody.position.y = 0.55;
+  keeper.add(kBody);
+  const kHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xd9a878, roughness: 0.8 })
+  );
+  kHead.position.y = 1.35;
+  keeper.add(kHead);
+  const kHat = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 })
+  );
+  kHat.position.y = 1.58;
+  keeper.add(kHat);
+  keeper.position.set(0, 0, -1.5);
+  g.add(keeper);
+
+  const light = new THREE.PointLight(0xffd700, 3, 18);
+  light.position.set(0, 3, 0);
+  g.add(light);
+
+  scene.add(g);
+
+  // Colliders (counter + walls)
+  colliders.push({ x: SX, z: SZ + 2, hx: 3.5, hz: 0.45 });
+  colliders.push({ x: SX, z: SZ - 3, hx: 4.5, hz: 0.15 });
+  colliders.push({ x: SX - 4.5, z: SZ, hx: 0.15, hz: 3.5 });
+  colliders.push({ x: SX + 4.5, z: SZ, hx: 0.15, hz: 3.5 });
 }
 
 function buildLake(){
@@ -742,9 +809,7 @@ function makeLabel(text, color){
   return sprite;
 }
 
-// ============================================================
-//  MESHES
-// ============================================================
+// ===== MESHES =====
 function buildPlayerMesh(skinColor, accentColor, name){
   const g = new THREE.Group();
   const jacket = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.78 });
@@ -821,9 +886,7 @@ function buildZombieMesh(type){
   return { group: g, parts: { legL, legR, armL, armR }, scale: d.scale };
 }
 
-// ============================================================
-//  COLLISION
-// ============================================================
+// ===== COLLISION =====
 function resolveCollision(x, z, radius){
   for(let i = 0; i < colliders.length; i++){
     const c = colliders[i];
@@ -853,9 +916,20 @@ function resolveCollision(x, z, radius){
   return [x, z];
 }
 
-// ============================================================
-//  NETWORK
-// ============================================================
+// ===== NETWORK =====
+const ICE_CONFIG = {
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:global.stun.twilio.com:3478' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+    ]
+  }
+};
+
 class Net {
   constructor(){
     this.peer = null;
@@ -866,7 +940,7 @@ class Net {
   }
   generateRoomId(){
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let id = 'DZ-';
+    let id = '';
     for(let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
     return id;
   }
@@ -875,29 +949,36 @@ class Net {
     this.roomId = roomId;
     this.isHost = true;
     return new Promise((resolve, reject) => {
-      this.peer = new Peer(roomId);
-      this.peer.on('open', () => resolve(roomId));
-      this.peer.on('error', reject);
-      this.peer.on('connection', conn => this.handleConnection(conn));
-      this.peer.on('call', call => this.handleCall(call));
+      try {
+        this.peer = new Peer(roomId, ICE_CONFIG);
+        const timeout = setTimeout(() => reject(new Error('Connection timeout - check internet')), 15000);
+        this.peer.on('open', () => { clearTimeout(timeout); resolve(roomId); });
+        this.peer.on('error', err => { clearTimeout(timeout); console.error('Host error:', err); reject(new Error(err.type || err.message)); });
+        this.peer.on('connection', conn => this.handleConnection(conn));
+        this.peer.on('call', call => this.handleCall(call));
+      } catch(err){ reject(err); }
     });
   }
   async join(roomId, meta){
     this.roomId = roomId;
     this.isHost = false;
     return new Promise((resolve, reject) => {
-      this.peer = new Peer();
-      this.peer.on('open', () => {
-        const conn = this.peer.connect(roomId, { metadata: meta });
-        conn.on('open', () => {
-          this.connections.set(roomId, conn);
-          this.attachConn(conn, roomId);
-          resolve(this.peer.id);
+      try {
+        this.peer = new Peer(undefined, ICE_CONFIG);
+        const timeout = setTimeout(() => reject(new Error('Connection timeout - room not found or NAT issue')), 20000);
+        this.peer.on('open', () => {
+          const conn = this.peer.connect(roomId, { metadata: meta, reliable: true });
+          conn.on('open', () => {
+            clearTimeout(timeout);
+            this.connections.set(roomId, conn);
+            this.attachConn(conn, roomId);
+            resolve(this.peer.id);
+          });
+          conn.on('error', err => { clearTimeout(timeout); reject(new Error('Cannot connect to room')); });
         });
-        conn.on('error', reject);
-      });
-      this.peer.on('error', reject);
-      this.peer.on('call', call => this.handleCall(call));
+        this.peer.on('error', err => { clearTimeout(timeout); console.error('Join error:', err); reject(new Error(err.type || err.message)); });
+        this.peer.on('call', call => this.handleCall(call));
+      } catch(err){ reject(err); }
     });
   }
   handleConnection(conn){
@@ -909,12 +990,14 @@ class Net {
     conn.on('data', data => {
       if(!data || !data.type) return;
       const fn = this.handlers[data.type];
-      if(fn) fn(pid, data);
+      if(fn) {
+        try { fn(pid, data); } catch(e){ console.error('Handler error:', data.type, e); }
+      }
     });
     conn.on('close', () => this.removePeer(pid));
   }
   handleCall(call){
-    if(!micStream){ call.close(); return; }
+    if(!micStream){ try { call.close(); } catch(e){} return; }
     call.answer(micStream);
     call.on('stream', stream => this.attachAudio(call.peer, stream));
   }
@@ -938,12 +1021,16 @@ class Net {
   }
   sendTo(pid, data){
     const c = this.connections.get(pid);
-    if(c && c.open) c.send(data);
+    if(c && c.open) {
+      try { c.send(data); } catch(e){ console.error('Send error:', e); }
+    }
   }
   broadcast(data, except=null){
     for(const [pid, c] of this.connections){
       if(pid === except) continue;
-      if(c.open) c.send(data);
+      if(c.open) {
+        try { c.send(data); } catch(e){ console.error('Broadcast error:', e); }
+      }
     }
   }
   async startVoice(){
@@ -952,13 +1039,14 @@ class Net {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micEnabled = true;
       for(const pid of this.connections.keys()){
-        if(pid === this.peer.id) continue;
-        const call = this.peer.call(pid, micStream);
-        call.on('stream', stream => this.attachAudio(pid, stream));
+        try {
+          const call = this.peer.call(pid, micStream);
+          call.on('stream', stream => this.attachAudio(pid, stream));
+        } catch(e){ console.error('Voice call error:', e); }
       }
       updateVoiceBtn();
       return true;
-    } catch(e){ return false; }
+    } catch(e){ console.error('Mic error:', e); return false; }
   }
   toggleMute(){
     if(!micStream) return;
@@ -967,16 +1055,14 @@ class Net {
   }
   destroy(){
     if(micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; micEnabled = false; }
-    for(const [, c] of this.connections) c.close();
-    if(this.peer) this.peer.destroy();
+    for(const [, c] of this.connections) { try { c.close(); } catch(e){} }
+    if(this.peer) { try { this.peer.destroy(); } catch(e){} }
     audioElements.forEach(a => { a.srcObject = null; a.remove(); });
     audioElements.clear();
   }
 }
 
-// ============================================================
-//  PLAYER MANAGEMENT
-// ============================================================
+// ===== PLAYER MANAGEMENT =====
 function addPlayer(id, name, skinId, x, z, isLocal=false){
   if(players.has(id)) return players.get(id);
   const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
@@ -997,7 +1083,8 @@ function addPlayer(id, name, skinId, x, z, isLocal=false){
     dashT: 0, dashCd: 0, invuln: 0,
     dead: false,
     parts, mesh: parts.group,
-    isLocal
+    isLocal,
+    nearShop: false
   };
   players.set(id, p);
   return p;
@@ -1010,9 +1097,7 @@ function removePlayer(id){
   updatePlayersHUD();
 }
 
-// ============================================================
-//  COINS
-// ============================================================
+// ===== COINS =====
 const coinMaterialTemplate = new THREE.MeshStandardMaterial({
   color: 0xffcc33, metalness: 0.8, roughness: 0.3,
   emissive: 0x553300, emissiveIntensity: 0.7
@@ -1044,9 +1129,7 @@ function removeCoin(id){
   }
 }
 
-// ============================================================
-//  ZOMBIES
-// ============================================================
+// ===== ZOMBIES =====
 function spawnZombieHost(type){
   const id = 'z' + (zombieIdCounter++);
   const a = Math.random() * Math.PI * 2;
@@ -1117,6 +1200,11 @@ function updateZombiesHost(dt){
           } else {
             network.sendTo(nearest.id, { type: 'damage', dmg: z.dmg });
           }
+        } else if(localPlayer && !localPlayer.dead){
+          localPlayer.hp = Math.max(0, localPlayer.hp - z.dmg);
+          shakeT = Math.max(shakeT, 0.15);
+          SFX.hurt();
+          if(localPlayer.hp <= 0) localPlayer.dead = true;
         }
       }
     } else {
@@ -1158,9 +1246,7 @@ function killZombieHost(z){
   }, 1500);
 }
 
-// ============================================================
-//  SHOOTING
-// ============================================================
+// ===== SHOOTING =====
 const tracers = [];
 function spawnTracer(x1, y1, z1, x2, y2, z2){
   let t = tracers.find(x => x.life <= 0);
@@ -1268,31 +1354,31 @@ function startReload(){
   $('reloadTxt').style.display = 'block';
 }
 
-// ============================================================
-//  NETWORK TICK
-// ============================================================
+// ===== NETWORK TICK =====
 function networkTick(dt){
-  if(!network) return;
+  if(!network || !localPlayer) return;
   const now = performance.now();
 
   if(isHost){
     if(now - lastHostNetT > 100){
       lastHostNetT = now;
-      const zdata = [];
-      for(const z of zombies.values()){
-        if(z.dead) continue;
-        zdata.push({ id: z.id, type: z.type, x: z.x, z: z.z, angle: z.angle, hp: z.hp });
+      if(phase === 'playing'){
+        const zdata = [];
+        for(const z of zombies.values()){
+          if(z.dead) continue;
+          zdata.push({ id: z.id, type: z.type, x: z.x, z: z.z, angle: z.angle, hp: z.hp });
+        }
+        network.broadcast({ type: 'zombies', list: zdata });
       }
-      network.broadcast({ type: 'zombies', list: zdata });
     }
-    if(now - lastClientNetT > 80 && localPlayer){
+    if(now - lastClientNetT > 80){
       lastClientNetT = now;
       network.broadcast({
         type: 'player', id: localPlayer.id, name: localPlayer.name, skin: localPlayer.skin,
         x: localPlayer.x, z: localPlayer.z, angle: localPlayer.angle, hp: localPlayer.hp, weapon: localPlayer.weapon
       });
     }
-  } else if(localPlayer){
+  } else {
     if(now - lastClientNetT > 80){
       lastClientNetT = now;
       network.sendTo(network.roomId, {
@@ -1303,9 +1389,7 @@ function networkTick(dt){
   }
 }
 
-// ============================================================
-//  NETWORK HANDLERS
-// ============================================================
+// ===== NETWORK HANDLERS =====
 function setupNetHandlers(){
   if(!network) return;
   network.handlers = {
@@ -1315,6 +1399,12 @@ function setupNetHandlers(){
         if(!p){
           addPlayer(data.id, data.name, data.skin, data.x, data.z);
           network.broadcast({ type: 'playerJoined', id: data.id, name: data.name, skin: data.skin, x: data.x, z: data.z }, pid);
+          // Send existing players to new client
+          const existing = [];
+          for(const pl of players.values()){
+            if(pl.id !== data.id) existing.push({ id: pl.id, name: pl.name, skin: pl.skin, x: pl.x, z: pl.z, angle: pl.angle, hp: pl.hp, weapon: pl.weapon });
+          }
+          network.sendTo(pid, { type: 'playerList', list: existing });
           updateWaitingList();
         }
         p = players.get(data.id);
@@ -1328,15 +1418,21 @@ function setupNetHandlers(){
         updatePlayersHUD();
       }
     },
+    playerList: (pid, data) => {
+      for(const pd of data.list){
+        if(!players.has(pd.id)){
+          addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
+        }
+      }
+      updatePlayersHUD();
+      updateWaitingList();
+    },
     playerJoined: (pid, data) => {
-      if(pid === network.peer.id) return;
+      if(localPlayer && data.id === localPlayer.id) return;
       addPlayer(data.id, data.name, data.skin, data.x, data.z);
       updatePlayersHUD();
+      updateWaitingList();
       if(localPlayer && data.id !== localPlayer.id) showBanner(data.name + ' JOINED', '#22c55e', '');
-    },
-    playerLeft: (pid, data) => {
-      removePlayer(data.id);
-      updatePlayersHUD();
     },
     zombies: (pid, data) => {
       if(isHost) return;
@@ -1352,7 +1448,7 @@ function setupNetHandlers(){
         }
       }
       for(const [id, z] of zombies){
-        if(!seen.has(id) && !z.isHost){
+        if(!seen.has(id) && z.isClient){
           if(z.mesh) scene.remove(z.mesh);
           zombies.delete(id);
         }
@@ -1364,7 +1460,7 @@ function setupNetHandlers(){
     },
     zombieKill: (pid, data) => {
       const z = zombies.get(data.id);
-      if(z && !z.isHost){
+      if(z && z.isClient){
         z.dead = true;
         if(z.mesh) z.mesh.rotation.x = Math.PI / 2;
         setTimeout(() => {
@@ -1429,6 +1525,7 @@ function setupNetHandlers(){
     gameStart: (pid, data) => {
       if(isHost) return;
       $('waitingOverlay').classList.remove('show');
+      $('startGameBtn').classList.remove('show');
       phase = 'playing';
       wave = data.wave || 1;
       updateHUD();
@@ -1442,13 +1539,11 @@ function setupNetHandlers(){
   };
 }
 
-// ============================================================
-//  AUTO-AIM (MOBILE) + MOUSE AIM (DESKTOP)
-// ============================================================
+// ===== AIM =====
 function updateAim(){
   if(!localPlayer) return;
 
-  if(isTouch){
+  if(isMobile && isTouch){
     // Auto-aim: nearest zombie
     let nearest = null, nd = 40;
     for(const z of zombies.values()){
@@ -1463,17 +1558,9 @@ function updateAim(){
       const zz = nearest.targetZ !== undefined ? nearest.targetZ : nearest.z;
       aimPoint.set(zx, 0, zz);
     } else if(Math.hypot(joyX, joyY) > 0.15){
-      aimPoint.set(
-        localPlayer.x + joyX * 20,
-        0,
-        localPlayer.z + joyY * 20
-      );
+      aimPoint.set(localPlayer.x + joyX * 20, 0, localPlayer.z + joyY * 20);
     } else {
-      aimPoint.set(
-        localPlayer.x + Math.sin(localPlayer.angle) * 20,
-        0,
-        localPlayer.z + Math.cos(localPlayer.angle) * 20
-      );
+      aimPoint.set(localPlayer.x + Math.sin(localPlayer.angle) * 20, 0, localPlayer.z + Math.cos(localPlayer.angle) * 20);
     }
   } else {
     raycaster.setFromCamera(mouseNDC, camera);
@@ -1486,11 +1573,43 @@ function updateAim(){
   }
 }
 
-// ============================================================
-//  LOCAL PLAYER UPDATE
-// ============================================================
+// ===== SHOP INTERACTION =====
+function updateShopPrompt(){
+  const prompt = $('shopPrompt');
+  if(!prompt || !localPlayer) return;
+  if(localPlayer.nearShop){
+    prompt.textContent = isMobile ? '🛒 TAP SHOP BUTTON' : '🛒 PRESS E TO OPEN SHOP';
+    prompt.style.display = 'block';
+    if(isMobile){
+      const btn = $('btnShop');
+      if(btn) btn.style.display = 'flex';
+    }
+  } else {
+    prompt.style.display = 'none';
+    if(isMobile){
+      const btn = $('btnShop');
+      if(btn) btn.style.display = 'none';
+    }
+  }
+}
+
+// ===== LOCAL PLAYER UPDATE =====
 function updateLocalPlayer(dt){
-  if(!localPlayer || localPlayer.dead || phase !== 'playing') return;
+  if(!localPlayer || phase !== 'playing') return;
+
+  // Dead handling
+  if(localPlayer.dead){
+    localPlayer.deadT = (localPlayer.deadT || 0) + dt;
+    if(localPlayer.deadT > 3){
+      localPlayer.dead = false;
+      localPlayer.deadT = 0;
+      localPlayer.hp = localPlayer.maxHp;
+      localPlayer.x = HOUSE_DEFS[0].x;
+      localPlayer.z = HOUSE_DEFS[0].z - 7;
+      showBanner('RESPAWNED', '#22c55e', '');
+    }
+    return;
+  }
 
   localPlayer.fireCd = Math.max(0, localPlayer.fireCd - dt);
   localPlayer.dashCd = Math.max(0, localPlayer.dashCd - dt);
@@ -1545,6 +1664,14 @@ function updateLocalPlayer(dt){
 
   if(firing) fire();
 
+  // Shop proximity
+  const shopDist = dist2D(localPlayer.x, localPlayer.z, SHOP_DEF.x, SHOP_DEF.z + 3);
+  const nearShop = shopDist < 6;
+  if(nearShop !== localPlayer.nearShop){
+    localPlayer.nearShop = nearShop;
+    updateShopPrompt();
+  }
+
   // Coin pickup
   for(let i = coins.length - 1; i >= 0; i--){
     const c = coins[i];
@@ -1564,9 +1691,7 @@ function updateLocalPlayer(dt){
   }
 }
 
-// ============================================================
-//  CAMERA
-// ============================================================
+// ===== CAMERA =====
 function updateCamera(dt){
   if(!localPlayer) return;
   const tx = localPlayer.x, tz = localPlayer.z;
@@ -1583,17 +1708,37 @@ function updateCamera(dt){
   }
 }
 
-// ============================================================
-//  HUD
-// ============================================================
+// ===== HUD =====
 function updateHUD(){
   if(!localPlayer) return;
-  $('hpFill').style.width = (localPlayer.hp / localPlayer.maxHp * 100) + '%';
-  $('waveTxt').textContent = 'WAVE ' + wave;
-  $('killTxt').textContent = 'KILLS ' + kills;
-  $('coinTxt').textContent = '$ ' + localPlayer.coins;
-  const w = WEAPONS[localPlayer.weapon];
-  $('weaponTxt').textContent = w.name + ' · ' + localPlayer.magAmmo[localPlayer.weapon] + '/' + localPlayer.reserveAmmo[localPlayer.weapon];
+  const hp = Math.floor(localPlayer.hp);
+  const coins = localPlayer.coins;
+  const weapon = localPlayer.weapon;
+  const ammo = localPlayer.magAmmo[weapon];
+  const reserve = localPlayer.reserveAmmo[weapon];
+
+  if(lastHUD.hp !== hp){
+    $('hpFill').style.width = (hp / localPlayer.maxHp * 100) + '%';
+    lastHUD.hp = hp;
+  }
+  if(lastHUD.wave !== wave){
+    $('waveTxt').textContent = 'WAVE ' + wave;
+    lastHUD.wave = wave;
+  }
+  if(lastHUD.kills !== kills){
+    $('killTxt').textContent = 'KILLS ' + kills;
+    lastHUD.kills = kills;
+  }
+  if(lastHUD.coins !== coins){
+    $('coinTxt').textContent = '$ ' + coins;
+    lastHUD.coins = coins;
+  }
+  if(lastHUD.weapon !== weapon || lastHUD.ammo !== ammo || lastHUD.reserve !== reserve){
+    $('weaponTxt').textContent = WEAPONS[weapon].name + ' · ' + ammo + '/' + reserve;
+    lastHUD.weapon = weapon;
+    lastHUD.ammo = ammo;
+    lastHUD.reserve = reserve;
+  }
 }
 function updatePlayersHUD(){
   const n = players.size;
@@ -1601,6 +1746,7 @@ function updatePlayersHUD(){
 }
 function updateWaitingList(){
   const list = $('roomPlayersList');
+  if(!list) return;
   list.innerHTML = '';
   for(const p of players.values()){
     const skin = SKINS.find(s => s.id === p.skin) || SKINS[0];
@@ -1622,7 +1768,7 @@ function updateVoiceBtn(){
     if(!btn) continue;
     if(!micEnabled){
       btn.textContent = btn.id === 'voiceBtn2' ? '🎤 ENABLE VOICE CHAT' : '🎤 OFF';
-      btn.className = '';
+      btn.className = btn.id === 'voiceBtn2' ? '' : '';
     } else if(micStream && micStream.getAudioTracks()[0]?.enabled === false){
       btn.textContent = btn.id === 'voiceBtn2' ? '🎤 UNMUTE' : '🎤 MUTED';
       btn.className = 'muted';
@@ -1633,11 +1779,14 @@ function updateVoiceBtn(){
   }
 }
 
-// ============================================================
-//  SHOP
-// ============================================================
+// ===== SHOP UI =====
 function openShop(){
   if(!localPlayer) return;
+  if(!localPlayer.nearShop && phase === 'playing'){
+    SFX.err();
+    showBanner('TOO FAR', '#ef4444', 'Go to the SHOP building');
+    return;
+  }
   $('shopModal').classList.add('show');
   renderShop();
 }
@@ -1645,7 +1794,7 @@ function renderShop(){
   $('shopCoins').textContent = '$ ' + localPlayer.coins;
   const list = $('shopList');
   list.innerHTML = '';
-  for(const key in WEAPONS){
+  for(const key of WKEYS){
     const w = WEAPONS[key];
     if(localPlayer.unlocked[key]) continue;
     const btn = document.createElement('button');
@@ -1665,17 +1814,17 @@ function renderShop(){
     };
     list.appendChild(btn);
   }
-  for(const key in WEAPONS){
+  for(const key of WKEYS){
     if(!localPlayer.unlocked[key]) continue;
-    const price = 60;
+    const w = WEAPONS[key];
     const btn = document.createElement('button');
     btn.className = 'shopItem';
-    btn.innerHTML = `<span>${WEAPONS[key].name} ammo +24</span><span class="price">$${price}</span>`;
-    btn.disabled = localPlayer.coins < price;
+    btn.innerHTML = `<span>${w.name} ammo +${w.ammoPack}</span><span class="price">$${w.ammoPrice}</span>`;
+    btn.disabled = localPlayer.coins < w.ammoPrice;
     btn.onclick = () => {
-      if(localPlayer.coins >= price){
-        localPlayer.coins -= price;
-        localPlayer.reserveAmmo[key] += 24;
+      if(localPlayer.coins >= w.ammoPrice){
+        localPlayer.coins -= w.ammoPrice;
+        localPlayer.reserveAmmo[key] += w.ammoPack;
         SFX.buy();
         renderShop();
         updateHUD();
@@ -1684,11 +1833,8 @@ function renderShop(){
     list.appendChild(btn);
   }
 }
-$('closeShopBtn').onclick = () => $('shopModal').classList.remove('show');
 
-// ============================================================
-//  INPUT
-// ============================================================
+// ===== INPUT =====
 function setupInput(){
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
@@ -1698,7 +1844,12 @@ function setupInput(){
       localPlayer.dashT = 0.25;
       localPlayer.dashCd = 1.5;
     }
-    if(k === 'b') openShop();
+    if(k === 'e' && localPlayer && localPlayer.nearShop){
+      openShop();
+    }
+    if(k === 'b' && localPlayer){
+      openShop();
+    }
     if(e.key === '1' && localPlayer && localPlayer.unlocked.pistol) localPlayer.weapon = 'pistol';
     if(e.key === '2' && localPlayer && localPlayer.unlocked.smg) localPlayer.weapon = 'smg';
     if(e.key === '3' && localPlayer && localPlayer.unlocked.shotgun) localPlayer.weapon = 'shotgun';
@@ -1712,17 +1863,15 @@ function setupInput(){
   addEventListener('mousedown', e => { if(e.button === 0) firing = true; });
   addEventListener('mouseup', e => { if(e.button === 0) firing = false; });
 
-  // ===== TOUCH =====
   if(isTouch){
     const joyBase = $('joyBase'), joyKnob = $('joyKnob');
-    const joyRect = () => joyBase.getBoundingClientRect();
 
     addEventListener('touchstart', e => {
       for(const t of e.changedTouches){
-        const rect = joyRect();
         if(t.clientX < innerWidth / 2 && t.clientY > innerHeight / 2 && !joyActive){
           joyActive = true;
           joyId = t.identifier;
+          const rect = joyBase.getBoundingClientRect();
           joyCX = rect.left + rect.width / 2;
           joyCY = rect.top + rect.height / 2;
           joyKnob.style.left = (t.clientX - 26) + 'px';
@@ -1770,15 +1919,10 @@ function setupInput(){
       }
     });
 
-    // Fire button
     $('btnFire').addEventListener('touchstart', e => { e.preventDefault(); firing = true; });
     $('btnFire').addEventListener('touchend', e => { e.preventDefault(); firing = false; });
     $('btnFire').addEventListener('touchcancel', e => { e.preventDefault(); firing = false; });
-
-    // Reload
     $('btnReload').addEventListener('touchstart', e => { e.preventDefault(); startReload(); });
-
-    // Dash
     $('btnDash').addEventListener('touchstart', e => {
       e.preventDefault();
       if(localPlayer && localPlayer.dashCd <= 0){
@@ -1787,14 +1931,11 @@ function setupInput(){
       }
     });
 
-    // Shop (mobile only)
     const shopBtn = $('btnShop');
-    shopBtn.style.display = 'flex';
     shopBtn.addEventListener('touchstart', e => { e.preventDefault(); openShop(); });
 
-    // Weapon swap (mobile only)
     const wpnBtn = $('btnWeapon');
-    wpnBtn.style.display = 'flex';
+    if(isMobile) wpnBtn.style.display = 'flex';
     wpnBtn.addEventListener('touchstart', e => {
       e.preventDefault();
       if(!localPlayer) return;
@@ -1808,11 +1949,8 @@ function setupInput(){
   }
 }
 
-// ============================================================
-//  MAIN LOOP
-// ============================================================
-let lastTime = 0;
-function animate(now){
+// ===== MAIN LOOP =====
+function animate(){
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   if(phase === 'playing'){
@@ -1832,16 +1970,14 @@ function animate(now){
       }
     }
     updateTracers(dt);
-    networkTick(dt);
     updateCamera(dt);
     updateHUD();
   }
+  if(localPlayer) networkTick(dt);
   renderer.render(scene, camera);
 }
 
-// ============================================================
-//  WAVE SYSTEM (HOST)
-// ============================================================
+// ===== WAVE SYSTEM =====
 function startWaveHost(){
   const count = 5 + wave * 2;
   const types = ['walker'];
@@ -1850,10 +1986,7 @@ function startWaveHost(){
   if(wave % 5 === 0) types.push('boss');
 
   for(let i = 0; i < count; i++){
-    spawnQueue.push({
-      t: i * 300,
-      type: types[Math.floor(Math.random() * types.length)]
-    });
+    spawnQueue.push({ t: i * 300, type: types[Math.floor(Math.random() * types.length)] });
   }
   if(network) network.broadcast({ type: 'waveUpdate', wave });
   showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
@@ -1886,9 +2019,7 @@ function startWaveHost(){
   }, 1000);
 }
 
-// ============================================================
-//  LOBBY ACTIONS
-// ============================================================
+// ===== LOBBY ACTIONS =====
 function setLobbyStatus(text, cls){
   const el = $('lobbyStatus');
   el.textContent = text;
@@ -1904,22 +2035,21 @@ $('createRoomBtn').onclick = async () => {
     network = new Net();
     await network.host();
     isHost = true;
-    $('lobby').style.display = 'none';
-    $('roomCode').textContent = network.roomId;
-    $('waitingOverlay').classList.add('show');
-    $('startGameBtn').classList.add('show');
-
     initThree();
     const p = addPlayer(network.peer.id, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-    p.id = network.peer.id;
     localPlayer = p;
     setupNetHandlers();
     setupInput();
     animate();
+    $('lobby').style.display = 'none';
+    $('roomCode').textContent = network.roomId;
+    $('waitingOverlay').classList.add('show');
+    $('startGameBtn').classList.add('show');
     updateWaitingList();
     updateVoiceBtn();
   } catch(err){
-    setLobbyStatus('Error: ' + err.message, 'error');
+    console.error('Host error:', err);
+    setLobbyStatus('❌ ' + (err.message || 'Failed to create room') + '. Check internet.', 'error');
   }
 };
 
@@ -1928,25 +2058,25 @@ $('joinRoomBtn').onclick = async () => {
   const skin = getSelectedSkin();
   const roomId = $('roomInput').value.trim().toUpperCase();
   if(!roomId){ setLobbyStatus('Enter room code', 'error'); return; }
+  if(roomId.length !== 6){ setLobbyStatus('Room code must be 6 characters', 'error'); return; }
   SFX.init(); SFX.resume();
-  setLobbyStatus('Joining room...', 'ok');
+  setLobbyStatus('Connecting to room ' + roomId + '...', 'ok');
   try {
     network = new Net();
     await network.join(roomId, { name, skin: skin.id });
     isHost = false;
-    $('lobby').style.display = 'none';
-    $('roomCode').textContent = roomId;
-    $('waitingOverlay').classList.add('show');
-
     initThree();
     const p = addPlayer(network.peer.id, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-    p.id = network.peer.id;
     localPlayer = p;
     setupNetHandlers();
     setupInput();
     animate();
+    $('lobby').style.display = 'none';
+    $('roomCode').textContent = roomId;
+    $('waitingOverlay').classList.add('show');
     updateWaitingList();
     updateVoiceBtn();
+    // Send initial player data
     setTimeout(() => {
       if(network && localPlayer){
         network.sendTo(network.roomId, {
@@ -1954,9 +2084,10 @@ $('joinRoomBtn').onclick = async () => {
           x: localPlayer.x, z: localPlayer.z, angle: 0, hp: localPlayer.hp, weapon: 'pistol'
         });
       }
-    }, 500);
+    }, 300);
   } catch(err){
-    setLobbyStatus('Error: ' + err.message, 'error');
+    console.error('Join error:', err);
+    setLobbyStatus('❌ ' + (err.message || 'Failed to join') + '. Check room code & internet.', 'error');
   }
 };
 
@@ -1988,14 +2119,15 @@ $('voiceBtn2').onclick = () => {
   else network.toggleMute();
 };
 
+$('closeShopBtn').onclick = () => $('shopModal').classList.remove('show');
 $('restartBtn').onclick = () => location.reload();
 
 addEventListener('beforeunload', () => {
   if(network) network.destroy();
 });
 
-console.log('DEAD ZONE Multiplayer — Mobile-Ready Edition');
-console.log('Auto-aim: ON for touch · Shop button: ON · Weapon swap: ON');
+console.log('DEAD ZONE — Complete Edition loaded');
+console.log('SHOP at (' + SHOP_DEF.x + ',' + SHOP_DEF.z + ') · Press E when near · B for shortcut');
 </script>
 </body>
-  </html>
+        </html>
