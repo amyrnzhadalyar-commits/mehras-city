@@ -6,7 +6,7 @@
 <meta name="screen-orientation" content="landscape">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>DEAD ZONE — Multiplayer</title>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#030408;font-family:system-ui,-apple-system,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;position:fixed;inset:0}
@@ -31,12 +31,13 @@ button:active{transform:scale(.97)}
 button:disabled{opacity:.35;cursor:not-allowed}
 .btn-primary{background:linear-gradient(180deg,#dc2626,#991b1b);color:#fff}
 .btn-secondary{background:linear-gradient(180deg,#16a34a,#15803d);color:#fff}
+.btn-solo{background:linear-gradient(180deg,#2563eb,#1d4ed8);color:#fff}
 .divider{text-align:center;color:#64748b;font-size:11px;margin:12px 0;font-weight:700;letter-spacing:2px}
 #lobbyStatus{margin-top:12px;padding:10px;border-radius:8px;background:rgba(0,0,0,.5);font-size:12px;text-align:center;display:none;line-height:1.5}
 #lobbyStatus.show{display:block}
 #lobbyStatus.error{background:rgba(220,38,38,.2);color:#fca5a5}
 #lobbyStatus.ok{background:rgba(34,197,94,.2);color:#86efac}
-#roomCode{font-family:monospace;font-size:24px;font-weight:900;letter-spacing:4px;color:#facc15;background:rgba(0,0,0,.5);padding:14px;border-radius:8px;text-align:center;margin:10px 0;user-select:all;-webkit-user-select:all}
+#roomCode{font-family:monospace;font-size:26px;font-weight:900;letter-spacing:5px;color:#facc15;background:rgba(0,0,0,.5);padding:14px;border-radius:8px;text-align:center;margin:10px 0;user-select:all;-webkit-user-select:all}
 
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
@@ -51,7 +52,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 #voiceBtn{position:absolute;right:14px;top:74px;pointer-events:auto;padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:800;cursor:pointer;width:auto;letter-spacing:.5px}
 #voiceBtn.on{background:rgba(34,197,94,.85);border-color:#22c55e}
 #voiceBtn.muted{background:rgba(220,38,38,.85);border-color:#ef4444}
-#shopPrompt{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);background:rgba(0,0,0,.9);padding:12px 24px;border-radius:12px;border:2px solid #facc15;color:#facc15;font-weight:900;font-size:14px;letter-spacing:1px;display:none;text-shadow:0 2px 4px #000;animation:pulse 1.5s infinite}
+#shopPrompt{position:absolute;left:50%;bottom:175px;transform:translateX(-50%);background:rgba(0,0,0,.9);padding:10px 22px;border-radius:12px;border:2px solid #facc15;color:#facc15;font-weight:900;font-size:14px;letter-spacing:1px;display:none;text-shadow:0 2px 4px #000;animation:pulse 1.5s infinite;pointer-events:none}
 @keyframes pulse{0%,100%{box-shadow:0 0 10px rgba(250,204,21,.5)}50%{box-shadow:0 0 20px rgba(250,204,21,.9)}}
 
 #banner{position:fixed;top:26%;left:50%;transform:translate(-50%,-10px) scale(.9);z-index:30;pointer-events:none;text-align:center;opacity:0;transition:all .35s;background:rgba(0,0,0,.78);padding:12px 26px;border-radius:12px;border:1px solid rgba(255,255,255,.25);max-width:88vw}
@@ -69,7 +70,7 @@ body.has-touch #touch{display:block}
 #btnFire{right:22px;bottom:34px;width:86px;height:86px;font-size:15px;background:rgba(220,38,38,.75)}
 #btnReload{right:118px;bottom:40px;width:56px;height:56px;background:rgba(37,99,235,.75)}
 #btnDash{right:30px;bottom:132px;width:56px;height:56px;background:rgba(6,182,212,.75)}
-#btnShop{right:14px;bottom:200px;width:56px;height:56px;background:rgba(250,204,21,.9);color:#000;display:none}
+#btnShop{right:14px;bottom:200px;width:56px;height:56px;background:rgba(250,204,21,.92);color:#000;display:none}
 #btnWeapon{right:14px;bottom:264px;width:56px;height:56px;background:rgba(168,85,247,.85);display:none}
 
 /* WAITING */
@@ -86,19 +87,13 @@ body.has-touch #touch{display:block}
 #startGameBtn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:14px 40px;font-size:16px;display:none;background:linear-gradient(180deg,#16a34a,#15803d);color:#fff;border-radius:12px;border:0;font-weight:900;cursor:pointer;letter-spacing:1px;width:auto}
 #startGameBtn.show{display:block}
 
-/* SHOP */
+/* SHOP MODAL */
 .shopModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.94);padding:16px}
 .shopModal.show{display:flex}
 .shopModal .card{max-width:520px}
 .shopItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#1a2230;color:#fff;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:6px}
 .shopItem:disabled{opacity:.35;cursor:not-allowed}
 .shopItem .price{color:#4ade80;font-weight:900}
-
-/* GAME OVER */
-#gameOver{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);padding:16px;text-align:center}
-#gameOver.show{display:flex}
-#gameOver h1{font-size:clamp(34px,9vw,50px);margin:0 0 10px;color:#ef4444;letter-spacing:3px;font-weight:900}
-#goStats{font-size:14px;color:#cbd5e1;line-height:1.8;margin-bottom:16px}
 
 @media (max-width:480px){
   #hpWrap{width:140px}
@@ -116,7 +111,7 @@ body.has-touch #touch{display:block}
 <div id="lobby">
   <div class="card">
     <h1>DEAD ZONE</h1>
-    <div class="sub">Multiplayer Zombie Survival · 10 Players · 3 Houses · 5 Farms · Shop</div>
+    <div class="sub">Multiplayer Zombie Survival · 10 Players · 3 Houses · 5 Farms · SHOP</div>
     <div class="row">
       <label>Your Name</label>
       <input type="text" id="playerName" placeholder="Enter your name" maxlength="16" value="Survivor">
@@ -125,13 +120,17 @@ body.has-touch #touch{display:block}
       <label>Choose Skin</label>
       <div class="skins" id="skins"></div>
     </div>
-    <div class="divider">— HOST OR JOIN —</div>
+    <div class="divider">— QUICK PLAY —</div>
+    <div class="row">
+      <button id="soloBtn" class="btn-solo">🎯 PLAY SOLO (OFFLINE)</button>
+    </div>
+    <div class="divider">— MULTIPLAYER (ONLINE) —</div>
     <div class="row">
       <button id="createRoomBtn" class="btn-primary">🎮 CREATE ROOM (HOST)</button>
     </div>
     <div class="row">
-      <label>Room Code</label>
-      <input type="text" id="roomInput" placeholder="6-char code e.g. ABC234" maxlength="6" style="text-transform:uppercase;letter-spacing:3px;font-family:monospace;font-size:16px">
+      <label>Room Code (6 chars)</label>
+      <input type="text" id="roomInput" placeholder="e.g. K7M2P9" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;font-family:monospace;font-size:18px">
     </div>
     <div class="row">
       <button id="joinRoomBtn" class="btn-secondary">🚪 JOIN ROOM</button>
@@ -171,33 +170,24 @@ body.has-touch #touch{display:block}
 <!-- WAITING -->
 <div id="waitingOverlay">
   <div class="card">
-    <h2 style="margin:0 0 8px">WAITING FOR HOST</h2>
+    <h2 style="margin:0 0 8px" id="waitingTitle">WAITING FOR HOST</h2>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Room Code:</div>
     <div id="roomCode">------</div>
     <div class="playersList" id="roomPlayersList"></div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:8px">Share this code with friends</div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:8px">Share this code with friends · Both need internet (4G/WiFi OK)</div>
     <button id="voiceBtn2">🎤 ENABLE VOICE CHAT</button>
   </div>
 </div>
 
 <button id="startGameBtn">START GAME ▶</button>
 
-<!-- SHOP -->
+<!-- SHOP MODAL -->
 <div id="shopModal" class="shopModal">
   <div class="card">
     <h2 style="margin:0 0 10px;color:#ffd24d">🛒 SHOP</h2>
     <div id="shopCoins" style="font-size:16px;font-weight:900;color:#facc15;margin-bottom:12px">$ 0</div>
     <div id="shopList"></div>
     <button id="closeShopBtn" class="btn-secondary" style="margin-top:12px">CLOSE</button>
-  </div>
-</div>
-
-<!-- GAME OVER -->
-<div id="gameOver">
-  <div class="card">
-    <h1>YOU DIED</h1>
-    <div id="goStats"></div>
-    <button id="restartBtn" class="btn-primary">BACK TO LOBBY</button>
   </div>
 </div>
 
@@ -208,7 +198,8 @@ body.has-touch #touch{display:block}
 // ===== CONFIG =====
 const MAP_HALF = 180;
 const BOUNDS_PLAYER = 160;
-const SPAWN_RADIUS = 170;
+const SPAWN_RADIUS = 165;
+const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 
 const SKINS = [
   { id:'s1', name:'Survivor', color:0x1c2433, accent:0x0f151e },
@@ -251,7 +242,6 @@ const dist2D = (x1,z1,x2,z2) => Math.hypot(x1-x2, z1-z2);
 
 const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-
 if(isTouch) document.body.classList.add('has-touch');
 if(isMobile && screen.orientation && screen.orientation.lock){
   try { screen.orientation.lock('landscape').catch(()=>{}); } catch(e){}
@@ -269,7 +259,10 @@ let colliders = [];
 let wave = 1, kills = 0;
 let phase = 'lobby';
 let isHost = false;
-let network = null;
+let isSolo = false;
+let myId = 'p' + Math.random().toString(36).slice(2, 9);
+let roomCode = null;
+let mqttClient = null;
 let firing = false;
 let aimPoint = new THREE.Vector3(0, 0, 55);
 let mouseNDC = new THREE.Vector2(0, 0);
@@ -280,18 +273,12 @@ let shakeT = 0;
 let zombieIdCounter = 1;
 let lastHostNetT = 0;
 let lastClientNetT = 0;
-let micStream = null;
-let micEnabled = false;
-let audioElements = new Map();
+let lastHostAliveT = 0;
+let hostAliveInterval = null;
+let waveCheckInterval = null;
 let spawnQueue = [];
 let joyActive = false, joyX = 0, joyY = 0, joyId = null, joyCX = 0, joyCY = 0;
 let lastHUD = { hp: -1, wave: -1, kills: -1, coins: -1, weapon: '', ammo: -1, reserve: -1 };
-
-// ===== LIBRARY CHECK =====
-window.addEventListener('load', () => {
-  if(typeof Peer === 'undefined') setLobbyStatus('❌ PeerJS failed to load. Check internet & refresh.', 'error');
-  if(typeof THREE === 'undefined') setLobbyStatus('❌ Three.js failed to load. Check internet & refresh.', 'error');
-});
 
 // ===== SKIN UI =====
 function buildSkinUI(){
@@ -347,7 +334,7 @@ const SFX = {
 
 // ===== THREE INIT =====
 function initThree(){
-  if(renderer) return; // already initialized
+  if(renderer) return;
   clock = new THREE.Clock();
   renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: !isMobile });
   renderer.setSize(innerWidth, innerHeight);
@@ -430,7 +417,6 @@ function buildWorld(){
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
     m.position.set(Math.cos(a) * r, h/2, Math.sin(a) * r);
     m.rotation.y = Math.random() * Math.PI;
-    m.castShadow = !isMobile;
     scene.add(m);
   }
 
@@ -450,7 +436,6 @@ function buildWorld(){
     const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
     m.position.set(x, s/2, z);
     m.rotation.y = Math.random() * Math.PI;
-    m.castShadow = !isMobile;
     scene.add(m);
     colliders.push({ x, z, r: s * 0.7 });
   }
@@ -481,11 +466,9 @@ function buildHouse(def, idx){
 
   const nW1 = new THREE.Mesh(new THREE.BoxGeometry(half * 0.65, wallH, wallT), wallMat);
   nW1.position.set(-half * 0.65, wallH/2, -half);
-  nW1.castShadow = !isMobile;
   g.add(nW1);
   const nW2 = new THREE.Mesh(new THREE.BoxGeometry(half * 0.65, wallH, wallT), wallMat);
   nW2.position.set(half * 0.65, wallH/2, -half);
-  nW2.castShadow = !isMobile;
   g.add(nW2);
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(half * 0.7, 0.6, wallT), wallMat);
   lintel.position.set(0, wallH - 0.3, -half);
@@ -500,11 +483,9 @@ function buildHouse(def, idx){
 
   const eWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, half * 2), wallMat);
   eWall.position.set(half, wallH/2, 0);
-  eWall.castShadow = !isMobile;
   g.add(eWall);
   const wWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, half * 2), wallMat);
   wWall.position.set(-half, wallH/2, 0);
-  wWall.castShadow = !isMobile;
   g.add(wWall);
 
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x14100a, roughness: 0.95, transparent: true, opacity: 0.35 });
@@ -522,25 +503,6 @@ function buildHouse(def, idx){
   );
   bed.position.set(-half * 0.6, 0.35, -half * 0.5);
   g.add(bed);
-  const pillow = new THREE.Mesh(
-    new THREE.BoxGeometry(1.4, 0.18, 0.7),
-    new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9 })
-  );
-  pillow.position.set(-half * 0.6, 0.78, -half * 0.7);
-  g.add(pillow);
-
-  const table = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16),
-    new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.8 })
-  );
-  table.position.set(0, 0.78, 0);
-  g.add(table);
-  const tLeg = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.1, 0.15, 0.75, 8),
-    new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 })
-  );
-  tLeg.position.set(0, 0.38, 0);
-  g.add(tLeg);
 
   scene.add(g);
 
@@ -558,16 +520,6 @@ function buildHouse(def, idx){
 
 function buildFarm(def, idx){
   const FX = def.x, FZ = def.z;
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 });
-  const postGeo = new THREE.BoxGeometry(0.2, 1.0, 0.2);
-  const posts = [[-7,-5],[7,-5],[-7,5],[7,5],[0,-5],[0,5]];
-  posts.forEach(([px, pz]) => {
-    const m = new THREE.Mesh(postGeo, postMat);
-    m.position.set(FX + px, 0.5, FZ + pz);
-    m.castShadow = !isMobile;
-    scene.add(m);
-  });
-
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.95 });
   const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a8a2a, roughness: 0.8, emissive: 0x143814, emissiveIntensity: 0.6 });
   const rows = isMobile ? 2 : 3;
@@ -578,7 +530,6 @@ function buildFarm(def, idx){
       const pz = FZ - 3 + r * (6 / rows);
       const soil = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.14, 2.5), soilMat);
       soil.position.set(px, 0.17, pz);
-      soil.receiveShadow = true;
       scene.add(soil);
       for(let i = 0; i < 3; i++){
         const s = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 5), stemMat);
@@ -603,13 +554,11 @@ function buildShop(){
     new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.9 })
   );
   floor.position.y = 0.08;
-  floor.receiveShadow = true;
   g.add(floor);
 
   const counterMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
   const counter = new THREE.Mesh(new THREE.BoxGeometry(7, 1.0, 0.9), counterMat);
   counter.position.set(0, 0.5, 2);
-  counter.castShadow = !isMobile;
   g.add(counter);
 
   const counterTop = new THREE.Mesh(
@@ -624,7 +573,6 @@ function buildShop(){
     new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 })
   );
   backWall.position.set(0, 1.75, -3);
-  backWall.castShadow = !isMobile;
   g.add(backWall);
 
   const sideL = new THREE.Mesh(
@@ -653,8 +601,8 @@ function buildShop(){
   g.add(awning);
 
   const sign = makeLabel('SHOP', '#facc15');
-  sign.position.set(0, 4.8, 0);
-  sign.scale.set(7, 1.6, 1);
+  sign.position.set(0, 4.9, 0);
+  sign.scale.set(8, 1.8, 1);
   g.add(sign);
 
   const shelfMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
@@ -699,7 +647,6 @@ function buildShop(){
 
   scene.add(g);
 
-  // Colliders (counter + walls)
   colliders.push({ x: SX, z: SZ + 2, hx: 3.5, hz: 0.45 });
   colliders.push({ x: SX, z: SZ - 3, hx: 4.5, hz: 0.15 });
   colliders.push({ x: SX - 4.5, z: SZ, hx: 0.15, hz: 3.5 });
@@ -715,13 +662,6 @@ function buildLake(){
   water.rotation.x = -Math.PI / 2;
   water.position.set(LX, 0.05, LZ);
   scene.add(water);
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(R, R + 2, 40),
-    new THREE.MeshStandardMaterial({ color: 0x2a6a8a, metalness: 0.6, roughness: 0.3, transparent: true, opacity: 0.55 })
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(LX, 0.04, LZ);
-  scene.add(ring);
   colliders.push({ x: LX, z: LZ, r: R + 0.5 });
   const label = makeLabel('LAKE', '#38bdf8');
   label.position.set(LX, 4, LZ);
@@ -741,11 +681,9 @@ function buildForest(){
     const tree = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 3.5 + Math.random(), 6), trunkMat);
     trunk.position.y = 1.75;
-    trunk.castShadow = !isMobile;
     tree.add(trunk);
     const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.0, 3.5, 7), folMat);
     foliage.position.y = 4.5;
-    foliage.castShadow = !isMobile;
     tree.add(foliage);
     tree.position.set(tx, 0, tz);
     scene.add(tree);
@@ -777,11 +715,7 @@ function buildStars(){
     const el = 0.08 + Math.random() * 0.55;
     const phi = Math.PI / 2 - el;
     const r = 400;
-    positions.push(
-      Math.cos(a) * Math.sin(phi) * r,
-      Math.cos(phi) * r,
-      Math.sin(a) * Math.sin(phi) * r
-    );
+    positions.push(Math.cos(a)*Math.sin(phi)*r, Math.cos(phi)*r, Math.sin(a)*Math.sin(phi)*r);
   }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0.75, fog: false });
@@ -792,7 +726,7 @@ function makeLabel(text, color){
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
   ctx.fillRect(0, 0, 256, 64);
   ctx.strokeStyle = color;
   ctx.lineWidth = 4;
@@ -818,9 +752,9 @@ function buildPlayerMesh(skinColor, accentColor, name){
   const dark = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.5, metalness: 0.5 });
 
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.78, 12), jacket);
-  torso.position.y = 1.18; torso.castShadow = !isMobile;
+  torso.position.y = 1.18;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), skin);
-  head.position.y = 1.78; head.castShadow = !isMobile;
+  head.position.y = 1.78;
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), dark);
   cap.position.y = 1.82;
   const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
@@ -916,150 +850,347 @@ function resolveCollision(x, z, radius){
   return [x, z];
 }
 
-// ===== NETWORK =====
-const ICE_CONFIG = {
-  config: {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:global.stun.twilio.com:3478' },
-      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
-    ]
-  }
-};
+// ===== MQTT MULTIPLAYER =====
+function generateRoomCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let id = '';
+  for(let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
 
-class Net {
-  constructor(){
-    this.peer = null;
-    this.isHost = false;
-    this.roomId = null;
-    this.connections = new Map();
-    this.handlers = {};
+function mqttPublish(topic, obj){
+  if(!mqttClient || !mqttClient.connected) return;
+  try { mqttClient.publish(topic, JSON.stringify(obj), { qos: 0 }); } catch(e){}
+}
+
+function initMQTT(code, onConnect, onError){
+  if(mqttClient){
+    try { mqttClient.end(true); } catch(e){}
+    mqttClient = null;
   }
-  generateRoomId(){
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let id = '';
-    for(let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
-    return id;
-  }
-  async host(){
-    const roomId = this.generateRoomId();
-    this.roomId = roomId;
-    this.isHost = true;
-    return new Promise((resolve, reject) => {
-      try {
-        this.peer = new Peer(roomId, ICE_CONFIG);
-        const timeout = setTimeout(() => reject(new Error('Connection timeout - check internet')), 15000);
-        this.peer.on('open', () => { clearTimeout(timeout); resolve(roomId); });
-        this.peer.on('error', err => { clearTimeout(timeout); console.error('Host error:', err); reject(new Error(err.type || err.message)); });
-        this.peer.on('connection', conn => this.handleConnection(conn));
-        this.peer.on('call', call => this.handleCall(call));
-      } catch(err){ reject(err); }
-    });
-  }
-  async join(roomId, meta){
-    this.roomId = roomId;
-    this.isHost = false;
-    return new Promise((resolve, reject) => {
-      try {
-        this.peer = new Peer(undefined, ICE_CONFIG);
-        const timeout = setTimeout(() => reject(new Error('Connection timeout - room not found or NAT issue')), 20000);
-        this.peer.on('open', () => {
-          const conn = this.peer.connect(roomId, { metadata: meta, reliable: true });
-          conn.on('open', () => {
-            clearTimeout(timeout);
-            this.connections.set(roomId, conn);
-            this.attachConn(conn, roomId);
-            resolve(this.peer.id);
-          });
-          conn.on('error', err => { clearTimeout(timeout); reject(new Error('Cannot connect to room')); });
-        });
-        this.peer.on('error', err => { clearTimeout(timeout); console.error('Join error:', err); reject(new Error(err.type || err.message)); });
-        this.peer.on('call', call => this.handleCall(call));
-      } catch(err){ reject(err); }
-    });
-  }
-  handleConnection(conn){
-    const pid = conn.peer;
-    this.connections.set(pid, conn);
-    this.attachConn(conn, pid);
-  }
-  attachConn(conn, pid){
-    conn.on('data', data => {
-      if(!data || !data.type) return;
-      const fn = this.handlers[data.type];
-      if(fn) {
-        try { fn(pid, data); } catch(e){ console.error('Handler error:', data.type, e); }
-      }
-    });
-    conn.on('close', () => this.removePeer(pid));
-  }
-  handleCall(call){
-    if(!micStream){ try { call.close(); } catch(e){} return; }
-    call.answer(micStream);
-    call.on('stream', stream => this.attachAudio(call.peer, stream));
-  }
-  attachAudio(pid, stream){
-    let audio = audioElements.get(pid);
-    if(!audio){
-      audio = new Audio();
-      audio.autoplay = true;
-      audioElements.set(pid, audio);
-    }
-    audio.srcObject = stream;
-    audio.play().catch(()=>{});
-  }
-  removePeer(pid){
-    const p = players.get(pid);
-    if(p && phase === 'playing') showBanner(p.name + ' LEFT', '#ef4444', '');
-    this.connections.delete(pid);
-    const audio = audioElements.get(pid);
-    if(audio){ audio.srcObject = null; audio.remove(); audioElements.delete(pid); }
-    removePlayer(pid);
-  }
-  sendTo(pid, data){
-    const c = this.connections.get(pid);
-    if(c && c.open) {
-      try { c.send(data); } catch(e){ console.error('Send error:', e); }
-    }
-  }
-  broadcast(data, except=null){
-    for(const [pid, c] of this.connections){
-      if(pid === except) continue;
-      if(c.open) {
-        try { c.send(data); } catch(e){ console.error('Broadcast error:', e); }
-      }
-    }
-  }
-  async startVoice(){
-    if(micStream) return true;
+  const clientId = 'dz_' + myId + '_' + Math.random().toString(16).slice(2, 6);
+  mqttClient = mqtt.connect(MQTT_BROKER, {
+    clientId,
+    clean: true,
+    connectTimeout: 8000,
+    reconnectPeriod: 2000
+  });
+
+  let connectedOnce = false;
+  const connectTimer = setTimeout(() => {
+    if(!connectedOnce && onError) onError('MQTT connection timeout');
+  }, 9000);
+
+  mqttClient.on('connect', () => {
+    connectedOnce = true;
+    clearTimeout(connectTimer);
+    if(onConnect) onConnect();
+  });
+
+  mqttClient.on('error', (err) => {
+    console.error('MQTT error:', err);
+  });
+
+  mqttClient.on('message', (topic, payload) => {
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micEnabled = true;
-      for(const pid of this.connections.keys()){
-        try {
-          const call = this.peer.call(pid, micStream);
-          call.on('stream', stream => this.attachAudio(pid, stream));
-        } catch(e){ console.error('Voice call error:', e); }
+      const data = JSON.parse(payload.toString());
+      handleMQTTMessage(topic, data);
+    } catch(e){}
+  });
+}
+
+function roomTopic(code, suffix){
+  return 'deadzone_v1/' + code + '/' + suffix;
+}
+
+function setupHostMQTT(code){
+  initMQTT(code, () => {
+    mqttClient.subscribe(roomTopic(code, 'host'), { qos: 0 });
+    mqttClient.subscribe(roomTopic(code, 'client'), { qos: 0 });
+
+    $('lobby').style.display = 'none';
+    $('roomCode').textContent = code;
+    $('waitingTitle').textContent = 'ROOM CREATED — WAITING FOR PLAYERS';
+    $('waitingOverlay').classList.add('show');
+    $('startGameBtn').classList.add('show');
+    updateWaitingList();
+
+    if(hostAliveInterval) clearInterval(hostAliveInterval);
+    hostAliveInterval = setInterval(() => {
+      mqttPublish(roomTopic(code, 'all'), {
+        type: 'hostAlive',
+        hostId: myId,
+        players: getPlayersSummary(),
+        playing: phase === 'playing'
+      });
+    }, 1500);
+  }, (err) => {
+    setLobbyStatus('❌ ' + err + ' — Check internet', 'error');
+  });
+}
+
+function setupClientMQTT(code){
+  initMQTT(code, () => {
+    mqttClient.subscribe(roomTopic(code, 'all'), { qos: 0 });
+    mqttClient.subscribe(roomTopic(code, 'client'), { qos: 0 });
+
+    // Send join request to host
+    mqttPublish(roomTopic(code, 'host'), {
+      type: 'joinReq',
+      id: myId,
+      name: localPlayer.name,
+      skin: localPlayer.skin,
+      x: localPlayer.x,
+      z: localPlayer.z
+    });
+
+    // Wait for host response
+    let gotHost = false;
+    setTimeout(() => {
+      if(!gotHost && phase === 'lobby' && !isSolo){
+        setLobbyStatus('❌ Room "' + code + '" not found or Host offline. Make sure Host clicked CREATE ROOM.', 'error');
+        try { mqttClient.end(true); } catch(e){}
+        mqttClient = null;
+        $('waitingOverlay').classList.remove('show');
+        $('lobby').style.display = 'flex';
+        phase = 'lobby';
       }
-      updateVoiceBtn();
-      return true;
-    } catch(e){ console.error('Mic error:', e); return false; }
+    }, 6000);
+  }, (err) => {
+    setLobbyStatus('❌ ' + err + ' — Check internet', 'error');
+  });
+}
+
+function getPlayersSummary(){
+  const arr = [];
+  for(const p of players.values()){
+    arr.push({ id: p.id, name: p.name, skin: p.skin, x: p.x, z: p.z, angle: p.angle, hp: p.hp, weapon: p.weapon });
   }
-  toggleMute(){
-    if(!micStream) return;
-    const t = micStream.getAudioTracks()[0];
-    if(t){ t.enabled = !t.enabled; updateVoiceBtn(); }
+  return arr;
+}
+
+function handleMQTTMessage(topic, data){
+  if(!data || !data.type) return;
+
+  // Host receives client messages
+  if(isHost){
+    if(data.type === 'joinReq' && data.id !== myId){
+      if(!players.has(data.id)){
+        addPlayer(data.id, data.name, data.skin, data.x || 0, data.z || 48);
+        updateWaitingList();
+        updatePlayersHUD();
+        showBanner(data.name + ' JOINED', '#22c55e', '');
+      }
+      // Send room state to all
+      mqttPublish(roomTopic(roomCode, 'all'), {
+        type: 'roomState',
+        hostId: myId,
+        players: getPlayersSummary(),
+        playing: phase === 'playing',
+        wave
+      });
+    }
+    else if(data.type === 'playerState' && data.id !== myId){
+      let p = players.get(data.id);
+      if(!p){
+        addPlayer(data.id, data.name, data.skin, data.x, data.z);
+        updateWaitingList();
+      }
+      p = players.get(data.id);
+      if(p){
+        p.targetX = data.x; p.targetZ = data.z;
+        p.angle = data.angle; p.hp = data.hp; p.weapon = data.weapon;
+      }
+    }
+    else if(data.type === 'hitZombie'){
+      const z = zombies.get(data.id);
+      if(z && !z.dead) applyZombieDamage(z, data.dmg);
+    }
+    else if(data.type === 'coinPickup'){
+      const c = coins.find(x => x.id === data.coinId);
+      if(c){
+        if(c.mesh) scene.remove(c.mesh);
+        const idx = coins.indexOf(c);
+        if(idx >= 0) coins.splice(idx, 1);
+        const p = players.get(data.pid);
+        if(p) p.coins += c.value;
+        mqttPublish(roomTopic(roomCode, 'all'), { type: 'coinCollected', id: c.id, toId: data.pid, value: c.value });
+      }
+    }
+    else if(data.type === 'tracer'){
+      mqttPublish(roomTopic(roomCode, 'client'), data, { noLocal: false });
+    }
   }
-  destroy(){
-    if(micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; micEnabled = false; }
-    for(const [, c] of this.connections) { try { c.close(); } catch(e){} }
-    if(this.peer) { try { this.peer.destroy(); } catch(e){} }
-    audioElements.forEach(a => { a.srcObject = null; a.remove(); });
-    audioElements.clear();
+
+  // Client receives host/all messages
+  if(!isHost){
+    if(data.type === 'hostAlive' && data.hostId !== myId){
+      if(!hostLastSeenMap.has(data.hostId)){
+        hostLastSeenMap.set(data.hostId, Date.now());
+        isHost = false;
+      }
+      // If we received host response, enter waiting overlay if not already
+      if($('lobby').style.display !== 'none'){
+        $('lobby').style.display = 'none';
+        $('roomCode').textContent = roomCode;
+        $('waitingOverlay').classList.add('show');
+      }
+      // Sync player list from hostAlive
+      if(data.players){
+        for(const pd of data.players){
+          if(pd.id !== myId && !players.has(pd.id)){
+            addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
+          }
+        }
+        updateWaitingList();
+        updatePlayersHUD();
+      }
+    }
+    else if(data.type === 'roomState' && data.hostId !== myId){
+      if(data.players){
+        for(const pd of data.players){
+          if(pd.id !== myId && !players.has(pd.id)){
+            addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
+          } else if(players.has(pd.id)){
+            const p = players.get(pd.id);
+            p.targetX = pd.x; p.targetZ = pd.z; p.angle = pd.angle; p.hp = pd.hp; p.weapon = pd.weapon;
+          }
+        }
+        updateWaitingList();
+        updatePlayersHUD();
+      }
+    }
+    else if(data.type === 'gameStart'){
+      $('waitingOverlay').classList.remove('show');
+      $('startGameBtn').classList.remove('show');
+      phase = 'playing';
+      wave = data.wave || 1;
+      updateHUD();
+      showBanner('WAVE ' + wave, '#ef4444', 'Survive!');
+    }
+    else if(data.type === 'snapshot'){
+      // Sync zombies
+      const seen = new Set();
+      if(data.zombies){
+        for(const z of data.zombies){
+          seen.add(z.id);
+          let existing = zombies.get(z.id);
+          if(!existing){
+            addZombieClient(z.id, z.type, z.x, z.z, z.hp, z.hp);
+          } else {
+            existing.targetX = z.x; existing.targetZ = z.z; existing.angle = z.angle;
+          }
+        }
+      }
+      for(const [id, z] of zombies){
+        if(!seen.has(id) && z.isClient){
+          if(z.mesh) scene.remove(z.mesh);
+          zombies.delete(id);
+        }
+      }
+      // Sync players
+      if(data.players){
+        for(const pd of data.players){
+          if(pd.id === myId) continue;
+          if(!players.has(pd.id)) addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
+          const p = players.get(pd.id);
+          p.targetX = pd.x; p.targetZ = pd.z; p.angle = pd.angle; p.hp = pd.hp; p.weapon = pd.weapon;
+        }
+      }
+      if(typeof data.kills === 'number') kills = data.kills;
+      if(typeof data.wave === 'number' && data.wave !== wave){
+        wave = data.wave;
+        updateHUD();
+      }
+    }
+    else if(data.type === 'zombieKill'){
+      const z = zombies.get(data.id);
+      if(z){
+        z.dead = true;
+        if(z.mesh) z.mesh.rotation.x = Math.PI / 2;
+        setTimeout(() => {
+          if(z.mesh) scene.remove(z.mesh);
+          zombies.delete(data.id);
+        }, 1200);
+      }
+      if(typeof data.kills === 'number') kills = data.kills;
+      updateHUD();
+    }
+    else if(data.type === 'damage' && data.toId === myId){
+      if(localPlayer && !localPlayer.dead){
+        localPlayer.hp = Math.max(0, localPlayer.hp - data.dmg);
+        shakeT = Math.max(shakeT, 0.15);
+        SFX.hurt();
+        if(localPlayer.hp <= 0){
+          localPlayer.dead = true;
+          localPlayer.deadT = 0;
+          showBanner('YOU DIED', '#ef4444', 'Respawning...');
+        }
+        updateHUD();
+      }
+    }
+    else if(data.type === 'tracer'){
+      spawnTracer(data.x1, 1.3, data.z1, data.x2, 1.3, data.z2);
+    }
+    else if(data.type === 'coinCollected'){
+      removeCoin(data.id);
+      if(data.toId === myId && localPlayer){
+        localPlayer.coins += data.value;
+        SFX.coin();
+        updateHUD();
+      }
+    }
+    else if(data.type === 'waveUpdate'){
+      wave = data.wave;
+      updateHUD();
+      showBanner('WAVE ' + wave, '#ffd24d', 'Get ready!');
+    }
   }
+}
+
+const hostLastSeenMap = new Map();
+
+// Host broadcast tick
+function hostNetTick(){
+  if(!mqttClient || !mqttClient.connected) return;
+  const now = performance.now();
+  if(now - lastHostNetT < 100) return;
+  lastHostNetT = now;
+
+  if(phase === 'playing' || phase === 'lobby'){
+    const zdata = [];
+    for(const z of zombies.values()){
+      if(z.dead) continue;
+      zdata.push({ id: z.id, type: z.type, x: z.x, z: z.z, angle: z.angle, hp: z.hp });
+    }
+    mqttPublish(roomTopic(roomCode, 'all'), {
+      type: 'snapshot',
+      zombies: zdata,
+      players: getPlayersSummary(),
+      kills,
+      wave
+    });
+  }
+}
+
+// Client send state tick
+function clientNetTick(){
+  if(!mqttClient || !mqttClient.connected || !localPlayer) return;
+  const now = performance.now();
+  if(now - lastClientNetT < 90) return;
+  lastClientNetT = now;
+
+  mqttPublish(roomTopic(roomCode, 'host'), {
+    type: 'playerState',
+    id: myId,
+    name: localPlayer.name,
+    skin: localPlayer.skin,
+    x: localPlayer.x,
+    z: localPlayer.z,
+    angle: localPlayer.angle,
+    hp: localPlayer.hp,
+    weapon: localPlayer.weapon
+  });
 }
 
 // ===== PLAYER MANAGEMENT =====
@@ -1081,7 +1212,7 @@ function addPlayer(id, name, skinId, x, z, isLocal=false){
     reserveAmmo: { pistol: 48, smg: 0, shotgun: 0, rifle: 0 },
     reloading: false, reloadT: 0, fireCd: 0,
     dashT: 0, dashCd: 0, invuln: 0,
-    dead: false,
+    dead: false, deadT: 0,
     parts, mesh: parts.group,
     isLocal,
     nearShop: false
@@ -1104,17 +1235,8 @@ const coinMaterialTemplate = new THREE.MeshStandardMaterial({
 });
 const coinGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.07, 10);
 
-function spawnCoinHost(x, z, value){
+function spawnCoin(x, z, value){
   const id = 'c' + (Math.random() * 1e9 | 0);
-  const mesh = new THREE.Mesh(coinGeo, coinMaterialTemplate);
-  mesh.position.set(x, 0.35, z);
-  mesh.rotation.x = Math.PI / 2;
-  scene.add(mesh);
-  coins.push({ id, x, z, value, mesh });
-  if(network) network.broadcast({ type: 'coinAdd', id, x, z, value });
-}
-function addCoinClient(id, x, z, value){
-  if(coins.find(c => c.id === id)) return;
   const mesh = new THREE.Mesh(coinGeo, coinMaterialTemplate);
   mesh.position.set(x, 0.35, z);
   mesh.rotation.x = Math.PI / 2;
@@ -1130,7 +1252,7 @@ function removeCoin(id){
 }
 
 // ===== ZOMBIES =====
-function spawnZombieHost(type){
+function spawnZombie(type){
   const id = 'z' + (zombieIdCounter++);
   const a = Math.random() * Math.PI * 2;
   const r = SPAWN_RADIUS;
@@ -1146,7 +1268,7 @@ function spawnZombieHost(type){
   const parts = buildZombieMesh(type);
   parts.group.position.set(x, 0, z);
   scene.add(parts.group);
-  const zobj = {
+  zombies.set(id, {
     id, type,
     x, z, targetX: x, targetZ: z, angle: 0,
     hp, maxHp: hp,
@@ -1157,9 +1279,7 @@ function spawnZombieHost(type){
     attackT: Math.random() * 0.4,
     parts, mesh: parts.group,
     isHost: true
-  };
-  zombies.set(id, zobj);
-  if(network) network.broadcast({ type: 'zombieAdd', id, type, x, z, hp, maxHp: hp });
+  });
 }
 function addZombieClient(id, type, x, z, hp, maxHp){
   if(zombies.has(id)) return;
@@ -1189,22 +1309,18 @@ function updateZombiesHost(dt){
       z.attackT -= dt;
       if(z.attackT <= 0){
         z.attackT = 0.9;
-        if(network){
-          if(nearest.isLocal){
-            if(localPlayer && !localPlayer.dead){
-              localPlayer.hp = Math.max(0, localPlayer.hp - z.dmg);
-              shakeT = Math.max(shakeT, 0.15);
-              SFX.hurt();
-              if(localPlayer.hp <= 0) localPlayer.dead = true;
+        if(nearest.isLocal){
+          if(localPlayer && !localPlayer.dead){
+            localPlayer.hp = Math.max(0, localPlayer.hp - z.dmg);
+            shakeT = Math.max(shakeT, 0.15);
+            SFX.hurt();
+            if(localPlayer.hp <= 0){
+              localPlayer.dead = true;
+              localPlayer.deadT = 0;
             }
-          } else {
-            network.sendTo(nearest.id, { type: 'damage', dmg: z.dmg });
           }
-        } else if(localPlayer && !localPlayer.dead){
-          localPlayer.hp = Math.max(0, localPlayer.hp - z.dmg);
-          shakeT = Math.max(shakeT, 0.15);
-          SFX.hurt();
-          if(localPlayer.hp <= 0) localPlayer.dead = true;
+        } else if(mqttClient && mqttClient.connected){
+          mqttPublish(roomTopic(roomCode, 'all'), { type: 'damage', toId: nearest.id, dmg: z.dmg });
         }
       }
     } else {
@@ -1222,7 +1338,7 @@ function updateZombiesHost(dt){
     }
   }
 }
-function updateZombiesVisual(dt){
+function updateZombiesVisual(){
   for(const z of zombies.values()){
     if(z.dead) continue;
     if(z.mesh && z.isClient){
@@ -1238,12 +1354,12 @@ function killZombieHost(z){
   kills++;
   SFX.death();
   if(z.mesh) z.mesh.rotation.x = Math.PI / 2;
-  spawnCoinHost(z.x + (Math.random()-0.5)*1.5, z.z + (Math.random()-0.5)*1.5, 5);
-  if(network) network.broadcast({ type: 'zombieKill', id: z.id, kills });
+  spawnCoin(z.x + (Math.random()-0.5)*1.5, z.z + (Math.random()-0.5)*1.5, 5);
+  mqttPublish(roomTopic(roomCode, 'all'), { type: 'zombieKill', id: z.id, kills });
   setTimeout(() => {
     if(z.mesh) scene.remove(z.mesh);
     zombies.delete(z.id);
-  }, 1500);
+  }, 1200);
 }
 
 // ===== SHOOTING =====
@@ -1301,16 +1417,19 @@ function fire(){
     const endZ = hit ? hit.z : localPlayer.z + fz * w.range;
     spawnTracer(localPlayer.x, 1.3, localPlayer.z, endX, 1.3, endZ);
     if(hit){
-      if(isHost) applyZombieDamage(hit.z, w.dmg);
-      else if(network) network.sendTo(network.roomId, { type: 'hitZombie', id: hit.z.id, dmg: w.dmg });
+      if(isHost || isSolo){
+        applyZombieDamage(hit.z, w.dmg);
+      } else if(mqttClient && mqttClient.connected){
+        mqttPublish(roomTopic(roomCode, 'host'), { type: 'hitZombie', id: hit.z.id, dmg: w.dmg });
+      }
     }
   }
-  if(network){
-    network.broadcast({
+  if(mqttClient && mqttClient.connected && !isSolo){
+    mqttPublish(roomTopic(roomCode, 'client'), {
       type: 'tracer',
       x1: localPlayer.x, z1: localPlayer.z,
       x2: aimPoint.x, z2: aimPoint.z
-    }, isHost ? null : network.roomId);
+    });
   }
   updateHUD();
 }
@@ -1354,198 +1473,12 @@ function startReload(){
   $('reloadTxt').style.display = 'block';
 }
 
-// ===== NETWORK TICK =====
-function networkTick(dt){
-  if(!network || !localPlayer) return;
-  const now = performance.now();
-
-  if(isHost){
-    if(now - lastHostNetT > 100){
-      lastHostNetT = now;
-      if(phase === 'playing'){
-        const zdata = [];
-        for(const z of zombies.values()){
-          if(z.dead) continue;
-          zdata.push({ id: z.id, type: z.type, x: z.x, z: z.z, angle: z.angle, hp: z.hp });
-        }
-        network.broadcast({ type: 'zombies', list: zdata });
-      }
-    }
-    if(now - lastClientNetT > 80){
-      lastClientNetT = now;
-      network.broadcast({
-        type: 'player', id: localPlayer.id, name: localPlayer.name, skin: localPlayer.skin,
-        x: localPlayer.x, z: localPlayer.z, angle: localPlayer.angle, hp: localPlayer.hp, weapon: localPlayer.weapon
-      });
-    }
-  } else {
-    if(now - lastClientNetT > 80){
-      lastClientNetT = now;
-      network.sendTo(network.roomId, {
-        type: 'player', id: localPlayer.id, name: localPlayer.name, skin: localPlayer.skin,
-        x: localPlayer.x, z: localPlayer.z, angle: localPlayer.angle, hp: localPlayer.hp, weapon: localPlayer.weapon
-      });
-    }
-  }
-}
-
-// ===== NETWORK HANDLERS =====
-function setupNetHandlers(){
-  if(!network) return;
-  network.handlers = {
-    player: (pid, data) => {
-      if(isHost){
-        let p = players.get(data.id);
-        if(!p){
-          addPlayer(data.id, data.name, data.skin, data.x, data.z);
-          network.broadcast({ type: 'playerJoined', id: data.id, name: data.name, skin: data.skin, x: data.x, z: data.z }, pid);
-          // Send existing players to new client
-          const existing = [];
-          for(const pl of players.values()){
-            if(pl.id !== data.id) existing.push({ id: pl.id, name: pl.name, skin: pl.skin, x: pl.x, z: pl.z, angle: pl.angle, hp: pl.hp, weapon: pl.weapon });
-          }
-          network.sendTo(pid, { type: 'playerList', list: existing });
-          updateWaitingList();
-        }
-        p = players.get(data.id);
-        if(p){ p.targetX = data.x; p.targetZ = data.z; p.angle = data.angle; p.hp = data.hp; p.weapon = data.weapon; }
-        network.broadcast({ type: 'player', ...data }, pid);
-      } else {
-        let p = players.get(data.id);
-        if(!p) addPlayer(data.id, data.name, data.skin, data.x, data.z);
-        p = players.get(data.id);
-        if(p){ p.targetX = data.x; p.targetZ = data.z; p.angle = data.angle; p.hp = data.hp; p.weapon = data.weapon; }
-        updatePlayersHUD();
-      }
-    },
-    playerList: (pid, data) => {
-      for(const pd of data.list){
-        if(!players.has(pd.id)){
-          addPlayer(pd.id, pd.name, pd.skin, pd.x, pd.z);
-        }
-      }
-      updatePlayersHUD();
-      updateWaitingList();
-    },
-    playerJoined: (pid, data) => {
-      if(localPlayer && data.id === localPlayer.id) return;
-      addPlayer(data.id, data.name, data.skin, data.x, data.z);
-      updatePlayersHUD();
-      updateWaitingList();
-      if(localPlayer && data.id !== localPlayer.id) showBanner(data.name + ' JOINED', '#22c55e', '');
-    },
-    zombies: (pid, data) => {
-      if(isHost) return;
-      const seen = new Set();
-      for(const z of data.list){
-        seen.add(z.id);
-        let existing = zombies.get(z.id);
-        if(!existing){
-          addZombieClient(z.id, z.type, z.x, z.z, z.hp, z.hp);
-        } else {
-          existing.targetX = z.x; existing.targetZ = z.z; existing.angle = z.angle;
-          existing.hp = z.hp;
-        }
-      }
-      for(const [id, z] of zombies){
-        if(!seen.has(id) && z.isClient){
-          if(z.mesh) scene.remove(z.mesh);
-          zombies.delete(id);
-        }
-      }
-    },
-    zombieAdd: (pid, data) => {
-      if(isHost) return;
-      addZombieClient(data.id, data.type, data.x, data.z, data.hp, data.maxHp);
-    },
-    zombieKill: (pid, data) => {
-      const z = zombies.get(data.id);
-      if(z && z.isClient){
-        z.dead = true;
-        if(z.mesh) z.mesh.rotation.x = Math.PI / 2;
-        setTimeout(() => {
-          if(z.mesh) scene.remove(z.mesh);
-          zombies.delete(data.id);
-        }, 1500);
-      }
-      kills = data.kills;
-      updateHUD();
-    },
-    hitZombie: (pid, data) => {
-      if(!isHost) return;
-      const z = zombies.get(data.id);
-      if(z && !z.dead) applyZombieDamage(z, data.dmg);
-    },
-    damage: (pid, data) => {
-      if(localPlayer && !localPlayer.dead){
-        localPlayer.hp = Math.max(0, localPlayer.hp - data.dmg);
-        shakeT = Math.max(shakeT, 0.15);
-        SFX.hurt();
-        if(localPlayer.hp <= 0){
-          localPlayer.dead = true;
-          showBanner('YOU DIED', '#ef4444', 'Respawning...');
-          setTimeout(() => {
-            if(localPlayer){
-              localPlayer.dead = false;
-              localPlayer.hp = localPlayer.maxHp;
-              localPlayer.x = HOUSE_DEFS[0].x;
-              localPlayer.z = HOUSE_DEFS[0].z - 7;
-            }
-          }, 3000);
-        }
-        updateHUD();
-      }
-    },
-    tracer: (pid, data) => {
-      spawnTracer(data.x1, 1.3, data.z1, data.x2, 1.3, data.z2);
-    },
-    coinAdd: (pid, data) => {
-      if(isHost) return;
-      addCoinClient(data.id, data.x, data.z, data.value);
-    },
-    coinCollect: (pid, data) => {
-      removeCoin(data.id);
-      if(localPlayer && data.toId === localPlayer.id){
-        localPlayer.coins += data.value;
-        SFX.coin();
-        updateHUD();
-      }
-    },
-    coinPickup: (pid, data) => {
-      if(!isHost) return;
-      const c = coins.find(x => x.id === data.coinId);
-      if(!c) return;
-      if(c.mesh) scene.remove(c.mesh);
-      const i = coins.indexOf(c);
-      if(i >= 0) coins.splice(i, 1);
-      const p = players.get(pid);
-      if(p) p.coins += c.value;
-      network.broadcast({ type: 'coinCollect', id: c.id, value: c.value, toId: pid });
-    },
-    gameStart: (pid, data) => {
-      if(isHost) return;
-      $('waitingOverlay').classList.remove('show');
-      $('startGameBtn').classList.remove('show');
-      phase = 'playing';
-      wave = data.wave || 1;
-      updateHUD();
-      showBanner('WAVE ' + wave, '#ef4444', 'Survive!');
-    },
-    waveUpdate: (pid, data) => {
-      wave = data.wave;
-      updateHUD();
-      showBanner('WAVE ' + wave, '#ffd24d', 'Get ready!');
-    }
-  };
-}
-
 // ===== AIM =====
 function updateAim(){
   if(!localPlayer) return;
 
   if(isMobile && isTouch){
-    // Auto-aim: nearest zombie
-    let nearest = null, nd = 40;
+    let nearest = null, nd = 45;
     for(const z of zombies.values()){
       if(z.dead) continue;
       const zx = z.targetX !== undefined ? z.targetX : z.x;
@@ -1573,11 +1506,11 @@ function updateAim(){
   }
 }
 
-// ===== SHOP INTERACTION =====
+// ===== SHOP PROMPT =====
 function updateShopPrompt(){
   const prompt = $('shopPrompt');
   if(!prompt || !localPlayer) return;
-  if(localPlayer.nearShop){
+  if(localPlayer.nearShop && !localPlayer.dead){
     prompt.textContent = isMobile ? '🛒 TAP SHOP BUTTON' : '🛒 PRESS E TO OPEN SHOP';
     prompt.style.display = 'block';
     if(isMobile){
@@ -1597,7 +1530,6 @@ function updateShopPrompt(){
 function updateLocalPlayer(dt){
   if(!localPlayer || phase !== 'playing') return;
 
-  // Dead handling
   if(localPlayer.dead){
     localPlayer.deadT = (localPlayer.deadT || 0) + dt;
     if(localPlayer.deadT > 3){
@@ -1664,9 +1596,9 @@ function updateLocalPlayer(dt){
 
   if(firing) fire();
 
-  // Shop proximity
-  const shopDist = dist2D(localPlayer.x, localPlayer.z, SHOP_DEF.x, SHOP_DEF.z + 3);
-  const nearShop = shopDist < 6;
+  // Shop proximity (front of counter is around SHOP_DEF.z + 4)
+  const shopDist = dist2D(localPlayer.x, localPlayer.z, SHOP_DEF.x, SHOP_DEF.z + 3.5);
+  const nearShop = shopDist < 5.5;
   if(nearShop !== localPlayer.nearShop){
     localPlayer.nearShop = nearShop;
     updateShopPrompt();
@@ -1676,16 +1608,18 @@ function updateLocalPlayer(dt){
   for(let i = coins.length - 1; i >= 0; i--){
     const c = coins[i];
     const d = dist2D(c.x, c.z, localPlayer.x, localPlayer.z);
-    if(d < 1.5){
-      if(isHost){
+    if(d < 1.8){
+      if(isHost || isSolo){
         if(c.mesh) scene.remove(c.mesh);
         coins.splice(i, 1);
         localPlayer.coins += c.value;
         SFX.coin();
-        if(network) network.broadcast({ type: 'coinCollect', id: c.id, value: c.value, toId: localPlayer.id });
+        if(mqttClient && mqttClient.connected && !isSolo){
+          mqttPublish(roomTopic(roomCode, 'all'), { type: 'coinCollected', id: c.id, value: c.value, toId: myId });
+        }
         updateHUD();
-      } else if(network){
-        network.sendTo(network.roomId, { type: 'coinPickup', coinId: c.id });
+      } else if(mqttClient && mqttClient.connected){
+        mqttPublish(roomTopic(roomCode, 'host'), { type: 'coinPickup', coinId: c.id, pid: myId });
       }
     }
   }
@@ -1712,7 +1646,7 @@ function updateCamera(dt){
 function updateHUD(){
   if(!localPlayer) return;
   const hp = Math.floor(localPlayer.hp);
-  const coins = localPlayer.coins;
+  const coinsVal = localPlayer.coins;
   const weapon = localPlayer.weapon;
   const ammo = localPlayer.magAmmo[weapon];
   const reserve = localPlayer.reserveAmmo[weapon];
@@ -1729,9 +1663,9 @@ function updateHUD(){
     $('killTxt').textContent = 'KILLS ' + kills;
     lastHUD.kills = kills;
   }
-  if(lastHUD.coins !== coins){
-    $('coinTxt').textContent = '$ ' + coins;
-    lastHUD.coins = coins;
+  if(lastHUD.coins !== coinsVal){
+    $('coinTxt').textContent = '$ ' + coinsVal;
+    lastHUD.coins = coinsVal;
   }
   if(lastHUD.weapon !== weapon || lastHUD.ammo !== ammo || lastHUD.reserve !== reserve){
     $('weaponTxt').textContent = WEAPONS[weapon].name + ' · ' + ammo + '/' + reserve;
@@ -1740,10 +1674,12 @@ function updateHUD(){
     lastHUD.reserve = reserve;
   }
 }
+
 function updatePlayersHUD(){
   const n = players.size;
   $('playersTxt').textContent = n + ' PLAYER' + (n === 1 ? '' : 'S');
 }
+
 function updateWaitingList(){
   const list = $('roomPlayersList');
   if(!list) return;
@@ -1752,34 +1688,19 @@ function updateWaitingList(){
     const skin = SKINS.find(s => s.id === p.skin) || SKINS[0];
     const el = document.createElement('div');
     el.className = 'playerItem';
-    el.innerHTML = `<span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${p.name}${p.isLocal ? ' (YOU)' : ''}`;
+    el.innerHTML = `<span class="dot" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${p.name}${p.id === myId ? ' (YOU)' : ''}`;
     list.appendChild(el);
   }
 }
+
 function showBanner(title, color, sub){
   const b = $('banner');
   b.innerHTML = `<div class="bTitle" style="color:${color}">${title}</div>` + (sub ? `<div class="bSub">${sub}</div>` : '');
   b.classList.add('show');
   setTimeout(() => b.classList.remove('show'), 2200);
 }
-function updateVoiceBtn(){
-  const btns = [$('voiceBtn'), $('voiceBtn2')];
-  for(const btn of btns){
-    if(!btn) continue;
-    if(!micEnabled){
-      btn.textContent = btn.id === 'voiceBtn2' ? '🎤 ENABLE VOICE CHAT' : '🎤 OFF';
-      btn.className = btn.id === 'voiceBtn2' ? '' : '';
-    } else if(micStream && micStream.getAudioTracks()[0]?.enabled === false){
-      btn.textContent = btn.id === 'voiceBtn2' ? '🎤 UNMUTE' : '🎤 MUTED';
-      btn.className = 'muted';
-    } else {
-      btn.textContent = btn.id === 'voiceBtn2' ? '🎤 MUTE' : '🎤 ON';
-      btn.className = 'on';
-    }
-  }
-}
 
-// ===== SHOP UI =====
+// ===== SHOP MODAL =====
 function openShop(){
   if(!localPlayer) return;
   if(!localPlayer.nearShop && phase === 'playing'){
@@ -1790,6 +1711,7 @@ function openShop(){
   $('shopModal').classList.add('show');
   renderShop();
 }
+
 function renderShop(){
   $('shopCoins').textContent = '$ ' + localPlayer.coins;
   const list = $('shopList');
@@ -1832,6 +1754,21 @@ function renderShop(){
     };
     list.appendChild(btn);
   }
+  // Health pack
+  const hpBtn = document.createElement('button');
+  hpBtn.className = 'shopItem';
+  hpBtn.innerHTML = `<span>❤️ Health Pack (+50 HP)</span><span class="price">$80</span>`;
+  hpBtn.disabled = localPlayer.coins < 80 || localPlayer.hp >= localPlayer.maxHp;
+  hpBtn.onclick = () => {
+    if(localPlayer.coins >= 80 && localPlayer.hp < localPlayer.maxHp){
+      localPlayer.coins -= 80;
+      localPlayer.hp = Math.min(localPlayer.maxHp, localPlayer.hp + 50);
+      SFX.buy();
+      renderShop();
+      updateHUD();
+    }
+  };
+  list.appendChild(hpBtn);
 }
 
 // ===== INPUT =====
@@ -1931,8 +1868,7 @@ function setupInput(){
       }
     });
 
-    const shopBtn = $('btnShop');
-    shopBtn.addEventListener('touchstart', e => { e.preventDefault(); openShop(); });
+    $('btnShop').addEventListener('touchstart', e => { e.preventDefault(); openShop(); });
 
     const wpnBtn = $('btnWeapon');
     if(isMobile) wpnBtn.style.display = 'flex';
@@ -1949,6 +1885,53 @@ function setupInput(){
   }
 }
 
+// ===== WAVE SYSTEM =====
+function startWaveHost(){
+  if(waveCheckInterval) clearInterval(waveCheckInterval);
+  const count = 5 + wave * 2;
+  const types = ['walker'];
+  if(wave >= 3) types.push('runner');
+  if(wave >= 5) types.push('brute');
+  if(wave % 5 === 0) types.push('boss');
+
+  for(let i = 0; i < count; i++){
+    spawnQueue.push({ t: i * 300, type: types[Math.floor(Math.random() * types.length)] });
+  }
+  if(mqttClient && mqttClient.connected && !isSolo){
+    mqttPublish(roomTopic(roomCode, 'all'), { type: 'waveUpdate', wave });
+  }
+  showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
+  updateHUD();
+
+  const processQueue = () => {
+    if(spawnQueue.length === 0) return;
+    const item = spawnQueue.shift();
+    setTimeout(() => {
+      if(phase === 'playing'){
+        spawnZombie(item.type);
+        processQueue();
+      }
+    }, item.t);
+  };
+  processQueue();
+
+  waveCheckInterval = setInterval(() => {
+    if(phase !== 'playing'){ clearInterval(waveCheckInterval); return; }
+    const alive = Array.from(zombies.values()).filter(z => !z.dead).length;
+    const pending = spawnQueue.length;
+    if(alive === 0 && pending === 0){
+      clearInterval(waveCheckInterval);
+      wave++;
+      updateHUD();
+      if(mqttClient && mqttClient.connected && !isSolo){
+        mqttPublish(roomTopic(roomCode, 'all'), { type: 'waveUpdate', wave });
+      }
+      showBanner('WAVE ' + wave, '#ffd24d', 'Get ready!');
+      setTimeout(() => { if(phase === 'playing') startWaveHost(); }, 3000);
+    }
+  }, 1000);
+}
+
 // ===== MAIN LOOP =====
 function animate(){
   requestAnimationFrame(animate);
@@ -1956,8 +1939,8 @@ function animate(){
   if(phase === 'playing'){
     updateAim();
     updateLocalPlayer(dt);
-    if(isHost) updateZombiesHost(dt);
-    updateZombiesVisual(dt);
+    if(isHost || isSolo) updateZombiesHost(dt);
+    updateZombiesVisual();
     for(const p of players.values()){
       if(p.isLocal) continue;
       if(p.targetX !== undefined){
@@ -1973,50 +1956,9 @@ function animate(){
     updateCamera(dt);
     updateHUD();
   }
-  if(localPlayer) networkTick(dt);
+  if(isHost || isSolo) hostNetTick();
+  else clientNetTick();
   renderer.render(scene, camera);
-}
-
-// ===== WAVE SYSTEM =====
-function startWaveHost(){
-  const count = 5 + wave * 2;
-  const types = ['walker'];
-  if(wave >= 3) types.push('runner');
-  if(wave >= 5) types.push('brute');
-  if(wave % 5 === 0) types.push('boss');
-
-  for(let i = 0; i < count; i++){
-    spawnQueue.push({ t: i * 300, type: types[Math.floor(Math.random() * types.length)] });
-  }
-  if(network) network.broadcast({ type: 'waveUpdate', wave });
-  showBanner('WAVE ' + wave, '#ffd24d', 'Survive!');
-  updateHUD();
-
-  const processQueue = () => {
-    if(spawnQueue.length === 0) return;
-    const item = spawnQueue.shift();
-    setTimeout(() => {
-      if(phase === 'playing'){
-        spawnZombieHost(item.type);
-        processQueue();
-      }
-    }, item.t);
-  };
-  processQueue();
-
-  const check = setInterval(() => {
-    if(phase !== 'playing'){ clearInterval(check); return; }
-    const alive = Array.from(zombies.values()).filter(z => !z.dead).length;
-    const pending = spawnQueue.length;
-    if(alive === 0 && pending === 0){
-      clearInterval(check);
-      wave++;
-      updateHUD();
-      if(network) network.broadcast({ type: 'waveUpdate', wave });
-      showBanner('WAVE ' + wave, '#ffd24d', 'Get ready!');
-      setTimeout(() => { if(phase === 'playing') startWaveHost(); }, 3000);
-    }
-  }, 1000);
 }
 
 // ===== LOBBY ACTIONS =====
@@ -2026,108 +1968,92 @@ function setLobbyStatus(text, cls){
   el.className = 'show ' + (cls || '');
 }
 
-$('createRoomBtn').onclick = async () => {
+// SOLO MODE
+$('soloBtn').onclick = () => {
   const name = ($('playerName').value.trim() || 'Survivor').slice(0, 16);
   const skin = getSelectedSkin();
   SFX.init(); SFX.resume();
-  setLobbyStatus('Creating room...', 'ok');
-  try {
-    network = new Net();
-    await network.host();
-    isHost = true;
-    initThree();
-    const p = addPlayer(network.peer.id, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-    localPlayer = p;
-    setupNetHandlers();
-    setupInput();
-    animate();
-    $('lobby').style.display = 'none';
-    $('roomCode').textContent = network.roomId;
-    $('waitingOverlay').classList.add('show');
-    $('startGameBtn').classList.add('show');
-    updateWaitingList();
-    updateVoiceBtn();
-  } catch(err){
-    console.error('Host error:', err);
-    setLobbyStatus('❌ ' + (err.message || 'Failed to create room') + '. Check internet.', 'error');
-  }
+  isSolo = true;
+  isHost = true;
+  phase = 'playing';
+  initThree();
+  const p = addPlayer(myId, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
+  localPlayer = p;
+  setupInput();
+  $('lobby').style.display = 'none';
+  $('waitingOverlay').classList.remove('show');
+  $('startGameBtn').classList.remove('show');
+  updatePlayersHUD();
+  updateHUD();
+  animate();
+  wave = 1; kills = 0;
+  showBanner('SOLO MODE', '#2563eb', 'Survive!');
+  startWaveHost();
 };
 
-$('joinRoomBtn').onclick = async () => {
+// HOST ROOM
+$('createRoomBtn').onclick = () => {
   const name = ($('playerName').value.trim() || 'Survivor').slice(0, 16);
   const skin = getSelectedSkin();
-  const roomId = $('roomInput').value.trim().toUpperCase();
-  if(!roomId){ setLobbyStatus('Enter room code', 'error'); return; }
-  if(roomId.length !== 6){ setLobbyStatus('Room code must be 6 characters', 'error'); return; }
   SFX.init(); SFX.resume();
-  setLobbyStatus('Connecting to room ' + roomId + '...', 'ok');
-  try {
-    network = new Net();
-    await network.join(roomId, { name, skin: skin.id });
-    isHost = false;
-    initThree();
-    const p = addPlayer(network.peer.id, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
-    localPlayer = p;
-    setupNetHandlers();
-    setupInput();
-    animate();
-    $('lobby').style.display = 'none';
-    $('roomCode').textContent = roomId;
-    $('waitingOverlay').classList.add('show');
-    updateWaitingList();
-    updateVoiceBtn();
-    // Send initial player data
-    setTimeout(() => {
-      if(network && localPlayer){
-        network.sendTo(network.roomId, {
-          type: 'player', id: localPlayer.id, name: localPlayer.name, skin: localPlayer.skin,
-          x: localPlayer.x, z: localPlayer.z, angle: 0, hp: localPlayer.hp, weapon: 'pistol'
-        });
-      }
-    }, 300);
-  } catch(err){
-    console.error('Join error:', err);
-    setLobbyStatus('❌ ' + (err.message || 'Failed to join') + '. Check room code & internet.', 'error');
-  }
+  isSolo = false;
+  isHost = true;
+  roomCode = generateRoomCode();
+  setLobbyStatus('Connecting to server...', 'ok');
+
+  initThree();
+  const p = addPlayer(myId, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
+  localPlayer = p;
+  setupInput();
+  animate();
+
+  setupHostMQTT(roomCode);
+  setLobbyStatus('✅ Room created! Code: ' + roomCode, 'ok');
 };
 
+// JOIN ROOM
+$('joinRoomBtn').onclick = () => {
+  const name = ($('playerName').value.trim() || 'Survivor').slice(0, 16);
+  const skin = getSelectedSkin();
+  const code = $('roomInput').value.trim().toUpperCase();
+  if(code.length !== 6){ setLobbyStatus('Enter 6-char room code', 'error'); return; }
+  SFX.init(); SFX.resume();
+  isSolo = false;
+  isHost = false;
+  roomCode = code;
+  setLobbyStatus('Connecting to room ' + code + '...', 'ok');
+
+  initThree();
+  const p = addPlayer(myId, name, skin.id, HOUSE_DEFS[0].x, HOUSE_DEFS[0].z - 7, true);
+  localPlayer = p;
+  setupInput();
+  animate();
+
+  setupClientMQTT(code);
+};
+
+// START GAME (Host only)
 $('startGameBtn').onclick = () => {
-  if(!isHost) return;
+  if(!isHost || isSolo) return;
   $('waitingOverlay').classList.remove('show');
   $('startGameBtn').classList.remove('show');
   phase = 'playing';
   wave = 1; kills = 0;
   updateHUD();
-  if(network) network.broadcast({ type: 'gameStart', wave: 1 });
+  mqttPublish(roomTopic(roomCode, 'all'), { type: 'gameStart', wave: 1 });
   showBanner('WAVE 1', '#ef4444', 'Survive!');
   startWaveHost();
 };
 
-$('voiceBtn').onclick = () => {
-  if(!network) return;
-  if(!micEnabled){
-    network.startVoice().then(ok => {
-      if(!ok) showBanner('MIC DENIED', '#ef4444', 'Check permissions');
-    });
-  } else {
-    network.toggleMute();
-  }
-};
-$('voiceBtn2').onclick = () => {
-  if(!network) return;
-  if(!micEnabled) network.startVoice();
-  else network.toggleMute();
-};
-
 $('closeShopBtn').onclick = () => $('shopModal').classList.remove('show');
-$('restartBtn').onclick = () => location.reload();
 
 addEventListener('beforeunload', () => {
-  if(network) network.destroy();
+  if(hostAliveInterval) clearInterval(hostAliveInterval);
+  if(waveCheckInterval) clearInterval(waveCheckInterval);
+  if(mqttClient){ try { mqttClient.end(true); } catch(e){} }
 });
 
-console.log('DEAD ZONE — Complete Edition loaded');
-console.log('SHOP at (' + SHOP_DEF.x + ',' + SHOP_DEF.z + ') · Press E when near · B for shortcut');
+console.log('DEAD ZONE — MQTT Edition loaded. SHOP at (' + SHOP_DEF.x + ',' + SHOP_DEF.z + ')');
 </script>
 </body>
-        </html>
+  </html>
