@@ -113,10 +113,10 @@ body.has-touch #touch{display:block}
     <h1 id="gameTitle">DEAD ZONE</h1>
     <div class="sub">Zombie Survival — موج‌های بی‌نهایت، خونه، قفل در، گربه</div>
     <div class="controls">
-      <b>💻 کامپیوتر:</b> WASD حرکت · موس نشانه‌گیری · کلیک چپ شلیک · R خشاب · Space دَش · 1-4 اسلحه · Q تعویض · <b>F استفاده</b> · B فروشگاه<br>
-      <b>📱 موبایل:</b> جوی‌استیک چپ · FIRE · RELOAD · DASH · GUN · <b>ACTION</b> · SHOP بالا<br>
-      <b>🚪 در خونه:</b> نزدیک در برو و F بزن → قفل/باز. زامبی‌ها درِ قفل رو می‌کوبن و می‌شکنن!<br>
-      <b>🏠 خونه:</b> تخت · اجاق (قرمه) · یخچال (کنسرو) · گربه (نوازش)<br>
+      <b>💻 کامپیوتر:</b> WASD · موس · کلیک شلیک · R خشاب · Space دَش · 1-4 اسلحه · Q تعویض · <b>F استفاده</b> · B فروشگاه<br>
+      <b>📱 موبایل:</b> جوی‌استیک چپ · FIRE · RELOAD · DASH · GUN · <b>ACTION</b> · SHOP<br>
+      <b>🚪 در خونه:</b> نزدیک در F بزن → قفل/باز. زامبی‌ها در رو می‌کوبن و می‌شکنن!<br>
+      <b>🏠 خونه:</b> تخت · اجاق · یخچال · گربه (نوازش)<br>
       <b>🌲 جنگل:</b> ۸ گیاه — برای قرمه سبزی
     </div>
     <div class="diffRow">
@@ -153,6 +153,7 @@ body.has-touch #touch{display:block}
 const $ = id => document.getElementById(id);
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 function dist2D(x1,z1,x2,z2){ return Math.hypot(x1-x2, z1-z2); }
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 
 // ===== World Constants =====
 const HOUSE = { x: 0, z: 35, hw: 4.5 };
@@ -310,7 +311,7 @@ const SFX = {
 
 // ===== Globals =====
 let scene, camera, renderer, clock;
-let sun, hemi, playerMesh, playerParts, aimRing;
+let sun, hemi, moonLight, playerMesh, playerParts, aimRing;
 let player, upgLv = {}, wave = 1, kills = 0;
 let spawnList = [], spawnTimer = 0, waveClearT = 0;
 let phase = 'menu';
@@ -329,7 +330,7 @@ let cat = null;
 let door = null;
 
 const colliders = [];
-const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [];
+const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
 const tracersPool = [], bloodPool = [], ambientParticles = [];
 let miniCtx = null;
 
@@ -427,31 +428,53 @@ function initThree(){
   clock = new THREE.Clock();
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.5 : 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMappingExposure = 0.95;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x030408);
-  scene.fog = new THREE.FogExp2(0x04050a, 0.032);
+  scene.fog = new THREE.FogExp2(0x04050a, 0.028);
 
   camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 500);
   camera.position.set(0, 16.5, 17);
   camera.lookAt(0, 0.6, 0);
 
-  hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.15);
+  hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.20);
   scene.add(hemi);
-  sun = new THREE.DirectionalLight(0x7a8aff, 0.20);
+  sun = new THREE.DirectionalLight(0x7a8aff, 0.25);
   sun.position.set(25, 40, 15);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = isMobile ? 2048 : 4096;
+  sun.shadow.mapSize.height = isMobile ? 2048 : 4096;
+  sun.shadow.camera.left = -90;
+  sun.shadow.camera.right = 90;
+  sun.shadow.camera.top = 90;
+  sun.shadow.camera.bottom = -90;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 200;
+  sun.shadow.bias = -0.0005;
   scene.add(sun);
+
+  moonLight = new THREE.DirectionalLight(0x8899cc, 0.25);
+  moonLight.position.set(-150, 100, -200);
+  scene.add(moonLight);
 
   buildArena();
   buildHouse();
   buildDoor();
   buildForest();
+  buildScatteredTrees();
+  buildBushes();
   buildHerbNodes();
+  buildGrass();
+  buildStars();
+  buildMoon();
+  buildFireflies();
   initPools();
   initDmgPool();
   initAmbientParticles();
@@ -499,34 +522,47 @@ function makeWoodTexture(){
 }
 
 function makeGroundTexture(){
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
   const x = c.getContext('2d');
-  x.fillStyle = '#0a0c12'; x.fillRect(0,0,512,512);
-  for(let i=0;i<9000;i++){
-    const g = 10 + (Math.random()*20|0);
+  x.fillStyle = '#0a0c12'; x.fillRect(0,0,1024,1024);
+  // Base dirt
+  for(let i=0;i<20000;i++){
+    const g = 10 + (Math.random()*22|0);
     x.fillStyle = 'rgb('+g+','+(g+2)+','+(g+6)+')';
-    x.fillRect(Math.random()*512, Math.random()*512, 1+Math.random()*2, 1+Math.random()*2);
+    x.fillRect(Math.random()*1024, Math.random()*1024, 1+Math.random()*2, 1+Math.random()*2);
   }
-  x.strokeStyle = 'rgba(255,255,255,0.025)'; x.lineWidth = 2;
-  for(let i=0;i<=512;i+=64){
-    x.beginPath(); x.moveTo(i,0); x.lineTo(i,512); x.stroke();
-    x.beginPath(); x.moveTo(0,i); x.lineTo(512,i); x.stroke();
+  // Green moss patches (grass feel)
+  for(let i=0;i<40;i++){
+    const gx = Math.random()*1024, gy = Math.random()*1024, gr = 20 + Math.random()*80;
+    const g = x.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    g.addColorStop(0, 'rgba(30, 60, 30, 0.45)');
+    g.addColorStop(1, 'rgba(30, 60, 30, 0)');
+    x.fillStyle = g;
+    x.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
   }
-  x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 1.8;
-  for(let i=0;i<26;i++){
-    let cx = Math.random()*512, cy = Math.random()*512;
+  // Subtle grid
+  x.strokeStyle = 'rgba(255,255,255,0.02)'; x.lineWidth = 2;
+  for(let i=0;i<=1024;i+=128){
+    x.beginPath(); x.moveTo(i,0); x.lineTo(i,1024); x.stroke();
+    x.beginPath(); x.moveTo(0,i); x.lineTo(1024,i); x.stroke();
+  }
+  // Cracks
+  x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 1.8;
+  for(let i=0;i<40;i++){
+    let cx = Math.random()*1024, cy = Math.random()*1024;
     x.beginPath(); x.moveTo(cx,cy);
-    for(let k=0;k<5;k++){ cx += (Math.random()-0.5)*60; cy += (Math.random()-0.5)*60; x.lineTo(cx,cy); }
+    for(let k=0;k<5;k++){ cx += (Math.random()-0.5)*90; cy += (Math.random()-0.5)*90; x.lineTo(cx,cy); }
     x.stroke();
   }
-  for(let i=0;i<14;i++){
-    const bx = Math.random()*512, by = Math.random()*512, br = 8 + Math.random()*22;
+  // Blood stains
+  for(let i=0;i<22;i++){
+    const bx = Math.random()*1024, by = Math.random()*1024, br = 12 + Math.random()*40;
     const g2 = x.createRadialGradient(bx,by,0,bx,by,br);
-    g2.addColorStop(0,'rgba(80,5,5,0.6)'); g2.addColorStop(1,'rgba(80,5,5,0)');
+    g2.addColorStop(0,'rgba(70,5,5,0.6)'); g2.addColorStop(1,'rgba(70,5,5,0)');
     x.fillStyle = g2; x.fillRect(bx-br,by-br,br*2,br*2);
   }
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(22,22);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(15,15);
   t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
   return t;
 }
@@ -558,6 +594,7 @@ function buildArena(){
     new THREE.MeshStandardMaterial({ map: makeGroundTexture(), roughness: 0.95, metalness: 0.05 })
   );
   ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
   scene.add(ground);
 
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1016, roughness: 0.95 });
@@ -568,6 +605,7 @@ function buildArena(){
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
     m.position.set(Math.cos(a)*r, h/2, Math.sin(a)*r);
     m.rotation.y = Math.random()*Math.PI;
+    m.castShadow = true; m.receiveShadow = true;
     scene.add(m);
   }
 
@@ -598,11 +636,13 @@ function buildArena(){
       const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
       m.position.set(d.x, s/2, d.z);
       m.rotation.y = Math.random()*Math.PI;
+      m.castShadow = true; m.receiveShadow = true;
       scene.add(m);
       colliders.push({ x:d.x, z:d.z, r:s*0.72 });
     } else if(d.t === 'barrel'){
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.5, 12), barrelMat);
       m.position.set(d.x, 0.75, d.z);
+      m.castShadow = true; m.receiveShadow = true;
       scene.add(m);
       colliders.push({ x:d.x, z:d.z, r:0.8 });
     } else if(d.t === 'rock'){
@@ -610,6 +650,7 @@ function buildArena(){
       const m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), rockMat);
       m.position.set(d.x, s*0.6, d.z);
       m.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+      m.castShadow = true; m.receiveShadow = true;
       scene.add(m);
       colliders.push({ x:d.x, z:d.z, r:s*0.9 });
     } else {
@@ -625,6 +666,8 @@ function buildArena(){
         w.position.set(wx, 0.42, wz);
         g.add(w);
       });
+      body.castShadow = true; body.receiveShadow = true;
+      cabin.castShadow = true; cabin.receiveShadow = true;
       g.add(body, cabin, glass);
       g.position.set(d.x, 0, d.z);
       g.rotation.y = d.rot || 0;
@@ -644,6 +687,7 @@ function buildHouse(){
     new THREE.MeshStandardMaterial({ color: 0x22160c, roughness: 0.95 })
   );
   floor.position.y = 0.06;
+  floor.receiveShadow = true;
   g.add(floor);
 
   const interiorFloor = new THREE.Mesh(
@@ -652,6 +696,7 @@ function buildHouse(){
   );
   interiorFloor.rotation.x = -Math.PI / 2;
   interiorFloor.position.y = 0.14;
+  interiorFloor.receiveShadow = true;
   g.add(interiorFloor);
 
   const wallH = 3, wallT = 0.35;
@@ -661,9 +706,11 @@ function buildHouse(){
 
   const nW1 = new THREE.Mesh(new THREE.BoxGeometry(2.9, wallH, wallT), wallMat);
   nW1.position.set(-3.05, wallH/2, -half);
+  nW1.castShadow = true;
   g.add(nW1);
   const nW2 = new THREE.Mesh(new THREE.BoxGeometry(2.9, wallH, wallT), wallMat);
   nW2.position.set(3.05, wallH/2, -half);
+  nW2.castShadow = true;
   g.add(nW2);
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, wallT), wallMat);
   lintel.position.set(0, wallH - 0.275, -half);
@@ -681,17 +728,21 @@ function buildHouse(){
 
   const sWall = new THREE.Mesh(new THREE.BoxGeometry(9, wallH, wallT), southMat);
   sWall.position.set(0, wallH/2, half);
+  sWall.castShadow = true;
   g.add(sWall);
 
   const eWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 9), wallMat);
   eWall.position.set(half, wallH/2, 0);
+  eWall.castShadow = true;
   g.add(eWall);
   const wWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, 9), wallMat);
   wWall.position.set(-half, wallH/2, 0);
+  wWall.castShadow = true;
   g.add(wWall);
 
   const roof = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.35, 9.7), roofMat);
   roof.position.set(0, wallH + 0.175, 0);
+  roof.castShadow = true;
   g.add(roof);
 
   const interiorLight = new THREE.PointLight(0xffdd99, 1.9, 16);
@@ -723,10 +774,10 @@ function buildHouse(){
   // BED
   const bed = new THREE.Group();
   const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x1e120a, roughness: 0.85 }));
-  bedBase.position.y = 0.4;
+  bedBase.position.y = 0.4; bedBase.castShadow = true;
   bed.add(bedBase);
   const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95 }));
-  mattress.position.y = 0.75;
+  mattress.position.y = 0.75; mattress.castShadow = true;
   bed.add(mattress);
   const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.12, 2.0), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.95 }));
   blanket.position.set(0, 0.93, 0.45);
@@ -741,16 +792,16 @@ function buildHouse(){
   g.add(bedLabel);
 
   const ns = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 }));
-  ns.position.set(-3.9, 0.3, -2.4);
+  ns.position.set(-3.9, 0.3, -2.4); ns.castShadow = true;
   g.add(ns);
 
   // KITCHEN
   const counter = new THREE.Group();
   const counterBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 4.0), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.85 }));
-  counterBody.position.y = 0.45;
+  counterBody.position.y = 0.45; counterBody.castShadow = true;
   counter.add(counterBody);
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 4.1), new THREE.MeshStandardMaterial({ color: 0x8a8a92, roughness: 0.4, metalness: 0.6 }));
-  counterTop.position.y = 0.94;
+  counterTop.position.y = 0.94; counterTop.castShadow = true;
   counter.add(counterTop);
   const sink = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.8), new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.3, metalness: 0.8 }));
   sink.position.set(0, 0.9, 0.4);
@@ -768,7 +819,7 @@ function buildHouse(){
 
   const fridge = new THREE.Group();
   const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5 }));
-  fBody.position.y = 0.95;
+  fBody.position.y = 0.95; fBody.castShadow = true;
   fridge.add(fBody);
   const fDoor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 1.8, 0.05), new THREE.MeshStandardMaterial({ color: 0xe0e4e8, roughness: 0.3, metalness: 0.5 }));
   fDoor.position.set(0, 0.95, 0.42);
@@ -784,7 +835,7 @@ function buildHouse(){
 
   const stove = new THREE.Group();
   const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7 }));
-  stoveBody.position.y = 0.55;
+  stoveBody.position.y = 0.55; stoveBody.castShadow = true;
   stove.add(stoveBody);
   const stoveTop = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.5, metalness: 0.8 }));
   stoveTop.position.y = 1.15;
@@ -806,7 +857,7 @@ function buildHouse(){
 
   const table = new THREE.Group();
   const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.8 }));
-  tTop.position.y = 0.78;
+  tTop.position.y = 0.78; tTop.castShadow = true;
   table.add(tTop);
   const tPed = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.75, 8), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 }));
   tPed.position.y = 0.38;
@@ -830,7 +881,7 @@ function buildHouse(){
 
   const shelf = new THREE.Group();
   const shelfBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.2, 0.4), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 }));
-  shelfBody.position.y = 1.1;
+  shelfBody.position.y = 1.1; shelfBody.castShadow = true;
   shelf.add(shelfBody);
   const bookCols = [0x991b1b, 0x1d4ed8, 0x166534, 0xb45309, 0x7c3aed, 0x0f766e, 0x9f1239];
   for(let r = 0; r < 3; r++){
@@ -893,7 +944,6 @@ function buildHouse(){
   scene.add(cat.mesh);
 }
 
-// ===== DOOR with lock =====
 function buildDoor(){
   const HX = HOUSE.x, HZ = HOUSE.z, half = HOUSE.hw;
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.85 });
@@ -951,7 +1001,6 @@ function toggleDoorLock(){
     return;
   }
   if(door.locked){
-    // Unlock
     door.locked = false;
     door.targetAngle = -Math.PI * 0.55;
     if(door.collider){
@@ -962,7 +1011,6 @@ function toggleDoorLock(){
     SFX.unlock();
     showBanner('DOOR UNLOCKED', '#f59e0b', 'Zombies can enter!');
   } else {
-    // Lock
     door.locked = true;
     door.hp = door.maxHp;
     door.targetAngle = 0;
@@ -1009,7 +1057,6 @@ function updateDoor(dt){
   door.currentAngle += (door.targetAngle - door.currentAngle) * k;
   door.group.rotation.y = door.currentAngle;
 
-  // Update lock indicator visual
   if(door.broken){
     door.lockIndicator.visible = true;
     door.lockIndicator.material.color.setHex(0xef4444);
@@ -1030,25 +1077,23 @@ function buildCat(){
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd9f99d });
   const noseMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
 
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), fur);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), fur);
   body.scale.set(1.0, 0.9, 1.55);
-  body.position.y = 0.32;
+  body.position.y = 0.32; body.castShadow = true;
   g.add(body);
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), fur);
-  head.position.set(0, 0.44, 0.38);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), fur);
+  head.position.set(0, 0.44, 0.38); head.castShadow = true;
   g.add(head);
 
   const earGeo = new THREE.ConeGeometry(0.085, 0.16, 4);
   const earL = new THREE.Mesh(earGeo, fur);
-  earL.position.set(-0.1, 0.6, 0.36);
-  earL.rotation.z = 0.2;
+  earL.position.set(-0.1, 0.6, 0.36); earL.rotation.z = 0.2;
   const earR = new THREE.Mesh(earGeo, fur);
-  earR.position.set(0.1, 0.6, 0.36);
-  earR.rotation.z = -0.2;
+  earR.position.set(0.1, 0.6, 0.36); earR.rotation.z = -0.2;
   g.add(earL, earR);
 
-  const eyeGeo = new THREE.SphereGeometry(0.032, 6, 6);
+  const eyeGeo = new THREE.SphereGeometry(0.032, 8, 8);
   const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.075, 0.48, 0.53);
   const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.075, 0.48, 0.53);
   g.add(eyeL, eyeR);
@@ -1155,6 +1200,7 @@ function updateCat(dt){
   cat.body.scale.y = 0.9 + Math.sin(time * 2) * 0.025;
 }
 
+// ===== Forest & Herbs =====
 function buildForest(){
   const f = FOREST;
   const treeCount = 28;
@@ -1181,19 +1227,19 @@ function buildForest(){
       new THREE.CylinderGeometry(0.28, 0.4, 3.5 + Math.random(), 6),
       new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.95 })
     );
-    trunk.position.y = 1.75;
+    trunk.position.y = 1.75; trunk.castShadow = true;
     tree.add(trunk);
     const foliage1 = new THREE.Mesh(
       new THREE.ConeGeometry(2.0 + Math.random()*0.4, 3.5, 7),
       new THREE.MeshStandardMaterial({ color: 0x142a14, roughness: 0.9 })
     );
-    foliage1.position.y = 4.5;
+    foliage1.position.y = 4.5; foliage1.castShadow = true;
     tree.add(foliage1);
     const foliage2 = new THREE.Mesh(
       new THREE.ConeGeometry(1.5, 2.5, 7),
       new THREE.MeshStandardMaterial({ color: 0x18321a, roughness: 0.9 })
     );
-    foliage2.position.y = 6.2;
+    foliage2.position.y = 6.2; foliage2.castShadow = true;
     tree.add(foliage2);
 
     tree.position.set(tx, 0, tz);
@@ -1211,7 +1257,7 @@ function buildForest(){
       new THREE.CylinderGeometry(0.15, 0.25, 4.5, 5),
       new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.98 })
     );
-    trunk.position.y = 2.25;
+    trunk.position.y = 2.25; trunk.castShadow = true;
     dt.add(trunk);
     for(let b=0;b<3;b++){
       const branch = new THREE.Mesh(
@@ -1225,6 +1271,230 @@ function buildForest(){
     }
     dt.position.set(tx, 0, tz);
     scene.add(dt);
+  }
+}
+
+function buildScatteredTrees(){
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x221812, roughness: 0.95 });
+  const folMat1 = new THREE.MeshStandardMaterial({ color: 0x142a14, roughness: 0.9 });
+  const folMat2 = new THREE.MeshStandardMaterial({ color: 0x18321a, roughness: 0.9 });
+  let placed = 0, tries = 0;
+  while(placed < 22 && tries < 250){
+    tries++;
+    const a = Math.random() * Math.PI * 2;
+    const r = 20 + Math.random() * 60;
+    const tx = Math.cos(a) * r;
+    const tz = Math.sin(a) * r;
+    if(dist2D(tx, tz, FOREST.x, FOREST.z) < FOREST.radius + 5) continue;
+    if(dist2D(tx, tz, HOUSE.x, HOUSE.z) < 12) continue;
+    let skip = false;
+    for(const c of colliders){
+      if(c.hx !== undefined){
+        if(Math.abs(tx - c.x) < c.hx + 2 && Math.abs(tz - c.z) < c.hz + 2){ skip = true; break; }
+      } else if(dist2D(tx, tz, c.x, c.z) < c.r + 2){ skip = true; break; }
+    }
+    if(skip) continue;
+
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.38, 3.2 + Math.random(), 6), trunkMat);
+    trunk.position.y = 1.6; trunk.castShadow = true;
+    tree.add(trunk);
+    const f1 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.2, 7), folMat1);
+    f1.position.y = 4.2; f1.castShadow = true;
+    tree.add(f1);
+    const f2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.2, 7), folMat2);
+    f2.position.y = 5.8; f2.castShadow = true;
+    tree.add(f2);
+
+    tree.position.set(tx, 0, tz);
+    scene.add(tree);
+    colliders.push({ x: tx, z: tz, r: 0.85 });
+    placed++;
+  }
+}
+
+function buildBushes(){
+  const bushMat1 = new THREE.MeshStandardMaterial({ color: 0x142e1a, roughness: 0.95 });
+  const bushMat2 = new THREE.MeshStandardMaterial({ color: 0x1a3620, roughness: 0.95 });
+  const bushMat3 = new THREE.MeshStandardMaterial({ color: 0x0f2410, roughness: 0.95 });
+  const mats = [bushMat1, bushMat2, bushMat3];
+  let placed = 0, tries = 0;
+  while(placed < 45 && tries < 300){
+    tries++;
+    const a = Math.random() * Math.PI * 2;
+    const r = 10 + Math.random() * 68;
+    const bx = Math.cos(a) * r;
+    const bz = Math.sin(a) * r;
+    if(dist2D(bx, bz, HOUSE.x, HOUSE.z) < 8) continue;
+    if(Math.hypot(bx, bz) > BOUNDS.player + 3) continue;
+    let skip = false;
+    for(const c of colliders){
+      if(c.hx !== undefined){
+        if(Math.abs(bx - c.x) < c.hx + 1 && Math.abs(bz - c.z) < c.hz + 1){ skip = true; break; }
+      } else if(dist2D(bx, bz, c.x, c.z) < c.r + 1){ skip = true; break; }
+    }
+    if(skip) continue;
+    const s = 0.6 + Math.random() * 0.55;
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), mats[Math.floor(Math.random() * mats.length)]);
+    bush.scale.set(1, 0.72, 1);
+    bush.position.set(bx, s * 0.72, bz);
+    bush.castShadow = true;
+    scene.add(bush);
+    placed++;
+  }
+}
+
+// ===== GRASS EVERYWHERE (instanced) =====
+function makeGrassTexture(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 64, 64);
+  const greens = ['#1e3a1e', '#254a25', '#183218', '#2a5a2a', '#0f2810', '#204020'];
+  for(let i = 0; i < 14; i++){
+    const bx = 4 + Math.random() * 56;
+    const tx = bx + (Math.random() - 0.5) * 28;
+    const tipY = 4 + Math.random() * 22;
+    const w = 1.4 + Math.random() * 2.2;
+    x.fillStyle = greens[Math.floor(Math.random() * greens.length)];
+    x.beginPath();
+    x.moveTo(bx - w/2, 64);
+    x.lineTo(tx, tipY);
+    x.lineTo(bx + w/2, 64);
+    x.closePath();
+    x.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+
+function buildGrass(){
+  const grassTex = makeGrassTexture();
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const mat = new THREE.MeshLambertMaterial({
+    map: grassTex, alphaTest: 0.4, side: THREE.DoubleSide, transparent: false
+  });
+  const N = isMobile ? 2200 : 3500;
+  const mesh = new THREE.InstancedMesh(geo, mat, N);
+  const dummy = new THREE.Object3D();
+  let placed = 0, tries = 0;
+  const maxTries = N * 4;
+  while(placed < N && tries < maxTries){
+    tries++;
+    const x = (Math.random() - 0.5) * 190;
+    const z = (Math.random() - 0.5) * 190;
+    const r = Math.hypot(x, z);
+    if(r > BOUNDS.player + 4) continue;
+    // Skip house footprint
+    if(Math.abs(x - HOUSE.x) < HOUSE.hw + 0.8 && Math.abs(z - HOUSE.z) < HOUSE.hw + 0.8) continue;
+    // Skip colliders
+    let skip = false;
+    for(const c of colliders){
+      if(c.hx !== undefined){
+        if(Math.abs(x - c.x) < c.hx + 0.4 && Math.abs(z - c.z) < c.hz + 0.4){ skip = true; break; }
+      } else {
+        if(dist2D(x, z, c.x, c.z) < c.r + 0.4){ skip = true; break; }
+      }
+    }
+    if(skip) continue;
+    dummy.position.set(x, 0.35 + Math.random() * 0.15, z);
+    dummy.rotation.y = Math.random() * Math.PI;
+    const s = 0.55 + Math.random() * 0.6;
+    dummy.scale.set(s, s * (0.75 + Math.random() * 0.5), 1);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(placed, dummy.matrix);
+    placed++;
+  }
+  mesh.count = placed;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+}
+
+// ===== Sky: Stars + Moon =====
+function buildStars(){
+  const geo = new THREE.BufferGeometry();
+  const positions = [];
+  for (let i = 0; i < 500; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const el = 0.08 + Math.random() * 0.55;
+    const phi = Math.PI / 2 - el;
+    const r = 420;
+    const x = Math.cos(a) * Math.sin(phi) * r;
+    const y = Math.cos(phi) * r;
+    const z = Math.sin(a) * Math.sin(phi) * r;
+    positions.push(x, y, z);
+  }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xffffff,
+    size: 1.8,
+    sizeAttenuation: false,
+    transparent: true,
+    opacity: 0.75,
+    fog: false
+  });
+  const stars = new THREE.Points(geo, mat);
+  scene.add(stars);
+}
+
+function buildMoon(){
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(18, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xe6e0c4, fog: false })
+  );
+  moon.position.set(-160, 190, -290);
+  scene.add(moon);
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(34, 20, 14),
+    new THREE.MeshBasicMaterial({
+      color: 0xaabbdd, transparent: true, opacity: 0.15,
+      fog: false, depthWrite: false, blending: THREE.AdditiveBlending
+    })
+  );
+  halo.position.copy(moon.position);
+  scene.add(halo);
+  // subtle secondary halo
+  const halo2 = new THREE.Mesh(
+    new THREE.SphereGeometry(55, 16, 12),
+    new THREE.MeshBasicMaterial({
+      color: 0x556688, transparent: true, opacity: 0.08,
+      fog: false, depthWrite: false, blending: THREE.AdditiveBlending
+    })
+  );
+  halo2.position.copy(moon.position);
+  scene.add(halo2);
+}
+
+// ===== Fireflies =====
+function buildFireflies(){
+  const geo = new THREE.SphereGeometry(0.09, 4, 4);
+  for(let i = 0; i < 25; i++){
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.85 });
+    const m = new THREE.Mesh(geo, mat);
+    const a = Math.random() * Math.PI * 2;
+    const r = 8 + Math.random() * 55;
+    const f = {
+      mesh: m,
+      x: Math.cos(a) * r,
+      z: Math.sin(a) * r,
+      y: 1 + Math.random() * 2.5,
+      t: Math.random() * 10,
+      sp: 0.5 + Math.random() * 0.8
+    };
+    m.position.set(f.x, f.y, f.z);
+    scene.add(m);
+    fireflies.push(f);
+  }
+}
+function updateFireflies(dt){
+  for(const f of fireflies){
+    f.t += dt * f.sp;
+    f.mesh.position.x = f.x + Math.sin(f.t * 0.6) * 3;
+    f.mesh.position.y = f.y + Math.sin(f.t * 1.3) * 0.6;
+    f.mesh.position.z = f.z + Math.cos(f.t * 0.8) * 3;
+    f.mesh.material.opacity = 0.4 + Math.sin(f.t * 3) * 0.4;
   }
 }
 
@@ -1289,8 +1559,8 @@ function buildPlayer(){
   function leg(sx){
     const hip = new THREE.Group();
     hip.position.set(sx*0.15, 0.78, 0);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.72, 8), pants);
-    m.position.y = -0.36;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.72, 10), pants);
+    m.position.y = -0.36; m.castShadow = true;
     hip.add(m);
     const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.3), dark);
     shoe.position.set(0, -0.74, 0.06);
@@ -1300,19 +1570,19 @@ function buildPlayer(){
   }
   const legL = leg(1), legR = leg(-1);
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.78, 10), jacket);
-  torso.position.y = 1.18;
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.78, 12), jacket);
+  torso.position.y = 1.18; torso.castShadow = true;
   const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.2), dark);
-  pack.position.set(0, 1.2, -0.3);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skin);
-  head.position.y = 1.78;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8, 0, Math.PI*2, 0, Math.PI*0.5), dark);
+  pack.position.set(0, 1.2, -0.3); pack.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), skin);
+  head.position.y = 1.78; head.castShadow = true;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI*2, 0, Math.PI*0.5), dark);
   cap.position.y = 1.82;
 
   const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
-  armL.position.set(0.2, 1.32, 0.32); armL.rotation.set(-0.15, 0.25, 0);
+  armL.position.set(0.2, 1.32, 0.32); armL.rotation.set(-0.15, 0.25, 0); armL.castShadow = true;
   const armR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.5), jacket);
-  armR.position.set(-0.2, 1.32, 0.32); armR.rotation.set(-0.15, -0.25, 0);
+  armR.position.set(-0.2, 1.32, 0.32); armR.rotation.set(-0.15, -0.25, 0); armR.castShadow = true;
 
   const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.7), dark);
   gun.position.set(0, 1.28, 0.62);
@@ -1355,23 +1625,23 @@ function buildZombieMesh(type){
   const glowMat = new THREE.MeshBasicMaterial({ color: (type === 'boss' || type === 'brute') ? 0xff4400 : 0xaa1100, transparent: true, opacity: 0.35, depthWrite: false });
   const dark = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.9 });
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.30, 0.85, 8), shirtMat);
-  torso.position.y = 1.12;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), skinMat);
-  head.position.set(0, 1.78, 0.06);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.30, 0.85, 10), shirtMat);
+  torso.position.y = 1.12; torso.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinMat);
+  head.position.set(0, 1.78, 0.06); head.castShadow = true;
   const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeL.position.set(0.09, 1.83, 0.26);
   const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat); eyeR.position.set(-0.09, 1.83, 0.26);
   const glowL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), glowMat); glowL.position.set(0.09, 1.83, 0.26);
   const glowR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), glowMat); glowR.position.set(-0.09, 1.83, 0.26);
   const armGeo = new THREE.BoxGeometry(0.14, 0.14, 0.62);
-  const armL = new THREE.Mesh(armGeo, skinMat); armL.position.set(0.42, 1.38, 0.34); armL.rotation.x = -0.2;
-  const armR = new THREE.Mesh(armGeo, skinMat); armR.position.set(-0.42, 1.38, 0.34); armR.rotation.x = -0.2;
+  const armL = new THREE.Mesh(armGeo, skinMat); armL.position.set(0.42, 1.38, 0.34); armL.rotation.x = -0.2; armL.castShadow = true;
+  const armR = new THREE.Mesh(armGeo, skinMat); armR.position.set(-0.42, 1.38, 0.34); armR.rotation.x = -0.2; armR.castShadow = true;
 
   function leg(sx){
     const hip = new THREE.Group();
     hip.position.set(sx*0.17, 0.74, 0);
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.74, 8), dark);
-    m.position.y = -0.37;
+    m.position.y = -0.37; m.castShadow = true;
     hip.add(m);
     g.add(hip);
     return hip;
@@ -2065,7 +2335,6 @@ function applyUpgrade(id){
   else if(id === 'mag') player.magMult *= 1.25;
 }
 
-// ===== Interaction =====
 function findInteractable(){
   if(phase !== 'playing') return null;
   const list = [];
@@ -2524,7 +2793,6 @@ function updateHUD(){
   $('weaponTxt').textContent = w.name + ' · ' + player.magAmmo[player.weapon] + ' / ' + player.reserveAmmo[player.weapon];
   $('reloadTxt').style.display = player.reloading ? 'block' : 'none';
   $('topShopBtn').style.display = (phase === 'playing') ? 'block' : 'none';
-  // Door HUD
   if(door && (door.locked || door.broken)){
     const dt = $('doorTxt');
     dt.style.display = 'block';
@@ -2592,7 +2860,6 @@ function drawMinimap(){
   ctx.textAlign = 'center';
   ctx.fillText('HOME', hx, hz - 8);
 
-  // Door indicator
   if(door){
     const [dx, dz] = toMap(HOUSE.x, HOUSE.z - HOUSE.hw);
     if(door.broken){
@@ -2692,8 +2959,8 @@ function updateLightning(dt){
     lightningFlash -= dt;
     flashAdd = Math.max(0, lightningFlash) * 1.1;
   }
-  hemi.intensity = 0.15 + flashAdd;
-  sun.intensity = 0.20 + flashAdd * 0.6 + Math.sin(time*7) * 0.03 + (Math.random() < 0.015 ? -0.08 : 0);
+  hemi.intensity = 0.20 + flashAdd;
+  sun.intensity = 0.25 + flashAdd * 0.6 + Math.sin(time*7) * 0.03 + (Math.random() < 0.015 ? -0.08 : 0);
 }
 
 function setupInput(){
@@ -2872,6 +3139,7 @@ function animate(){
   updateBlood(dt);
   updateDmgNumbers(dt);
   updateAmbientParticles(dt);
+  updateFireflies(dt);
   updateLightning(dt);
   updateCombo(dt);
   updateBossBar();
