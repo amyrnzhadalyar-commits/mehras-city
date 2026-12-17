@@ -115,6 +115,12 @@ body.has-touch #btnAction{display:flex}
 #waitingBox.show{display:flex}
 #toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:70;background:rgba(0,0,0,.88);border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:8px 16px;font-size:12px;font-weight:900;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
+#nameModal{position:fixed;inset:0;z-index:115;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.98);padding:16px}
+#nameModal.show{display:flex}
+#sleepOverlay{position:fixed;inset:0;z-index:80;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;display:flex;align-items:center;justify-content:center}
+#sleepOverlay.show{opacity:1;pointer-events:auto}
+.sleepText{font-size:clamp(24px,6vw,40px);font-weight:900;color:#ffd24d;letter-spacing:3px;opacity:0;transition:opacity .4s .5s;text-shadow:0 4px 12px #000}
+#sleepOverlay.show .sleepText{opacity:1}
 @media (max-width:480px){
   #hpWrap{width:140px}
   #minimap{width:100px;height:100px;top:110px}
@@ -132,8 +138,11 @@ body.has-touch #btnAction{display:flex}
 <div id="menu">
   <div class="card">
     <h1>DEAD ZONE</h1>
-    <div class="sub">Co-op 10 Players · 10 Houses · 10 Flashlights · Voice</div>
-    <div class="row"><label>اسم شما</label><input type="text" id="nameInput" placeholder="مثلاً علی" maxlength="16" value="بازمانده"></div>
+    <div class="sub">Co-op 10 · 10 Houses · 10 Flashlights · Sleep · Voice</div>
+    <div class="row">
+      <label style="font-size:13px;color:#facc15">👋 لطفا اسم خود را وارد کنید</label>
+      <input type="text" id="nameInput" placeholder="مثلاً علی" maxlength="16" autocomplete="off">
+    </div>
     <div class="row"><label>انتخاب اسکین</label><div class="skins" id="skins"></div></div>
     <div id="serverBox"><div class="label">سرور آنلاین</div><div class="name">پاتریک</div><div class="count" id="serverCount">آماده</div></div>
     <div class="row"><button id="soloBtn" class="btn-solo">🎮 بازی تک‌نفره</button></div>
@@ -153,7 +162,7 @@ body.has-touch #btnAction{display:flex}
   <div id="coinTxt">$ 0</div>
   <button id="topShopBtn">🛒 SHOP</button>
   <button id="packBtn">🎒 BAG</button>
-  <button id="voiceBtn">🎤 CLICK FOR MIC</button>
+  <button id="voiceBtn">🎤 MIC</button>
   <canvas id="minimap" width="130" height="130"></canvas>
   <div id="bossWrap"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
   <div id="houseTxt">🏠 HOME</div>
@@ -189,6 +198,22 @@ body.has-touch #btnAction{display:flex}
   </div>
 </div>
 
+<div id="nameModal">
+  <div class="card">
+    <div style="text-align:center;font-size:44px;margin-bottom:8px">👋</div>
+    <h2 style="text-align:center;font-size:18px;color:#facc15;margin:0 0 14px">لطفا اسم خود را وارد کنید</h2>
+    <div class="row">
+      <input type="text" id="nameModalInput" placeholder="مثلاً علی" maxlength="16" autocomplete="off">
+    </div>
+    <button id="nameModalBtn" class="btn-primary">تایید و ادامه ✨</button>
+    <div style="text-align:center;font-size:10px;color:#64748b;margin-top:10px">
+      بر اساس اسم شما، یک خانه در بازی به شما اختصاص می‌یابد
+    </div>
+  </div>
+</div>
+
+<div id="sleepOverlay"><div class="sleepText">💤 Zzz...</div></div>
+
 <div id="shopModal"><div id="shopCard"><h2>🛒 SHOP</h2><div id="shopCoins">$ 0</div><div id="shopList"></div><button id="nextWaveBtn">RESUME ▶</button></div></div>
 <div id="invModal"><div id="invCard"><h2>🎒 BACKPACK</h2><div id="invList"></div><button id="invCloseBtn">CLOSE</button></div></div>
 <div id="gameOver"><div class="card"><h1>YOU DIED</h1><div id="goStats"></div><button id="restartBtn" class="btn-primary">RESTART</button></div></div>
@@ -203,7 +228,7 @@ const HOUSE_SLOTS = 10;
 const HOUSE_RING_RADIUS = 70;
 const HOUSE_HALF = 4.5;
 
-const SHOP = { x: 0, z: 30, w: 10, d: 8 };
+const SHOP = { x: 0, z: -30, w: 10, d: 8 };
 const FARM = { x: -140, z: 40, w: 10, h: 8 };
 const LAKE = { x: 140, z: 40, r: 12 };
 const FOREST = { x: 0, z: -130, radius: 25 };
@@ -277,7 +302,7 @@ let dayFactor = 0, dayTargetFactor = 0, dayTimer = 0;
 let cat = null, miniCtx = null;
 let isSoloMode = false, isOnline = false, isHost = false;
 let myId = 'p' + Math.random().toString(36).slice(2, 11);
-let myName = 'بازمانده';
+let myName = '';
 let mySkin = SKINS[0];
 let mqttClient = null;
 let hostId = null, hostTs = 0, hostHeartbeatT = 0, hostCheckT = 0;
@@ -286,9 +311,11 @@ let coinIdCounter = 1, zombieIdCounter = 1, pickupIdCounter = 1;
 let gameLoopStarted = false;
 let lastNetSyncT = 0, lastHostBroadcastT = 0, hudTimer = 0;
 let pendingPickups = new Map();
+let pendingStart = null;
+let prevInHouseIdx = -1;
 
 const colliders = [];
-const houses = [];  // each: { x, z, hw, group, door, colliders }
+const houses = [];
 const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
 const tracersPool = [], bloodPool = [];
 const farmPlots = [], fishRefs = [];
@@ -298,6 +325,37 @@ const raycaster = new THREE.Raycaster();
 const mouseNDC = new THREE.Vector2(0, 0);
 const groundPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
 const aimPoint = new THREE.Vector3();
+
+// ============================================================
+//  STORAGE HELPERS
+// ============================================================
+function loadSavedName(){
+  try { return localStorage.getItem('dz_name') || ''; } catch(e){ return ''; }
+}
+function saveName(name){
+  try { localStorage.setItem('dz_name', name); } catch(e){}
+}
+function loadSavedSkin(){
+  try { return localStorage.getItem('dz_skin') || 's1'; } catch(e){ return 's1'; }
+}
+function saveSkin(id){
+  try { localStorage.setItem('dz_skin', id); } catch(e){}
+}
+
+// ============================================================
+//  HOUSE ASSIGNMENT (name-based)
+// ============================================================
+function assignHouseForName(name){
+  if(!name) return 0;
+  const s = name.trim().toLowerCase();
+  if(!s) return 0;
+  let hash = 0;
+  for(let i = 0; i < s.length; i++){
+    hash = ((hash << 5) - hash) + s.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash) % HOUSE_SLOTS;
+}
 
 // ============================================================
 //  SFX
@@ -338,7 +396,8 @@ const SFX = {
   meow(){ this.tone('sine',620,980,0.18,0.095); this.tone('sine',820,1250,0.22,0.08); },
   bang(){ this.tone('sine',80,40,0.2,0.18); },
   breakDoor(){ this.tone('sawtooth',150,50,0.4,0.18); this.tone('square',80,40,0.5,0.2); },
-  boss(){ this.tone('sawtooth',190,55,1.6,0.2); this.tone('sine',60,28,1.9,0.24); }
+  boss(){ this.tone('sawtooth',190,55,1.6,0.2); this.tone('sine',60,28,1.9,0.24); },
+  sleep(){ this.tone('sine',400,200,1.2,0.08); }
 };
 
 // ============================================================
@@ -540,13 +599,23 @@ function findHouseByDoorId(did){
   for(const h of houses) if(h.door && h.door.id === did) return h;
   return null;
 }
+function checkNearBed(){
+  for(const h of houses){
+    if(!h.bed) continue;
+    const bedWX = h.x - 3.15;
+    const bedWZ = h.z;
+    const d = dist2D(player.x, player.z, bedWX, bedWZ);
+    if(d < 2.3) return h;
+  }
+  return null;
+}
 
 // ============================================================
 //  PLAYER STATE
 // ============================================================
 function freshPlayer(){
   return {
-    x: 0, z: 6, angle: Math.PI,
+    x: 0, z: 5, angle: Math.PI,
     hp: 100, maxHp: 100, speed: 6.6,
     dmgMult: 1, rateMult: 1, reloadMult: 1, magMult: 1,
     coins: 0, weapon: 'pistol',
@@ -555,6 +624,8 @@ function freshPlayer(){
     reserveAmmo: { pistol:48, smg:0, shotgun:0, rifle:0 },
     reloading: false, reloadT: 0, fireCd: 0,
     dashT: 0, dashCd: 0, invuln: 0,
+    sleepCd: 0,
+    houseIdx: assignHouseForName(myName),
     inv: { food: { beans:1, tuna:0, rawMeat:0, herb:0, vegetable:0, ghormeh:0 }, health: 0 },
     skin: mySkin.id, name: myName, alive: true, id: myId
   };
@@ -617,8 +688,8 @@ function initThree(){
   scene.fog = new THREE.FogExp2(0x04050a, 0.014);
 
   camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.3, 600);
-  camera.position.set(0, 16.5, 17);
-  camera.lookAt(0, 0.6, 0);
+  camera.position.set(0, 16.5, 18);
+  camera.lookAt(0, 0.6, 5);
 
   hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.20); scene.add(hemi);
   sun = new THREE.DirectionalLight(0x7a8aff, 0.25);
@@ -797,9 +868,6 @@ function buildArena(){
   });
 }
 
-// ============================================================
-//  ALL 10 HOUSES
-// ============================================================
 function buildAllHouses(){
   for(let i = 0; i < HOUSE_SLOTS; i++){
     const angle = (i / HOUSE_SLOTS) * Math.PI * 2;
@@ -808,7 +876,8 @@ function buildAllHouses(){
     buildHouseAt(x, z, i);
   }
   cat = buildCat();
-  cat.x = 1.0; cat.z = HOUSE_RING_RADIUS - 1.5; cat.targetX = cat.x; cat.targetZ = cat.z;
+  cat.x = 1.5; cat.z = 0;
+  cat.targetX = cat.x; cat.targetZ = cat.z;
   cat.angle = 0; cat.state = 'idle'; cat.idleT = 2;
   cat.tailPhase = 0; cat.meowT = 4; cat.petCd = 0;
   cat.mesh.position.set(cat.x, 0, cat.z);
@@ -841,23 +910,23 @@ function buildHouseAt(HX, HZ, idx){
   const bed = new THREE.Group();
   const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x1e120a, roughness: 0.85 }));
   bedBase.position.y = 0.4; bed.add(bedBase);
-  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95, emissive: 0x1a0a04, emissiveIntensity: 0.5 }));
+  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.3, 3.0), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.95, emissive: 0x3a2410, emissiveIntensity: 0.4 }));
   mattress.position.y = 0.75; bed.add(mattress);
-  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9, emissive: 0x221a10, emissiveIntensity: 0.4 }));
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.7), new THREE.MeshStandardMaterial({ color: 0xc8b898, roughness: 0.9, emissive: 0x443322, emissiveIntensity: 0.4 }));
   pillow.position.set(0, 0.98, -1.1); bed.add(pillow);
   bed.position.set(-3.15, 0, 0); g.add(bed);
   const bedLabel = makeLabelSprite('BED', '#22c55e', 1.4); bedLabel.position.set(-3.15, 2.2, 0); g.add(bedLabel);
 
-  // Fridge (small glowing fridge)
+  // Fridge
   const fridge = new THREE.Group();
-  const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5, emissive: 0x224466, emissiveIntensity: 0.35 }));
+  const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.8), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.5, emissive: 0x224466, emissiveIntensity: 0.4 }));
   fBody.position.y = 0.95; fridge.add(fBody);
   fridge.position.set(3.4, 0, -3.6); g.add(fridge);
   const fridgeLabel = makeLabelSprite('FRIDGE', '#38bdf8', 1.4); fridgeLabel.position.set(3.4, 2.4, -3.6); g.add(fridgeLabel);
 
   // Stove
   const stove = new THREE.Group();
-  const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7, emissive: 0x331100, emissiveIntensity: 0.3 }));
+  const stoveBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 1.0), new THREE.MeshStandardMaterial({ color: 0x16161e, roughness: 0.5, metalness: 0.7, emissive: 0x331100, emissiveIntensity: 0.5 }));
   stoveBody.position.y = 0.55; stove.add(stoveBody);
   const fireGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff6600 }));
   fireGlow.position.y = 1.32; stove.add(fireGlow);
@@ -872,7 +941,7 @@ function buildHouseAt(HX, HZ, idx){
   tPed.position.y = 0.38; table.add(tPed);
   table.position.set(0.5, 0, 2.0); g.add(table);
 
-  // House label (H1..H10)
+  // House label
   const houseLabel = makeLabelSprite('H' + (idx + 1), '#ffd24d', 2.4);
   houseLabel.position.set(0, 4.7, 0); g.add(houseLabel);
 
@@ -921,14 +990,14 @@ function buildHouseAt(HX, HZ, idx){
 
   houses.push({
     x: HX, z: HZ, hw: half,
-    group: g, door,
-    bed, fridge, stove, table,
-    colliders: houseColliders
+    group: g, door, bed, fridge, stove, table,
+    colliders: houseColliders,
+    ownMarker: null, ownLabel: null
   });
 }
 
 // ============================================================
-//  SHOP (with seller + shelves + glass fridge)
+//  SHOP
 // ============================================================
 function buildShop(){
   const SX = SHOP.x, SZ = SHOP.z, W = SHOP.w, D = SHOP.d, H = 4;
@@ -961,7 +1030,7 @@ function buildShop(){
     new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.7 }));
   counterTop.position.set(0, 1.05, -halfD + 1.6); g.add(counterTop);
 
-  // SELLER (keeper) — prominent
+  // SELLER
   const keeper = new THREE.Group();
   const kBody = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.2, 8),
     new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.85, emissive: 0x2a1e08, emissiveIntensity: 0.4 }));
@@ -976,7 +1045,7 @@ function buildShop(){
   const sellerLabel = makeLabelSprite('SELLER', '#4ade80', 1.6);
   sellerLabel.position.set(0, 2.5, -halfD + 0.8); g.add(sellerLabel);
 
-  // Shelves with products on left + right walls
+  // Shelves with products
   const shelfMat = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.85 });
   const productColors = [0xdc2626, 0x16a34a, 0x2563eb, 0xfacc15, 0x9333ea, 0xf97316, 0x0ea5e9, 0xeab308];
 
@@ -1013,7 +1082,7 @@ function buildShop(){
   buildShelfWall(-1);
   buildShelfWall(1);
 
-  // Glass refrigerator
+  // Glass fridge
   const fridgeGroup = new THREE.Group();
   const fw = 1.6, fh = 2.4, fd = 0.85;
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2a, metalness: 0.7, roughness: 0.35 });
@@ -1356,7 +1425,7 @@ function buildHerbNodes(){
 }
 
 // ============================================================
-//  PLAYER MESH — with REAL spotlight (10 of them)
+//  PLAYER MESH — with REAL spotlight
 // ============================================================
 function buildPlayer(skinColor, accentColor, castShadow){
   const sc = skinColor !== undefined ? skinColor : mySkin.color;
@@ -1415,7 +1484,7 @@ function buildPlayer(skinColor, accentColor, castShadow){
   bulb.position.set(0, 1.3, 0.75);
   g.add(bulb);
 
-  // REAL SPOTLIGHT for ALL players — 10 flashlights!
+  // REAL SPOTLIGHT
   const spot = new THREE.SpotLight(0xffe0a0, 3.5, 35, 0.42, 0.75, 1.2);
   spot.position.set(0, 1.5, 0.3);
   if(castShadow){
@@ -1687,7 +1756,6 @@ function updateZombies(dt){
       }
     }
 
-    // Check if target is in a house
     const targetHouse = findHouseContaining(target.x, target.z);
     const zInAnyHouse = findHouseContaining(z.x, z.z) !== null;
 
@@ -2020,7 +2088,7 @@ function updateHerbs(dt){
 }
 
 // ============================================================
-//  PLAYER DAMAGE & DOOR (per-house)
+//  PLAYER DAMAGE & DOOR
 // ============================================================
 function damagePlayer(dmg){
   if(!player || phase !== 'playing') return;
@@ -2063,6 +2131,56 @@ function setDoorLocked(doorObj, locked){
   if(isOnline && isHost){
     netPublish(T_WORLD, { type:'door', did: doorObj.id, locked: doorObj.locked, broken: false, hp: doorObj.hp });
   }
+}
+
+// ============================================================
+//  SLEEP
+// ============================================================
+function doSleep(house){
+  if(!player || phase !== 'playing') return;
+
+  // Check for nearby zombies
+  for(const z of zombies){
+    if(z.dead) continue;
+    if(dist2D(player.x, player.z, z.x, z.z) < 15){
+      toast('❗ زامبی نزدیکه! نمی‌تونی بخوابی', 2000);
+      return;
+    }
+  }
+
+  if(player.sleepCd > 0){
+    toast('😴 هنوز خسته نیستی... (' + Math.ceil(player.sleepCd) + 's)', 1500);
+    return;
+  }
+
+  phase = 'sleeping';
+  $('sleepOverlay').classList.add('show');
+  SFX.sleep();
+
+  setTimeout(() => {
+    if(player && phase === 'sleeping'){
+      const prevHp = player.hp;
+      player.hp = player.maxHp;
+      player.sleepCd = 30;
+
+      // Advance time by 60s (1/3 of cycle)
+      dayTimer += 60;
+      const t = (dayTimer % 180) / 180;
+      dayTargetFactor = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+      // Force immediate visual change
+      dayFactor = dayTargetFactor;
+
+      const isOwnHouse = house && house.door && house.door.id === player.houseIdx;
+      const healed = Math.round(player.maxHp - prevHp);
+      if(isOwnHouse){
+        toast('💤 در خانه‌ی خودت خوابیدی! +' + healed + ' HP', 2500);
+      } else {
+        toast('💤 خوابیدی! +' + healed + ' HP', 2500);
+      }
+    }
+    $('sleepOverlay').classList.remove('show');
+    if(phase === 'sleeping') phase = 'playing';
+  }, 2200);
 }
 
 // ============================================================
@@ -2240,6 +2358,7 @@ function updatePlayer(dt){
   if(player.dashCd > 0) player.dashCd -= dt;
   if(player.invuln > 0) player.invuln -= dt;
   if(player.fireCd > 0) player.fireCd -= dt;
+  if(player.sleepCd > 0) player.sleepCd -= dt;
 
   if(player.reloading){
     player.reloadT -= dt;
@@ -2300,6 +2419,16 @@ function updatePlayer(dt){
   if(aimRing){
     aimRing.visible = true;
     aimRing.position.set(player.x + aim.x * 2.5, 0.05, player.z + aim.z * 2.5);
+  }
+
+  // Track house entry for banner
+  const curHouse = findHouseContaining(player.x, player.z);
+  const curId = curHouse ? curHouse.door.id : -1;
+  if(curId !== prevInHouseIdx){
+    if(curHouse && curId === player.houseIdx){
+      showBanner('🏠 خانه‌ی شما', '#4ade80', 'استراحت کن، HP پر کن');
+    }
+    prevInHouseIdx = curId;
   }
 }
 
@@ -2425,7 +2554,7 @@ function updateCamera(dt){
 }
 
 // ============================================================
-//  MINIMAP — 10 houses + scaled to 200
+//  MINIMAP
 // ============================================================
 function updateMinimap(){
   if(!miniCtx || !player) return;
@@ -2439,37 +2568,39 @@ function updateMinimap(){
   const cx = W / 2, cy = H / 2;
   function toMini(x, z){ return [cx + x * scale, cy + z * scale]; }
 
-  // 10 houses — yellow small squares
+  // Houses — own is green
   for(const h of houses){
+    const isOwn = h.door && h.door.id === player.houseIdx;
     const [hx, hy] = toMini(h.x, h.z);
-    if(h.door && h.door.broken) ctx.fillStyle = 'rgba(120,60,30,0.5)';
-    else if(h.door && h.door.locked) ctx.fillStyle = 'rgba(255,210,77,0.6)';
-    else ctx.fillStyle = 'rgba(255,210,77,0.9)';
+    if(isOwn){
+      ctx.fillStyle = 'rgba(34,197,94,0.95)';
+    } else if(h.door && h.door.broken){
+      ctx.fillStyle = 'rgba(120,60,30,0.5)';
+    } else if(h.door && h.door.locked){
+      ctx.fillStyle = 'rgba(255,210,77,0.6)';
+    } else {
+      ctx.fillStyle = 'rgba(255,210,77,0.9)';
+    }
     const hw = 4.5 * scale;
     ctx.fillRect(hx - hw, hy - hw, hw*2, hw*2);
   }
 
-  // Shop — red
   const [sx, sy] = toMini(SHOP.x, SHOP.z);
   ctx.fillStyle = 'rgba(239,68,68,0.55)';
   ctx.fillRect(sx - 5*scale, sy - 4*scale, 10*scale, 8*scale);
 
-  // Farm — green
   const [fx, fy] = toMini(FARM.x, FARM.z);
   ctx.fillStyle = 'rgba(34,197,94,0.4)';
   ctx.fillRect(fx - 5*scale, fy - 4*scale, 10*scale, 8*scale);
 
-  // Lake — blue
   const [lx, ly] = toMini(LAKE.x, LAKE.z);
   ctx.fillStyle = 'rgba(56,189,248,0.4)';
   ctx.beginPath(); ctx.arc(lx, ly, Math.max(2, LAKE.r * scale), 0, Math.PI * 2); ctx.fill();
 
-  // Forest hint — dark green
   const [frx, fry] = toMini(FOREST.x, FOREST.z);
   ctx.fillStyle = 'rgba(34,80,34,0.4)';
   ctx.beginPath(); ctx.arc(frx, fry, FOREST.radius * scale, 0, Math.PI * 2); ctx.fill();
 
-  // Zombies (nearby only)
   for(const z of zombies){
     if(z.dead) continue;
     const dd = dist2D(z.x, z.z, player.x, player.z);
@@ -2479,7 +2610,6 @@ function updateMinimap(){
     ctx.beginPath(); ctx.arc(zx, zy, z.boss ? 4 : 2, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Coins (nearby)
   for(const c of coins){
     const dd = dist2D(c.x, c.z, player.x, player.z);
     if(dd > 60) continue;
@@ -2488,14 +2618,12 @@ function updateMinimap(){
     ctx.fillRect(cxp - 1, cyp - 1, 2, 2);
   }
 
-  // Remote players
   for(const [id, rp] of remotePlayers){
     const [px, py] = toMini(rp.x, rp.z);
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Player
   const [px, py] = toMini(player.x, player.z);
   ctx.fillStyle = '#4ade80';
   ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
@@ -2575,12 +2703,18 @@ function updateCat(dt){
 function tryInteract(){
   if(!player || phase !== 'playing' || !player.alive) return;
 
-  const dShop = dist2D(player.x, player.z, SHOP.x, SHOP.z);
-  const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
-  const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
+  // Priority 1: Sleep in bed
+  const nearBed = checkNearBed();
+  if(nearBed){
+    doSleep(nearBed);
+    return;
+  }
 
+  // Priority 2: Shop
+  const dShop = dist2D(player.x, player.z, SHOP.x, SHOP.z);
   if(dShop < 7){ openShop(); return; }
 
+  // Priority 3: Door
   const nd = nearestDoorTo(player.x, player.z, 4);
   if(nd && nd.door && !nd.door.broken){
     if(isAuthority()){
@@ -2593,6 +2727,8 @@ function tryInteract(){
     return;
   }
 
+  // Priority 4: Farm
+  const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
   if(dFarm < 10){
     for(const p of farmPlots){
       if(p.ready && dist2D(player.x, player.z, p.x, p.z) < 2.5){
@@ -2607,6 +2743,8 @@ function tryInteract(){
     return;
   }
 
+  // Priority 5: Lake
+  const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
   if(dLake < LAKE.r + 2){
     if(Math.random() < 0.6){
       player.inv.food.tuna = (player.inv.food.tuna || 0) + 1;
@@ -2618,6 +2756,7 @@ function tryInteract(){
     return;
   }
 
+  // Priority 6: Cat
   if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2.5){
     SFX.meow(); toast('🐱 Purrr...');
     return;
@@ -2801,11 +2940,40 @@ function gameOver(){
   $('goStats').innerHTML = 'Waves survived: ' + wave + '<br>Kills: ' + kills + '<br>Coins earned: $' + (player ? player.coins : 0);
 }
 
+function clearOwnHouseMarkers(){
+  for(const h of houses){
+    if(h.ownMarker && scene){ scene.remove(h.ownMarker); h.ownMarker = null; }
+    if(h.ownLabel && scene){ scene.remove(h.ownLabel); h.ownLabel = null; }
+  }
+}
+
+function markOwnHouse(){
+  clearOwnHouseMarkers();
+  if(!player) return;
+  const h = houses[player.houseIdx];
+  if(!h) return;
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(5.2, 5.8, 32),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(h.x, 0.05, h.z);
+  scene.add(ring);
+  h.ownMarker = ring;
+
+  const lbl = makeLabelSprite('YOUR HOUSE', '#4ade80', 2.8);
+  lbl.position.set(h.x, 5.6, h.z);
+  scene.add(lbl);
+  h.ownLabel = lbl;
+}
+
 function restartGame(){
   $('gameOver').classList.remove('show');
   $('menu').style.display = 'flex';
   $('voiceBtn').style.display = 'none';
   $('playerListPanel').classList.remove('show');
+  $('sleepOverlay').classList.remove('show');
   phase = 'menu';
 
   if(isOnline && mqttClient && mqttClient.connected){
@@ -2828,7 +2996,8 @@ function restartGame(){
   for(const h of herbNodes){ h.picked = false; h.mesh.visible = true; }
   for(const p of farmPlots){ p.ready = true; p.timer = 0; p.sprout.visible = true; }
 
-  // Reset all 10 house doors
+  clearOwnHouseMarkers();
+
   for(const h of houses){
     if(h.door){
       h.door.locked = true;
@@ -2853,6 +3022,7 @@ function restartGame(){
   player = null;
   firing = false;
   comboCount = 0; comboT = 0;
+  prevInHouseIdx = -1;
 }
 
 // ============================================================
@@ -3182,7 +3352,7 @@ function onActionMsg(msg){
 }
 
 // ============================================================
-//  REMOTE PLAYER MANAGEMENT — with REAL 10 spotlights
+//  REMOTE PLAYER MANAGEMENT
 // ============================================================
 function addRemotePlayer(pid, name, skinId){
   if(remotePlayers.has(pid) || pid === myId) return;
@@ -3200,7 +3370,6 @@ function addRemotePlayer(pid, name, skinId){
 function buildRemoteMesh(rp){
   if(rp.mesh || !scene) return;
   const skin = SKINS.find(s => s.id === rp.skinId) || SKINS[0];
-  // FIX: remote players get REAL spotlight too (10 flashlights total!)
   const parts = buildPlayer(skin.color, skin.accent, false);
   parts.group.position.set(rp.x, 0, rp.z);
   scene.add(parts.group);
@@ -3271,9 +3440,59 @@ function updateNetSync(dt){
 }
 
 // ============================================================
+//  NAME MODAL FLOW
+// ============================================================
+function showNameModal(nextAction){
+  pendingStart = nextAction || null;
+  const inp = $('nameModalInput');
+  if(inp){
+    inp.value = myName || '';
+    setTimeout(() => { try { inp.focus(); } catch(e){} }, 100);
+  }
+  $('nameModal').classList.add('show');
+  $('menu').style.display = 'none';
+}
+
+function hideNameModal(){
+  $('nameModal').classList.remove('show');
+}
+
+function confirmNameModal(){
+  const inp = $('nameModalInput');
+  const val = (inp.value || '').trim();
+  if(!val || val.length < 1){
+    toast('⚠️ لطفا یک نام وارد کنید');
+    try { inp.focus(); } catch(e){}
+    return;
+  }
+  myName = val.slice(0, 16);
+  saveName(myName);
+  $('nameInput').value = myName;
+  hideNameModal();
+  $('menu').style.display = 'flex';
+
+  const action = pendingStart;
+  pendingStart = null;
+
+  if(action === 'solo'){
+    SFX.init(); SFX.resume();
+    startSoloGame();
+  } else if(action === 'online'){
+    SFX.init(); SFX.resume();
+    joinOnline();
+  }
+  // 'init' or null → just show menu
+}
+
+// ============================================================
 //  LOBBY
 // ============================================================
 async function joinOnline(){
+  if(!myName){
+    showNameModal('online');
+    return;
+  }
+  saveName(myName);
   $('waitingBox').classList.add('show');
   $('waitingTitle').textContent = 'اتصال به سرور...';
   $('waitingHint').textContent = '';
@@ -3308,6 +3527,11 @@ async function joinOnline(){
 }
 
 function startSoloGame(){
+  if(!myName){
+    showNameModal('solo');
+    return;
+  }
+  saveName(myName);
   isSoloMode = true;
   isOnline = false;
   isHost = true;
@@ -3340,13 +3564,13 @@ function startGame(){
   comboCount = 0; comboT = 0;
   hostHeartbeatT = 0; hostCheckT = 0;
   lastNetSyncT = 0; lastHostBroadcastT = 0;
+  prevInHouseIdx = -1;
 
   if(playerMesh && scene){
     scene.remove(playerMesh);
     playerMesh = null;
     playerParts = null;
   }
-  // Local player has shadow-casting spotlight
   playerParts = buildPlayer(mySkin.color, mySkin.accent, true);
   playerMesh = playerParts.group;
   scene.add(playerMesh);
@@ -3369,8 +3593,18 @@ function startGame(){
 
   if(isAuthority()) startWave();
 
+  markOwnHouse();
+
   updateHUD();
   SFX.init(); SFX.resume();
+
+  // Show house assignment toast
+  const ownIdx = player.houseIdx;
+  setTimeout(() => {
+    if(player && phase === 'playing'){
+      toast('🏠 خانه‌ی شما: H' + (ownIdx + 1), 3000);
+    }
+  }, 800);
 }
 
 // ============================================================
@@ -3420,6 +3654,12 @@ function setupInput(){
   $('voiceBtn').addEventListener('click', async () => {
     if(!Voice.enabled){ await Voice.enable(); }
     else { Voice.toggleMute(); }
+  });
+
+  // Name modal listeners
+  $('nameModalBtn').addEventListener('click', confirmNameModal);
+  $('nameModalInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); confirmNameModal(); }
   });
 }
 
@@ -3494,20 +3734,43 @@ function setupMenu(){
       document.querySelectorAll('.skin').forEach(x => x.classList.remove('active'));
       el.classList.add('active');
       mySkin = s;
+      saveSkin(s.id);
     };
     sc.appendChild(el);
   });
 
+  // Load saved skin
+  const savedSkinId = loadSavedSkin();
+  const foundSkin = SKINS.find(s => s.id === savedSkinId);
+  if(foundSkin){
+    mySkin = foundSkin;
+    const skinEls = sc.querySelectorAll('.skin');
+    const idx = SKINS.indexOf(foundSkin);
+    if(skinEls[idx]){
+      skinEls.forEach(x => x.classList.remove('active'));
+      skinEls[idx].classList.add('active');
+    }
+  }
+
   $('nameInput').addEventListener('input', e => {
-    myName = (e.target.value.trim() || 'بازمانده').slice(0, 16);
+    myName = (e.target.value.trim() || '').slice(0, 16);
+    if(myName) saveName(myName);
   });
 
   $('soloBtn').addEventListener('click', () => {
+    if(!myName){
+      showNameModal('solo');
+      return;
+    }
     SFX.init(); SFX.resume();
     startSoloGame();
   });
 
   $('onlineBtn').addEventListener('click', () => {
+    if(!myName){
+      showNameModal('online');
+      return;
+    }
     SFX.init(); SFX.resume();
     joinOnline();
   });
@@ -3529,6 +3792,19 @@ function setupMenu(){
     Voice.shutdown();
     netDisconnect();
   });
+}
+
+function initNameFlow(){
+  const saved = loadSavedName();
+  if(saved){
+    myName = saved;
+    const inp = $('nameInput');
+    if(inp) inp.value = saved;
+    // Menu already visible
+  } else {
+    // No saved name — show modal on first visit
+    showNameModal('init');
+  }
 }
 
 function updatePlayerList(){
@@ -3581,7 +3857,6 @@ function animate(){
     hudTimer += dt;
     if(hudTimer > 0.2){ hudTimer = 0; updateHUD(); }
 
-    // Animate all doors
     for(const h of houses){
       if(h.door){
         h.door.currentAngle += (h.door.targetAngle - h.door.currentAngle) * Math.min(1, dt * 6);
@@ -3615,10 +3890,15 @@ function updatePrompt(){
   const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
   const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
   const nd = nearestDoorTo(player.x, player.z, 4);
+  const nearBed = checkNearBed();
 
   let msg = '';
-  if(dShop < 7) msg = '🛒 Press F to shop';
-  else if(nd && nd.door && !nd.door.broken) msg = (nd.door.locked ? '🔒 Press F to unlock' : '🔓 Press F to lock') + ' H' + (nd.house.door.id + 1);
+  if(nearBed){
+    if(player.sleepCd > 0) msg = '🛏 خسته نیستی (' + Math.ceil(player.sleepCd) + 's)';
+    else msg = '🛏 Press F to sleep';
+  }
+  else if(dShop < 7) msg = '🛒 Press F to shop';
+  else if(nd && nd.door && !nd.door.broken) msg = (nd.door.locked ? '🔒' : '🔓') + ' H' + (nd.house.door.id + 1) + ' · F';
   else if(dFarm < 10) msg = '🌱 Press F to harvest';
   else if(dLake < LAKE.r + 2) msg = '🎣 Press F to fish';
   else if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2.5) msg = '🐱 Press F to pet';
@@ -3628,21 +3908,22 @@ function updatePrompt(){
 }
 
 function updateShopDoorState(){
-  // Find if player is in any house
   const inH = findHouseContaining(player.x, player.z);
-  const dt = $('doorTxt');
+  const dtEl = $('doorTxt');
   const ht = $('houseTxt');
   if(inH){
-    if(dt){
-      dt.style.display = 'block';
-      dt.textContent = inH.door.broken ? '💥 BROKEN' : (inH.door.locked ? '🔒 ' + Math.ceil(inH.door.hp) + '%' : '🔓 OPEN');
+    const isOwn = inH.door && inH.door.id === player.houseIdx;
+    if(dtEl){
+      dtEl.style.display = 'block';
+      dtEl.textContent = inH.door.broken ? '💥 BROKEN' : (inH.door.locked ? '🔒 ' + Math.ceil(inH.door.hp) + '%' : '🔓 OPEN');
     }
     if(ht){
       ht.style.display = 'block';
-      ht.textContent = '🏠 H' + (inH.door.id + 1);
+      ht.style.color = isOwn ? '#4ade80' : '#ffd24d';
+      ht.textContent = '🏠 ' + (isOwn ? 'خانه‌ی شما' : 'خانه') + ' (H' + (inH.door.id + 1) + ')';
     }
   } else {
-    if(dt) dt.style.display = 'none';
+    if(dtEl) dtEl.style.display = 'none';
     if(ht) ht.style.display = 'none';
   }
 }
@@ -3652,6 +3933,7 @@ function updateShopDoorState(){
 // ============================================================
 setupMenu();
 setupInput();
+initNameFlow();
 
 </script>
 </body>
