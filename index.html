@@ -66,7 +66,6 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .plp-item .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.5)}
 .plp-item .you{font-size:8px;color:#facc15;margin-left:auto;font-weight:900}
 .plp-item .host-tag{font-size:8px;color:#4ade80;margin-left:auto;font-weight:900}
-.plp-item .mic-tag{font-size:9px;margin-left:4px}
 #vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 22%,rgba(0,0,0,.95) 100%)}
 #lowHpVignette{position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,rgba(180,0,0,.85) 100%);opacity:0;transition:opacity .25s}
 #dmgFlash{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 30%,rgba(255,0,0,.7) 100%);transition:opacity .15s}
@@ -77,7 +76,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 #touch{display:none;position:fixed;inset:0;z-index:12;pointer-events:none}
 body.has-touch #touch{display:block}
 #joyBase{position:fixed;left:26px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.3);pointer-events:none}
-#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none;opacity:0}
+#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none;opacity:0;transition:opacity .15s}
 .tbtn{position:fixed;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.5);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;text-transform:uppercase;width:auto;font-family:inherit}
 .tbtn:active{transform:scale(.92)}
 #btnFire{right:22px;bottom:34px;width:86px;height:86px;font-size:15px;background:rgba(220,38,38,.75)}
@@ -106,7 +105,6 @@ body.has-touch #touch{display:block}
 .invBtn{padding:5px 10px;border-radius:6px;border:0;font-size:10px;font-weight:900;cursor:pointer;width:auto}
 .invBtn.use{background:#16a34a;color:#fff}
 .invBtn.drop{background:#dc2626;color:#fff}
-.invBtn.give{background:#2563eb;color:#fff}
 #gameOver{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(3,4,8,.92);padding:16px;text-align:center}
 #gameOver.show{display:flex}
 #gameOver h1{font-size:clamp(34px,9vw,50px);margin:0 0 10px;color:#ef4444;letter-spacing:3px;font-weight:900}
@@ -192,7 +190,6 @@ body.has-touch #touch{display:block}
 
 <div id="shopModal"><div id="shopCard"><h2>🛒 SHOP</h2><div id="shopCoins">$ 0</div><div id="shopList"></div><button id="nextWaveBtn">RESUME ▶</button></div></div>
 <div id="invModal"><div id="invCard"><h2>🎒 BACKPACK</h2><div id="invList"></div><button id="invCloseBtn">CLOSE</button></div></div>
-
 <div id="gameOver"><div class="card"><h1>YOU DIED</h1><div id="goStats"></div><button id="restartBtn" class="btn-primary">RESTART</button></div></div>
 
 <script>
@@ -272,8 +269,7 @@ let spawnList = [], spawnTimer = 0, waveClearT = 0;
 let phase = 'menu';
 let firing = false;
 let playerAnimPhase = 0, time = 0, shakeT = 0, dmgFlashV = 0;
-let camInsideK = 0;
-let comboCount = 0, comboT = 0, bannerT = 0;
+let comboCount = 0, comboT = 0, bannerT = 0, toastT = 0;
 let dayFactor = 0, dayTargetFactor = 0, dayTimer = 0;
 let cat = null, door = null, miniCtx = null;
 let isSoloMode = false, isOnline = false, isHost = false;
@@ -286,15 +282,14 @@ let remotePlayers = new Map();
 let coinIdCounter = 1, zombieIdCounter = 1, pickupIdCounter = 1;
 let gameLoopStarted = false;
 let lastNetSyncT = 0, lastHostBroadcastT = 0;
-let pendingPickups = new Set();
-let toastT = 0;
+let pendingPickups = new Map(); // id -> timeoutId
 
 const colliders = [];
 const zombies = [], coins = [], pickups = [], herbNodes = [], dmgNumbers = [], fireflies = [];
 const tracersPool = [], bloodPool = [];
 const farmPlots = [], fishRefs = [];
 const keys = {};
-let joyId = null, joyCX = 0, joyCY = 0, joyX = 0, joyY = 0, joyActive = false;
+let joyActive = false, joyX = 0, joyY = 0, joyBaseCX = 0, joyBaseCY = 0, joyMaxR = 45;
 const raycaster = new THREE.Raycaster();
 const mouseNDC = new THREE.Vector2(0, 0);
 const groundPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
@@ -306,9 +301,9 @@ const aimPoint = new THREE.Vector3();
 const SFX = {
   ctx: null,
   init(){ if(!this.ctx){ try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } },
-  resume(){ if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  resume(){ if(this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{}); },
   tone(type, f1, f2, dur, vol){
-    if(!this.ctx) return;
+    if(!this.ctx || this.ctx.state !== 'running') return;
     try {
       const t = this.ctx.currentTime;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -343,17 +338,11 @@ const SFX = {
 };
 
 // ============================================================
-//  VOICE CHAT — PeerJS mesh
+//  VOICE (PeerJS mesh) — FIX: myId regenerate on unavailable-id
 // ============================================================
 const Voice = {
-  peer: null,
-  localStream: null,
-  calls: new Map(),
-  audioEls: new Map(),
-  muted: false,
-  enabled: false,
-  busy: false,
-  _initPromise: null,
+  peer: null, localStream: null, calls: new Map(), audioEls: new Map(),
+  muted: false, enabled: false, _initPromise: null,
 
   async enable(){
     if(this.enabled) return true;
@@ -364,8 +353,7 @@ const Voice = {
 
   async _doEnable(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      toast('❌ میکروفون پشتیبانی نمی‌شود');
-      return false;
+      toast('❌ میکروفون پشتیبانی نمی‌شود'); return false;
     }
     try {
       this.localStream = await navigator.mediaDevices.getUserMedia({
@@ -377,7 +365,6 @@ const Voice = {
       this._createPeer();
       return true;
     } catch(e){
-      console.error('Mic error:', e);
       if(e.name === 'NotAllowedError') toast('❌ دسترسی میکروفون رد شد');
       else if(e.name === 'NotFoundError') toast('❌ میکروفونی پیدا نشد');
       else toast('❌ ' + e.message);
@@ -386,47 +373,32 @@ const Voice = {
   },
 
   _createPeer(){
-    if(this.peer){ return; }
+    if(this.peer) return;
     try {
       this.peer = new Peer('dzvoice_' + myId, {
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:global.stun.twilio.com:3478' }
-          ]
-        },
+        config: { iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]},
         debug: 0
       });
-    } catch(e){
-      console.error('Peer create failed:', e);
-      toast('❌ Voice server error');
-      return;
-    }
+    } catch(e){ toast('❌ Voice server error'); return; }
 
-    this.peer.on('open', id => {
-      console.log('Voice ready:', id);
-      this._updateBtn();
-      this._callExistingPeers();
-    });
+    this.peer.on('open', () => { this._updateBtn(); this._callExistingPeers(); });
 
     this.peer.on('call', call => {
-      if(!this.localStream){
-        try { call.close(); } catch(e){}
-        return;
-      }
+      if(!this.localStream){ try { call.close(); } catch(e){} return; }
       const pid = call.peer.replace('dzvoice_', '');
-      if(pid === myId || this.calls.has(pid)){
-        try { call.close(); } catch(e){}
-        return;
-      }
+      if(pid === myId || this.calls.has(pid)){ try { call.close(); } catch(e){} return; }
       try { call.answer(this.localStream); } catch(e){ return; }
       this._attachCall(call, pid);
     });
 
+    // FIX: regenerate myId if unavailable-id
     this.peer.on('error', err => {
-      console.error('Peer error:', err);
       if(err.type === 'unavailable-id'){
+        console.warn('[Voice] ID unavailable, regenerating...');
+        myId = 'p' + Math.random().toString(36).slice(2, 9);
         setTimeout(() => {
           try { this.peer.destroy(); } catch(e){}
           this.peer = null;
@@ -435,74 +407,50 @@ const Voice = {
       }
     });
 
-    this.peer.on('disconnected', () => {
-      try { this.peer.reconnect(); } catch(e){}
-    });
+    this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch(e){} });
   },
 
   _attachCall(call, pid){
     this.calls.set(pid, call);
-
     call.on('stream', stream => {
       let el = this.audioEls.get(pid);
       if(!el){
-        el = new Audio();
-        el.autoplay = true;
-        el.playsInline = true;
-        el.volume = 0.9;
+        el = new Audio(); el.autoplay = true; el.playsInline = true; el.volume = 0.9;
         this.audioEls.set(pid, el);
       }
-      el.srcObject = stream;
-      el.muted = this.muted;
-      const p = el.play();
-      if(p && p.catch) p.catch(e => console.warn('Audio play blocked:', e));
+      el.srcObject = stream; el.muted = this.muted;
+      const p = el.play(); if(p && p.catch) p.catch(()=>{});
       this._updateBtn();
     });
-
     const cleanup = () => {
       const el = this.audioEls.get(pid);
-      if(el){
-        el.pause();
-        el.srcObject = null;
-        this.audioEls.delete(pid);
-      }
-      this.calls.delete(pid);
-      this._updateBtn();
+      if(el){ el.pause(); el.srcObject = null; this.audioEls.delete(pid); }
+      this.calls.delete(pid); this._updateBtn();
     };
-    call.on('close', cleanup);
-    call.on('error', cleanup);
+    call.on('close', cleanup); call.on('error', cleanup);
   },
 
   _callExistingPeers(){
-    if(!this.enabled || !this.localStream || !this.peer || !this.peer.open) return;
-    for(const [pid] of remotePlayers){
-      if(myId < pid) this.callPeer(pid);
-    }
+    if(!this.enabled || !this.peer || !this.peer.open) return;
+    for(const [pid] of remotePlayers){ if(myId < pid) this.callPeer(pid); }
   },
 
   callPeer(pid){
     if(!this.enabled || !this.localStream || !this.peer || !this.peer.open) return;
     if(this.calls.has(pid) || pid === myId) return;
-    try {
-      const call = this.peer.call('dzvoice_' + pid, this.localStream);
-      if(call) this._attachCall(call, pid);
-    } catch(e){ console.error('callPeer:', e); }
+    try { const call = this.peer.call('dzvoice_' + pid, this.localStream); if(call) this._attachCall(call, pid); }
+    catch(e){ console.error('callPeer:', e); }
   },
 
   toggleMute(){
     this.muted = !this.muted;
-    if(this.localStream){
-      this.localStream.getAudioTracks().forEach(t => t.enabled = !this.muted);
-    }
-    for(const el of this.audioEls.values()){
-      el.muted = this.muted;
-    }
+    if(this.localStream) this.localStream.getAudioTracks().forEach(t => t.enabled = !this.muted);
+    for(const el of this.audioEls.values()) el.muted = this.muted;
     this._updateBtn();
   },
 
   _updateBtn(){
-    const btn = $('voiceBtn');
-    if(!btn) return;
+    const btn = $('voiceBtn'); if(!btn) return;
     if(!this.enabled){
       btn.textContent = '🎤 CLICK FOR MIC';
       btn.style.background = 'rgba(0,0,0,.75)';
@@ -519,12 +467,9 @@ const Voice = {
   },
 
   disconnectPeer(pid){
-    const call = this.calls.get(pid);
-    if(call){ try { call.close(); } catch(e){} }
-    const el = this.audioEls.get(pid);
-    if(el){ el.pause(); el.srcObject = null; this.audioEls.delete(pid); }
-    this.calls.delete(pid);
-    this._updateBtn();
+    const call = this.calls.get(pid); if(call){ try { call.close(); } catch(e){} }
+    const el = this.audioEls.get(pid); if(el){ el.pause(); el.srcObject = null; this.audioEls.delete(pid); }
+    this.calls.delete(pid); this._updateBtn();
   },
 
   shutdown(){
@@ -533,14 +478,40 @@ const Voice = {
     for(const el of this.audioEls.values()){ el.pause(); el.srcObject = null; }
     this.audioEls.clear();
     if(this.peer){ try { this.peer.destroy(); } catch(e){} this.peer = null; }
-    if(this.localStream){
-      this.localStream.getTracks().forEach(t => t.stop());
-      this.localStream = null;
-    }
-    this.enabled = false;
-    this._updateBtn();
+    if(this.localStream){ this.localStream.getTracks().forEach(t => t.stop()); this.localStream = null; }
+    this.enabled = false; this._updateBtn();
   }
 };
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function isAuthority(){ return isSoloMode || (isOnline && isHost); }
+
+function toast(msg, dur){
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), dur || 1800);
+}
+
+function showBanner(title, color, sub){
+  const el = $('banner');
+  el.innerHTML = '<div class="bTitle" style="color:' + (color||'#fff') + '">' + title + '</div>' +
+    (sub ? '<div class="bSub">' + sub + '</div>' : '');
+  el.classList.add('show');
+  clearTimeout(bannerT);
+  bannerT = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function addCombo(){
+  comboCount++;
+  comboT = 3.0;
+  if(comboCount >= 2){
+    const c = $('comboTxt');
+    c.textContent = 'x' + comboCount + ' COMBO';
+    c.classList.add('show');
+  }
+}
 
 // ============================================================
 //  PLAYER STATE
@@ -555,21 +526,19 @@ function freshPlayer(){
     magAmmo: { pistol:12, smg:0, shotgun:0, rifle:0 },
     reserveAmmo: { pistol:48, smg:0, shotgun:0, rifle:0 },
     reloading: false, reloadT: 0, fireCd: 0,
-    dashT: 0, dashCd: 0, invuln: 0, sleepCd: 0, fridgeWave: -1,
-    inv: {
-      food: { beans:1, tuna:0, rawMeat:0, herb:0, vegetable:0, ghormeh:0 },
-      health: 0
-    },
-    skin: mySkin.id, name: myName, alive: true
+    dashT: 0, dashCd: 0, invuln: 0,
+    inv: { food: { beans:1, tuna:0, rawMeat:0, herb:0, vegetable:0, ghormeh:0 }, health: 0 },
+    skin: mySkin.id, name: myName, alive: true, id: myId
   };
 }
 
 // ============================================================
-//  COLLISION
+//  COLLISION — FIX: respect disabled flag
 // ============================================================
 function resolveCollision(x, z, radius){
   for(let i = 0; i < colliders.length; i++){
     const c = colliders[i];
+    if(c.disabled) continue;
     if(c.hx !== undefined){
       const dx = x - c.x, dz = z - c.z;
       const nx = Math.max(-c.hx, Math.min(c.hx, dx));
@@ -620,11 +589,9 @@ function initThree(){
   camera.position.set(0, 16.5, 17);
   camera.lookAt(0, 0.6, 0);
 
-  hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.20);
-  scene.add(hemi);
+  hemi = new THREE.HemisphereLight(0x22284a, 0x08080f, 0.20); scene.add(hemi);
   sun = new THREE.DirectionalLight(0x7a8aff, 0.25);
-  sun.position.set(25, 40, 15);
-  sun.castShadow = true;
+  sun.position.set(25, 40, 15); sun.castShadow = true;
   const shSize = isMobile ? 1024 : 2048;
   sun.shadow.mapSize.width = shSize; sun.shadow.mapSize.height = shSize;
   sun.shadow.camera.left = -90; sun.shadow.camera.right = 90;
@@ -633,8 +600,7 @@ function initThree(){
   sun.shadow.bias = -0.0005;
   scene.add(sun);
   moonLight = new THREE.DirectionalLight(0x8899cc, 0.25);
-  moonLight.position.set(-150, 100, -200);
-  scene.add(moonLight);
+  moonLight.position.set(-150, 100, -200); scene.add(moonLight);
 
   buildArena(); buildHouse(); buildDoor(); buildShop(); buildForest();
   buildScatteredTrees(); buildBushes(); buildHerbNodes(); buildFarm();
@@ -645,8 +611,7 @@ function initThree(){
     new THREE.RingGeometry(0.35, 0.48, 24),
     new THREE.MeshBasicMaterial({ color: 0xff5544, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
   );
-  aimRing.rotation.x = -Math.PI / 2; aimRing.visible = false;
-  scene.add(aimRing);
+  aimRing.rotation.x = -Math.PI / 2; aimRing.visible = false; scene.add(aimRing);
 
   playerParts = buildPlayer();
   playerMesh = playerParts.group;
@@ -679,8 +644,7 @@ function makeWoodTexture(){
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3,3);
-  t.encoding = THREE.sRGBEncoding;
-  return t;
+  t.encoding = THREE.sRGBEncoding; return t;
 }
 function makeGroundTexture(){
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
@@ -693,8 +657,7 @@ function makeGroundTexture(){
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10,10);
-  t.encoding = THREE.sRGBEncoding;
-  return t;
+  t.encoding = THREE.sRGBEncoding; return t;
 }
 function makeLabelSprite(text, color, scale){
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -723,8 +686,7 @@ function makeGrassTexture(){
     x.closePath(); x.fill();
   }
   const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.LinearFilter;
-  return tex;
+  tex.magFilter = THREE.LinearFilter; return tex;
 }
 
 // ============================================================
@@ -757,8 +719,7 @@ function buildArena(){
   const defs = [
     { t:'crate', x:14, z:10 }, { t:'crate', x:-16, z:6 }, { t:'crate', x:8, z:-18 },
     { t:'crate', x:-10, z:-20 }, { t:'crate', x:26, z:-8 }, { t:'crate', x:-28, z:-4 },
-    { t:'crate', x:40, z:20 }, { t:'crate', x:-42, z:24 }, { t:'crate', x:20, z:50 },
-    { t:'crate', x:-30, z:50 },
+    { t:'crate', x:40, z:20 }, { t:'crate', x:-42, z:24 }, { t:'crate', x:20, z:50 }, { t:'crate', x:-30, z:50 },
     { t:'barrel', x:6, z:20 }, { t:'barrel', x:-6, z:22 }, { t:'barrel', x:22, z:18 },
     { t:'barrel', x:-24, z:16 }, { t:'barrel', x:18, z:-26 }, { t:'barrel', x:-18, z:-24 },
     { t:'car', x:34, z:6, rot:0.4 }, { t:'car', x:-36, z:10, rot:-0.6 },
@@ -786,8 +747,7 @@ function buildArena(){
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.75, 1.8), carMat); cabin.position.set(-0.2, 1.5, 0);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.5, 1.84), glassMat); glass.position.set(-0.2, 1.55, 0);
       g.add(body, cabin, glass); g.position.set(d.x, 0, d.z); g.rotation.y = d.rot || 0;
-      scene.add(g);
-      colliders.push({ x:d.x, z:d.z, r:2.1 });
+      scene.add(g); colliders.push({ x:d.x, z:d.z, r:2.1 });
     }
   });
 }
@@ -870,6 +830,8 @@ function buildHouse(){
   cat.mesh.position.set(cat.x, 0, cat.z); scene.add(cat.mesh);
 }
 
+// FIX: Door state — locked means CLOSED (angle 0, collider active).
+// Unlocked means OPEN (angle -0.55π, collider DISABLED so player can pass).
 function buildDoor(){
   const HX = HOUSE.x, HZ = HOUSE.z, half = HOUSE.hw;
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.85 });
@@ -883,19 +845,21 @@ function buildDoor(){
     cross.position.set(1.5, 0.6 + i * 1.2, 0); group.add(cross);
   }
   scene.add(group);
+
+  const doorCollider = { x: HX, z: HZ - half, hx: 1.5, hz: 0.3, door: true, disabled: false };
+  colliders.push(doorCollider);
+
+  // Start locked (closed, blocks) — player must unlock to enter house safely
   door = {
-    locked: false, broken: false, hp: 100, maxHp: 100,
-    group, panel,
-    currentAngle: -Math.PI * 0.55, targetAngle: -Math.PI * 0.55
+    locked: true, broken: false, hp: 100, maxHp: 100,
+    group, panel, collider: doorCollider,
+    currentAngle: 0, targetAngle: 0
   };
-  group.rotation.y = door.currentAngle;
-  // Door collider — blocks when locked
-  colliders.push({ x: HX, z: HZ - half, hx: 1.5, hz: 0.3, door: true, disabled: false });
+  group.rotation.y = 0;
 }
 
 function buildShop(){
-  const SX = SHOP.x, SZ = SHOP.z;
-  const W = SHOP.w, D = SHOP.d, H = 4;
+  const SX = SHOP.x, SZ = SHOP.z, W = SHOP.w, D = SHOP.d, H = 4;
   const halfW = W / 2, halfD = D / 2;
   const g = new THREE.Group(); g.position.set(SX, 0, SZ);
 
@@ -1297,8 +1261,7 @@ function initPools(){
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     const mat = new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0 });
     const line = new THREE.Line(geo, mat);
-    line.frustumCulled = false; line.visible = false;
-    scene.add(line);
+    line.frustumCulled = false; line.visible = false; scene.add(line);
     tracersPool.push({ line, mat, life: 0 });
   }
   const bGeo = new THREE.SphereGeometry(0.08, 5, 5);
@@ -1318,8 +1281,7 @@ function initDmgPool(){
     const tex = new THREE.CanvasTexture(canvas);
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
     const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(1.5, 0.75, 1); sprite.visible = false;
-    scene.add(sprite);
+    sprite.scale.set(1.5, 0.75, 1); sprite.visible = false; scene.add(sprite);
     dmgNumbers.push({ sprite, canvas, ctx, tex, mat, life: 0, vy: 0 });
   }
 }
@@ -1358,9 +1320,7 @@ function spawnTracer(x1,y1,z1,x2,y2,z2,color){
   pos.setXYZ(0, x1, y1, z1); pos.setXYZ(1, x2, y2, z2);
   pos.needsUpdate = true;
   t.mat.color.setHex(color || 0xffe08a);
-  t.mat.opacity = 0.95;
-  t.line.visible = true;
-  t.life = 0.07;
+  t.mat.opacity = 0.95; t.line.visible = true; t.life = 0.07;
 }
 
 function updateTracers(dt){
@@ -1379,8 +1339,7 @@ function spawnBlood(x, y, z, dx, dz, color){
   const minCount = isBoss ? 8 : 4;
   for(const p of bloodPool){
     if(p.active) continue;
-    p.active = true;
-    p.life = 0.5 + Math.random()*0.2;
+    p.active = true; p.life = 0.5 + Math.random()*0.2;
     p.mesh.visible = true;
     p.mesh.position.set(x + (Math.random()-0.5)*0.3, y + (Math.random()-0.5)*0.3, z + (Math.random()-0.5)*0.3);
     p.vx = (dx||0)*2 + (Math.random()-0.5)*3;
@@ -1445,11 +1404,10 @@ function spawnZombie(type){
     flash: 0, attackT: Math.random()*0.4,
     phase: Math.random()*6, lunge: 0, targetAngle: 0
   };
-  z.mesh.position.set(sx, 0, sz);
-  scene.add(z.mesh);
+  z.mesh.position.set(sx, 0, sz); scene.add(z.mesh);
   zombies.push(z);
 
-  if(isHost && !isSoloMode){
+  if(isOnline && isHost){
     netPublish(T_WORLD, { type:'z_spawn', id:z.id, zt:type, x:sx, z:sz, hp:st.hp, r:st.radius, boss:!!st.boss });
   }
   if(type === 'boss'){
@@ -1485,7 +1443,7 @@ function updateZombies(dt){
     return;
   }
 
-  // Host/Solo simulate
+  // Host/Solo simulation
   for(let i = zombies.length - 1; i >= 0; i--){
     const z = zombies[i];
     if(z.dead){
@@ -1547,6 +1505,7 @@ function updateZombies(dt){
         } else {
           if(isOnline && isHost && target !== player){
             netPublish(T_ACTION, { type:'dmg', pid: target.id, amt: z.dmg });
+            if(target.hp !== undefined) target.hp = Math.max(0, target.hp - z.dmg);
           } else {
             damagePlayer(z.dmg);
           }
@@ -1651,6 +1610,9 @@ function killZombieHost(z){
   else if(roll < 0.13) spawnPickupHost('food', 'tuna', z.x, z.z);
   else if(roll < 0.25) spawnPickupHost('food', 'rawMeat', z.x, z.z);
 
+  if(isOnline && isHost){
+    netPublish(T_WORLD, { type:'z_kill', id: z.id });
+  }
   updateHUD();
 }
 
@@ -1660,16 +1622,6 @@ function nearestZombie(maxDist){
     if(z.dead) continue;
     const d = Math.hypot(z.x - player.x, z.z - player.z);
     if(d < bd){ bd = d; best = z; }
-  }
-  return best;
-}
-
-function nearestRemotePlayer(maxDist){
-  let best = null, bd = maxDist;
-  for(const [id, rp] of remotePlayers){
-    if(rp.hp !== undefined && rp.hp <= 0) continue;
-    const d = dist2D(rp.x, rp.z, player.x, player.z);
-    if(d < bd){ bd = d; best = rp; }
   }
   return best;
 }
@@ -1690,8 +1642,7 @@ function spawnCoinHost(x, z){
 function addCoinVisual(id, x, z, value){
   const mat = new THREE.MeshStandardMaterial({ color: 0xffcc33, metalness: 0.8, roughness: 0.3, emissive: 0x553300, emissiveIntensity: 0.7 });
   const m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 10), mat);
-  m.rotation.z = Math.PI/2;
-  m.position.set(x, 0.35, z);
+  m.rotation.z = Math.PI/2; m.position.set(x, 0.35, z);
   scene.add(m);
   coins.push({ id, mesh: m, x, z, t: 0, value });
 }
@@ -1701,6 +1652,11 @@ function removeCoinById(id){
   if(idx >= 0){
     scene.remove(coins[idx].mesh);
     coins.splice(idx, 1);
+  }
+  // Clear pending flag if any
+  if(pendingPickups.has('coin_' + id)){
+    clearTimeout(pendingPickups.get('coin_' + id));
+    pendingPickups.delete('coin_' + id);
   }
 }
 
@@ -1713,19 +1669,18 @@ function updateCoins(dt){
     c.mesh.position.set(c.x, 0.35 + Math.sin(c.t*4)*0.08, c.z);
     const d = dist2D(player.x, player.z, c.x, c.z);
 
-    if(d < 1.5 && !pendingPickups.has(c.id)){
-      if(isSoloMode){
+    if(d < 1.5 && !pendingPickups.has('coin_' + c.id)){
+      if(isAuthority()){
         player.coins += c.value; SFX.coin();
         removeCoinById(c.id); updateHUD();
-      } else if(isHost){
-        player.coins += c.value; SFX.coin();
-        removeCoinById(c.id);
-        netPublish(T_WORLD, { type:'coin_remove', id: c.id, toPid: myId, v: c.value });
-        updateHUD();
+        if(isOnline){
+          netPublish(T_WORLD, { type:'coin_remove', id: c.id, toPid: myId, v: c.value });
+        }
       } else {
-        pendingPickups.add(c.id);
+        // FIX: 10s timeout instead of 2s
+        const tid = setTimeout(() => pendingPickups.delete('coin_' + c.id), 10000);
+        pendingPickups.set('coin_' + c.id, tid);
         netPublish(T_ACTION, { type:'coin', pid: myId, id: c.id });
-        setTimeout(() => pendingPickups.delete(c.id), 2000);
       }
     }
   }
@@ -1773,6 +1728,10 @@ function removePickupById(id){
     scene.remove(pickups[idx].mesh);
     pickups.splice(idx, 1);
   }
+  if(pendingPickups.has('pk_' + id)){
+    clearTimeout(pendingPickups.get('pk_' + id));
+    pendingPickups.delete('pk_' + id);
+  }
 }
 
 function updatePickups(dt){
@@ -1785,23 +1744,23 @@ function updatePickups(dt){
     if(p.t > 120){
       scene.remove(p.mesh);
       pickups.splice(i, 1);
-      if(isHost && !isSoloMode) netPublish(T_WORLD, { type:'pk_remove', id: p.id });
+      if(isOnline && isHost) netPublish(T_WORLD, { type:'pk_remove', id: p.id });
       continue;
     }
 
     const d = dist2D(player.x, player.z, p.x, p.z);
-    if(d < 1.5 && !pendingPickups.has(p.id)){
-      if(isSoloMode || isHost){
+    if(d < 1.5 && !pendingPickups.has('pk_' + p.id)){
+      if(isAuthority()){
         giveItemToPlayer(p.kind, p.foodType);
         scene.remove(p.mesh);
         pickups.splice(i, 1);
-        if(!isSoloMode && isHost){
+        if(isOnline){
           netPublish(T_WORLD, { type:'pk_remove', id: p.id, toPid: myId, k: p.kind, ft: p.foodType });
         }
       } else {
-        pendingPickups.add(p.id);
+        const tid = setTimeout(() => pendingPickups.delete('pk_' + p.id), 10000);
+        pendingPickups.set('pk_' + p.id, tid);
         netPublish(T_ACTION, { type:'pickup', pid: myId, id: p.id });
-        setTimeout(() => pendingPickups.delete(p.id), 2000);
       }
     }
   }
@@ -1844,7 +1803,7 @@ function updateHerbs(dt){
 }
 
 // ============================================================
-//  PLAYER DAMAGE
+//  PLAYER DAMAGE & DOOR
 // ============================================================
 function damagePlayer(dmg){
   if(!player || phase !== 'playing') return;
@@ -1856,8 +1815,7 @@ function damagePlayer(dmg){
   shakeT = Math.max(shakeT, 0.15);
   SFX.hurt();
   if(player.hp <= 0){
-    player.hp = 0;
-    player.alive = false;
+    player.hp = 0; player.alive = false;
     gameOver();
   }
   updateHUD();
@@ -1870,10 +1828,24 @@ function breakDoor(){
   door.targetAngle = -Math.PI * 0.15;
   SFX.breakDoor();
   showBanner('💥 DOOR BROKEN', '#ff3333', 'They are coming in!');
-  const idx = colliders.findIndex(c => c.door === true);
-  if(idx >= 0) colliders.splice(idx, 1);
-  if(isHost && !isSoloMode){
+  // FIX: use direct reference
+  if(door.collider){
+    const idx = colliders.indexOf(door.collider);
+    if(idx >= 0) colliders.splice(idx, 1);
+    door.collider = null;
+  }
+  if(isOnline && isHost){
     netPublish(T_WORLD, { type:'door', broken:true, locked:false, hp:0 });
+  }
+}
+
+function setDoorLocked(locked){
+  if(!door || door.broken) return;
+  door.locked = locked;
+  door.targetAngle = locked ? 0 : -Math.PI * 0.55;
+  if(door.collider) door.collider.disabled = !locked;
+  if(isOnline && isHost){
+    netPublish(T_WORLD, { type:'door', locked: door.locked, broken: false, hp: door.hp });
   }
 }
 
@@ -1926,8 +1898,9 @@ function findHitZombie(origin, dir, maxRange){
   return { zombie: best, dist: bestT };
 }
 
+// FIX: check player.alive
 function fireWeapon(){
-  if(!player || phase !== 'playing') return;
+  if(!player || phase !== 'playing' || !player.alive) return;
   if(player.reloading) return;
   if(player.fireCd > 0) return;
 
@@ -1960,7 +1933,6 @@ function fireWeapon(){
       const ndz = aim.x * sin + aim.z * cos;
       dirX = ndx; dirZ = ndz;
     }
-
     const dir = new THREE.Vector3(dirX, 0, dirZ).normalize();
     const hit = findHitZombie(origin, dir, w.range);
 
@@ -1969,15 +1941,11 @@ function fireWeapon(){
       spawnTracer(origin.x, origin.y, origin.z, hitPoint.x, hitPoint.y, hitPoint.z, 0xffe08a);
       const dmg = w.dmg * player.dmgMult;
 
-      if(isSoloMode || (isOnline && isHost)){
+      if(isAuthority()){
         damageZombieHost(hit.zombie, dmg, dirX, dirZ);
       } else {
         showHitVisual(hit.zombie, dmg, dirX, dirZ);
         netPublish(T_ACTION, { type:'shoot', pid: myId, zid: hit.zombie.id, dmg: dmg, dx: dirX, dz: dirZ });
-        hit.zombie.hp -= dmg;
-        if(hit.zombie.hp <= 0 && !hit.zombie.dead){
-          hit.zombie.dead = true; hit.zombie.deathT = 0;
-        }
       }
     } else {
       const endPoint = origin.clone().add(dir.clone().multiplyScalar(w.range));
@@ -1990,7 +1958,7 @@ function fireWeapon(){
 }
 
 function reloadWeapon(){
-  if(!player || player.reloading) return;
+  if(!player || player.reloading || !player.alive) return;
   const w = WEAPONS[player.weapon];
   if(player.magAmmo[player.weapon] >= Math.ceil(w.mag * player.magMult)) return;
   if(player.reserveAmmo[player.weapon] <= 0) return;
@@ -2020,7 +1988,7 @@ function setPlayerWeapon(key){
 }
 
 function dashPlayer(){
-  if(!player || player.dashCd > 0) return;
+  if(!player || player.dashCd > 0 || !player.alive) return;
   player.dashT = 0.35;
   player.dashCd = 2.0;
   player.invuln = 0.5;
@@ -2028,7 +1996,7 @@ function dashPlayer(){
 }
 
 // ============================================================
-//  PLAYER UPDATE
+//  PLAYER UPDATE (RECONSTRUCTED)
 // ============================================================
 function updatePlayer(dt){
   if(!player || phase !== 'playing' || !player.alive) return;
@@ -2038,338 +2006,193 @@ function updatePlayer(dt){
   if(keys['s'] || keys['arrowdown']) moveZ += 1;
   if(keys['a'] || keys['arrowleft']) moveX -= 1;
   if(keys['d'] || keys['arrowright']) moveX += 1;
-  if(joyActive){ moveX += joyX; moveZ += joyY; }
+  if(joyActive){ moveX = joyX; moveZ = -joyY; }
+  const mag = Math.hypot(moveX, moveZ);
+  if(mag > 1){ moveX /= mag; moveZ /= mag; }
 
-  const len = Math.hypot(moveX, moveZ);
-  if(len > 1){ moveX /= len; moveZ /= len; }
+  let speed = player.speed;
+  if(player.dashT > 0) speed *= 2.2;
 
-  const speed = player.speed * (player.dashT > 0 ? 2.4 : 1);
-  player.x += moveX * speed * dt;
-  player.z += moveZ * speed * dt;
-
-  const res = resolveCollision(player.x, player.z, 0.5);
-  player.x = res[0]; player.z = res[1];
-
-  const r = Math.hypot(player.x, player.z);
-  if(r > BOUNDS.player){ player.x = player.x/r * BOUNDS.player; player.z = player.z/r * BOUNDS.player; }
-
-  if(len > 0.1){
-    const targetAngle = Math.atan2(moveX, moveZ);
-    let da = targetAngle - player.angle;
-    while(da > Math.PI) da -= Math.PI * 2;
-    while(da < -Math.PI) da += Math.PI * 2;
-    player.angle += da * Math.min(1, dt * 12);
-  } else if(!isTouch && camera){
-    raycaster.setFromCamera(mouseNDC, camera);
-    if(raycaster.ray.intersectPlane(groundPlane, aimPoint)){
-      const dx = aimPoint.x - player.x, dz = aimPoint.z - player.z;
-      if(Math.hypot(dx, dz) > 0.5){
-        const targetAngle = Math.atan2(dx, dz);
-        let da = targetAngle - player.angle;
-        while(da > Math.PI) da -= Math.PI * 2;
-        while(da < -Math.PI) da += Math.PI * 2;
-        player.angle += da * Math.min(1, dt * 15);
-      }
-    }
-  }
-
-  if(playerMesh){
-    playerMesh.position.set(player.x, 0, player.z);
-    playerMesh.rotation.y = player.angle;
-    if(len > 0.1){
-      playerAnimPhase += dt * 10;
-      const sw = Math.sin(playerAnimPhase);
-      if(playerParts.legL) playerParts.legL.rotation.x = sw * 0.5;
-      if(playerParts.legR) playerParts.legR.rotation.x = -sw * 0.5;
-    } else {
-      if(playerParts.legL) playerParts.legL.rotation.x *= 0.85;
-      if(playerParts.legR) playerParts.legR.rotation.x *= 0.85;
-    }
-  }
-
-  if(player.fireCd > 0) player.fireCd -= dt;
-  if(player.dashCd > 0) player.dashCd -= dt;
+  // Timers
   if(player.dashT > 0) player.dashT -= dt;
+  if(player.dashCd > 0) player.dashCd -= dt;
   if(player.invuln > 0) player.invuln -= dt;
-  if(player.sleepCd > 0) player.sleepCd -= dt;
+  if(player.fireCd > 0) player.fireCd -= dt;
 
+  // Reload
   if(player.reloading){
     player.reloadT -= dt;
     if(player.reloadT <= 0){
-      const w = WEAPONS[player.weapon];
-      const needed = Math.ceil(w.mag * player.magMult) - player.magAmmo[player.weapon];
-      const available = Math.min(needed, player.reserveAmmo[player.weapon]);
-      player.magAmmo[player.weapon] += available;
-      player.reserveAmmo[player.weapon] -= available;
       player.reloading = false;
-      $('reloadTxt').style.display = 'none';
+      const w = WEAPONS[player.weapon];
+      const maxMag = Math.ceil(w.mag * player.magMult);
+      const need = maxMag - player.magAmmo[player.weapon];
+      const take = Math.min(need, player.reserveAmmo[player.weapon]);
+      player.magAmmo[player.weapon] += take;
+      player.reserveAmmo[player.weapon] -= take;
       SFX.reloadDone();
+      $('reloadTxt').style.display = 'none';
       updateHUD();
     }
   }
 
-  if(firing && player.fireCd <= 0 && !player.reloading){
-    if(player.magAmmo[player.weapon] > 0) fireWeapon();
-    else reloadWeapon();
+  // Move
+  const nx = player.x + moveX * speed * dt;
+  const nz = player.z + moveZ * speed * dt;
+  const res = resolveCollision(nx, nz, 0.5);
+  player.x = res[0]; player.z = res[1];
+
+  // Bounds
+  const rr = Math.hypot(player.x, player.z);
+  if(rr > BOUNDS.player){
+    player.x = player.x / rr * BOUNDS.player;
+    player.z = player.z / rr * BOUNDS.player;
   }
 
-  updateActionPrompt();
+  // Aim
+  const aim = getAimDirection();
+  player.angle = Math.atan2(aim.x, aim.z);
+
+  // Fire
+  if(firing && !player.reloading) fireWeapon();
+
+  // Mesh position
+  if(playerMesh){
+    playerMesh.position.set(player.x, 0, player.z);
+    playerMesh.rotation.y = player.angle;
+  }
+
+  // Walk animation
+  const isMoving = mag > 0.1;
+  if(isMoving) playerAnimPhase += dt * (player.dashT > 0 ? 16 : 10);
+  else playerAnimPhase *= 0.9;
+  if(playerParts){
+    const sw = Math.sin(playerAnimPhase);
+    playerParts.legL.rotation.x = sw * 0.6 * (isMoving ? 1 : 0);
+    playerParts.legR.rotation.x = -sw * 0.6 * (isMoving ? 1 : 0);
+  }
+
+  // Auto reload
+  if(player.magAmmo[player.weapon] <= 0 && !player.reloading && player.reserveAmmo[player.weapon] > 0){
+    reloadWeapon();
+  }
+
+  // Low HP vignette
+  const lowHp = $('lowHpVignette');
+  if(lowHp){
+    const o = player.hp < 30 ? (1 - player.hp/30) * 0.8 : 0;
+    lowHp.style.opacity = o.toFixed(2);
+  }
+
+  // Update aim ring
+  if(aimRing){
+    aimRing.visible = true;
+    aimRing.position.set(player.x + aim.x * 2.5, 0.05, player.z + aim.z * 2.5);
+  }
 }
 
-function updateActionPrompt(){
+// ============================================================
+//  HUD
+// ============================================================
+function updateHUD(){
   if(!player) return;
-  const prompt = $('promptTxt');
-  const actionBtn = $('btnAction');
-  let text = '';
+  $('hpFill').style.width = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100)) + '%';
+  $('waveTxt').textContent = 'WAVE ' + wave;
+  $('killTxt').textContent = 'KILLS ' + kills;
+  $('coinTxt').textContent = '$ ' + player.coins;
 
-  if(door && !door.broken){
-    const d = dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw);
-    if(d < 2.5) text = door.locked ? '🔓 UNLOCK DOOR' : '🔒 LOCK DOOR';
-  }
-  if(!text && inHouse(player.x, player.z)){
-    if(dist2D(player.x, player.z, HOUSE.x - 3.15, HOUSE.z) < 1.8) text = '🛏 SLEEP';
-    else if(dist2D(player.x, player.z, HOUSE.x + 3.4, HOUSE.z - 3.6) < 1.5) text = '❄️ FRIDGE';
-    else if(dist2D(player.x, player.z, HOUSE.x + 3.8, HOUSE.z + 2.2) < 1.5) text = '🍳 COOK';
-  }
-  if(!text && inShop(player.x, player.z)) text = '🛒 OPEN SHOP';
+  const w = WEAPONS[player.weapon];
+  const mag = player.magAmmo[player.weapon];
+  const res = player.reserveAmmo[player.weapon];
+  $('weaponTxt').textContent = w.name + ' · ' + mag + ' / ' + res;
 
-  if(text){
-    prompt.textContent = text;
-    prompt.style.display = 'block';
-    actionBtn.style.display = 'flex';
+  let totalFood = 0;
+  if(player.inv && player.inv.food){
+    for(const f of FOOD_IDS){ totalFood += player.inv.food[f] || 0; }
+  }
+  $('foodTxt').textContent = '🍽 ' + totalFood + (player.inv && player.inv.health ? ' · ❤️ ' + player.inv.health : '');
+
+  const tod = dayFactor < 0.3 ? '🌙' : (dayFactor < 0.7 ? '🌆' : '☀️');
+  $('todTxt').textContent = tod;
+
+  // Boss bar
+  const boss = zombies.find(z => z.boss && !z.dead);
+  if(boss){
+    $('bossWrap').style.display = 'block';
+    $('bossFill').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
   } else {
-    prompt.style.display = 'none';
-    actionBtn.style.display = 'none';
-  }
-}
-
-// ============================================================
-//  USE ACTION
-// ============================================================
-function useAction(){
-  if(!player || phase !== 'playing' || !player.alive) return;
-
-  if(door && !door.broken){
-    const d = dist2D(player.x, player.z, HOUSE.x, HOUSE.z - HOUSE.hw);
-    if(d < 2.5){
-      if(isSoloMode || isHost){
-        if(door.locked){
-          door.locked = false; door.targetAngle = -Math.PI * 0.55; SFX.reloadDone();
-        } else {
-          door.locked = true; door.targetAngle = 0; SFX.reloadStart();
-        }
-        // Toggle door collider
-        const dc = colliders.find(c => c.door === true);
-        if(dc) dc.disabled = !door.locked;
-        if(isHost && !isSoloMode){
-          netPublish(T_WORLD, { type:'door', locked: door.locked, broken: false, hp: door.hp });
-        }
-      } else {
-        netPublish(T_ACTION, { type:'door', pid: myId, action: door.locked ? 'unlock' : 'lock' });
-      }
-      return;
-    }
+    $('bossWrap').style.display = 'none';
   }
 
-  if(inHouse(player.x, player.z)){
-    if(dist2D(player.x, player.z, HOUSE.x - 3.15, HOUSE.z) < 1.8){
-      if(player.sleepCd <= 0){
-        player.hp = player.maxHp; player.sleepCd = 30;
-        showBanner('😴 RESTED', '#22c55e', 'HP restored');
-        SFX.coin(); updateHUD();
-      } else {
-        showBanner('⏳ WAIT', '#fbbf24', Math.ceil(player.sleepCd) + 's');
-      }
-      return;
-    }
-    if(dist2D(player.x, player.z, HOUSE.x + 3.4, HOUSE.z - 3.6) < 1.5){
-      if(player.fridgeWave !== wave){
-        player.fridgeWave = wave;
-        player.inv.food.beans++;
-        if(Math.random() < 0.5) player.inv.food.tuna++;
-        showBanner('❄️ FRIDGE', '#38bdf8', 'Got some food!');
-        SFX.coin(); updateHUD();
-      }
-      return;
-    }
-    if(dist2D(player.x, player.z, HOUSE.x + 3.8, HOUSE.z + 2.2) < 1.5){
-      if(player.inv.food.rawMeat > 0){
-        player.inv.food.rawMeat--; player.inv.food.ghormeh++;
-        showBanner('🍳 COOKED', '#ea580c', 'Ghormeh Sabzi ready!');
-        SFX.coin(); updateHUD();
-      } else if(player.inv.food.herb > 0 && player.inv.food.vegetable > 0){
-        player.inv.food.herb--; player.inv.food.vegetable--; player.inv.food.ghormeh++;
-        showBanner('🍳 COOKED', '#ea580c', 'Ghormeh Sabzi ready!');
-        SFX.coin(); updateHUD();
-      } else {
-        showBanner('🍳 STOVE', '#ea580c', 'Need ingredients');
-      }
-      return;
-    }
+  // Door
+  if(door){
+    $('doorTxt').style.display = inHouse(player.x, player.z) ? 'block' : 'none';
+    $('doorTxt').textContent = door.broken ? '💥 BROKEN' : (door.locked ? '🔒 ' + Math.ceil(door.hp) + '%' : '🔓 OPEN');
   }
-  if(inShop(player.x, player.z)){ openShop(); return; }
-}
-
-// ============================================================
-//  BACKPACK
-// ============================================================
-function openBackpack(){
-  if(!player || phase !== 'playing') return;
-  $('invModal').classList.add('show');
-  buildBackpackUI();
-}
-function closeBackpack(){ $('invModal').classList.remove('show'); }
-
-function buildBackpackUI(){
-  const list = $('invList');
-  list.innerHTML = '';
-  const inv = player.inv;
-  const nearest = nearestRemotePlayer(3);
-
-  if(inv.health > 0){
-    const row = document.createElement('div');
-    row.className = 'invRow';
-    row.innerHTML = `<div>❤️ Health Pack <span style="color:#facc15;margin-left:6px">x${inv.health}</span></div>
-      <div class="actions">
-        <button class="invBtn use" data-a="use" data-k="health">USE</button>
-        <button class="invBtn drop" data-a="drop" data-k="health">DROP</button>
-        ${nearest ? `<button class="invBtn give" data-a="give" data-k="health" data-to="${nearest.id}">GIVE → ${escapeHtml(nearest.name)}</button>` : ''}
-      </div>`;
-    list.appendChild(row);
-  }
-
-  for(const fid of FOOD_IDS){
-    const count = inv.food[fid] || 0;
-    if(count <= 0) continue;
-    const f = FOODS[fid];
-    const row = document.createElement('div');
-    row.className = 'invRow';
-    row.innerHTML = `<div>${f.emoji} ${f.name} <span style="color:#facc15;margin-left:6px">x${count}</span></div>
-      <div class="actions">
-        <button class="invBtn use" data-a="use" data-k="food" data-ft="${fid}">EAT</button>
-        <button class="invBtn drop" data-a="drop" data-k="food" data-ft="${fid}">DROP</button>
-        ${nearest ? `<button class="invBtn give" data-a="give" data-k="food" data-ft="${fid}" data-to="${nearest.id}">GIVE → ${escapeHtml(nearest.name)}</button>` : ''}
-      </div>`;
-    list.appendChild(row);
-  }
-
-  if(list.children.length === 0){
-    list.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;font-size:13px">Backpack is empty</div>';
-  }
-
-  list.querySelectorAll('button[data-a]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const a = btn.dataset.a, k = btn.dataset.k, ft = btn.dataset.ft, to = btn.dataset.to;
-      if(a === 'use'){
-        if(k === 'health') useHealthPack();
-        else if(k === 'food') eatFood(ft);
-      } else if(a === 'drop'){
-        dropItem(k, ft);
-      } else if(a === 'give'){
-        giveItemToNearest(k, ft, to);
-      }
-      buildBackpackUI();
-    });
-  });
-}
-
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function useHealthPack(){
-  if(!player || player.inv.health <= 0) return;
-  if(player.hp >= player.maxHp){ toast('HP is full'); return; }
-  player.inv.health--;
-  player.hp = Math.min(player.maxHp, player.hp + 40);
-  SFX.coin(); updateHUD(); toast('+ ❤️ +40 HP');
-}
-
-function eatFood(foodType){
-  if(!player) return;
-  const cnt = player.inv.food[foodType] || 0;
-  if(cnt <= 0) return;
-  const f = FOODS[foodType];
-  if(!f) return;
-  if(player.hp >= player.maxHp){ toast('HP is full'); return; }
-  player.inv.food[foodType]--;
-  player.hp = Math.min(player.maxHp, player.hp + f.heal);
-  SFX.coin(); updateHUD(); toast(`${f.emoji} +${f.heal} HP`);
-}
-
-function dropItem(kind, foodType){
-  if(!player) return;
-  if(kind === 'health'){
-    if(player.inv.health <= 0) return;
-    player.inv.health--;
-  } else if(kind === 'food'){
-    if((player.inv.food[foodType] || 0) <= 0) return;
-    player.inv.food[foodType]--;
-  }
-  const px = player.x + Math.sin(player.angle) * 1.5;
-  const pz = player.z + Math.cos(player.angle) * 1.5;
-  if(isSoloMode || isHost){
-    spawnPickupHost(kind, foodType, px, pz);
-  } else {
-    netPublish(T_ACTION, { type:'drop', pid: myId, k: kind, ft: foodType, x: player.x, z: player.z });
-  }
-  SFX.coin(); updateHUD();
-}
-
-function giveItemToNearest(kind, foodType, toPid){
-  if(!player || !toPid) return;
-  if(kind === 'health'){
-    if(player.inv.health <= 0) return;
-    player.inv.health--;
-  } else if(kind === 'food'){
-    if((player.inv.food[foodType] || 0) <= 0) return;
-    player.inv.food[foodType]--;
-  }
-  netPublish(T_ACTION, { type:'give', pid: myId, to: toPid, k: kind, ft: foodType });
-  SFX.coin(); updateHUD();
-  toast('→ Sent to ' + (remotePlayers.get(toPid)?.name || 'player'));
 }
 
 // ============================================================
 //  WAVE SYSTEM
 // ============================================================
 function startWave(){
-  if(isOnline && !isHost) return;
-  const count = 5 + wave * 2 + Math.floor(wave / 3);
+  const count = 6 + wave * 2;
   spawnList = [];
   for(let i = 0; i < count; i++){
     let type = 'walker';
-    const r = Math.random();
-    if(wave >= 3 && r < 0.3) type = 'runner';
-    if(wave >= 5 && r > 0.85) type = 'brute';
+    if(wave >= 3 && Math.random() < 0.3) type = 'runner';
+    if(wave >= 5 && Math.random() < 0.15) type = 'brute';
     spawnList.push(type);
   }
   if(wave % 5 === 0) spawnList.push('boss');
-  spawnTimer = 0; waveClearT = 3;
-  showBanner('WAVE ' + wave, '#ffd24d', 'FIGHT!');
+  spawnTimer = 1.0;
   SFX.wave();
-  if(isHost && !isSoloMode){
-    netPublish(T_WORLD, { type:'wave', w: wave, k: kills });
-  }
+  showBanner('WAVE ' + wave, '#ffd24d', count + ' enemies incoming');
+  updateHUD();
 }
 
 function updateWave(dt){
-  if(isOnline && !isHost) return;
+  if(phase !== 'playing') return;
+  if(!isAuthority()) return;
+
+  const alive = zombies.filter(z => !z.dead).length;
+
   if(spawnList.length > 0){
     spawnTimer -= dt;
-    if(spawnTimer <= 0){
+    if(spawnTimer <= 0 && alive < 25){
       const type = spawnList.shift();
       spawnZombie(type);
-      spawnTimer = 0.5 + Math.random() * 0.8;
+      spawnTimer = 0.6 + Math.random() * 0.6;
     }
-    return;
   }
-  const alive = zombies.filter(z => !z.dead).length;
-  if(alive === 0){
-    waveClearT -= dt;
-    if(waveClearT <= 0){ wave++; startWave(); }
+
+  if(spawnList.length === 0 && alive === 0){
+    waveClearT += dt;
+    if(waveClearT > 2.5){
+      waveClearT = 0;
+      wave++;
+      startWave();
+    }
   } else {
-    waveClearT = 3;
+    waveClearT = 0;
+  }
+}
+
+// ============================================================
+//  DAY/NIGHT
+// ============================================================
+function updateDayNight(dt){
+  dayTimer += dt;
+  const cycle = 180;
+  const t = (dayTimer % cycle) / cycle;
+  dayTargetFactor = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+  dayFactor += (dayTargetFactor - dayFactor) * dt * 0.3;
+
+  if(hemi) hemi.intensity = 0.15 + dayFactor * 0.5;
+  if(sun) sun.intensity = 0.1 + dayFactor * 0.8;
+  if(scene && scene.fog) scene.fog.density = 0.028 - dayFactor * 0.01;
+  if(scene){
+    const bg = new THREE.Color().setHSL(0.6, 0.4, 0.02 + dayFactor * 0.15);
+    scene.background = bg;
   }
 }
 
@@ -2378,139 +2201,201 @@ function updateWave(dt){
 // ============================================================
 function updateCamera(dt){
   if(!camera || !player) return;
-  const inH = inHouse(player.x, player.z);
-  camInsideK += ((inH ? 1 : 0) - camInsideK) * Math.min(1, dt * 3);
-  let sx = 0, sy = 0, sz = 0;
+  const desiredX = player.x;
+  const desiredY = 16.5;
+  const desiredZ = player.z + 13;
+  const s = Math.min(1, dt * 6);
+  camera.position.x += (desiredX - camera.position.x) * s;
+  camera.position.y += (desiredY - camera.position.y) * s;
+  camera.position.z += (desiredZ - camera.position.z) * s;
+  camera.lookAt(player.x, 0.6, player.z);
+
   if(shakeT > 0){
     shakeT -= dt;
-    const mag = shakeT * 2;
-    sx = (Math.random() - 0.5) * mag;
-    sy = (Math.random() - 0.5) * mag;
-    sz = (Math.random() - 0.5) * mag;
+    camera.position.x += (Math.random() - 0.5) * shakeT * 2;
+    camera.position.y += (Math.random() - 0.5) * shakeT * 2;
   }
-  const height = 16.5 + camInsideK * 6;
-  const dist = 17 + camInsideK * 4;
-  camera.position.set(player.x + sx, height + sy, player.z + dist + sz);
-  camera.lookAt(player.x, 0.6, player.z);
 }
 
 // ============================================================
-//  DAY/NIGHT
+//  MINIMAP
 // ============================================================
-function updateDayNight(dt){
-  dayTimer += dt;
-  if(dayTimer > 90){ dayTimer = 0; dayTargetFactor = 1 - dayTargetFactor; }
-  dayFactor += (dayTargetFactor - dayFactor) * Math.min(1, dt * 0.3);
-  scene.background.setRGB(0x03/255, 0x04/255, 0x08/255).lerp(new THREE.Color(0x87b4d8), dayFactor);
-  scene.fog.color.setHex(0x04050a).lerp(new THREE.Color(0xaaccdd), dayFactor);
-  hemi.color.setHex(0x22284a).lerp(new THREE.Color(0xaaccff), dayFactor);
-  hemi.groundColor.setHex(0x08080f).lerp(new THREE.Color(0x556655), dayFactor);
-  sun.color.setHex(0x7a8aff).lerp(new THREE.Color(0xfff5e0), dayFactor);
-  hemi.intensity = 0.2 + dayFactor * 0.6;
-  sun.intensity = 0.25 + dayFactor * 0.8;
-  moonLight.intensity = 0.25 * (1 - dayFactor);
-  if(stars) stars.material.opacity = 0.75 * (1 - dayFactor * 0.8);
-  $('todTxt').textContent = dayFactor > 0.5 ? '☀️' : '🌙';
-}
-
-// ============================================================
-//  HUD
-// ============================================================
-function updateHUD(){
-  if(!player) return;
-  $('hpFill').style.width = (player.hp / player.maxHp * 100) + '%';
-  $('waveTxt').textContent = 'WAVE ' + wave;
-  $('killTxt').textContent = 'KILLS ' + kills;
-  $('coinTxt').textContent = '$ ' + player.coins;
-  const w = WEAPONS[player.weapon];
-  $('weaponTxt').textContent = w.name + ' · ' + player.magAmmo[player.weapon] + '/' + player.reserveAmmo[player.weapon];
-  const f = player.inv.food;
-  $('foodTxt').textContent = `❤️${player.inv.health} · 🫘${f.beans} 🐟${f.tuna} 🍲${f.ghormeh} · 🥩${f.rawMeat} 🌿${f.herb} 🥬${f.vegetable}`;
-  $('lowHpVignette').style.opacity = player.hp / player.maxHp < 0.35 ? '0.7' : '0';
-  if(door){
-    const dt = $('doorTxt');
-    if(!door.broken){
-      dt.style.display = 'block';
-      dt.textContent = (door.locked ? '🔒' : '🔓') + ' DOOR ' + Math.round(door.hp) + '%';
-    } else dt.style.display = 'none';
-  }
-  $('houseTxt').style.display = inHouse(player.x, player.z) ? 'block' : 'none';
-  const boss = zombies.find(z => z.boss && !z.dead);
-  const bw = $('bossWrap');
-  if(boss){ bw.style.display = 'block'; $('bossFill').style.width = (boss.hp / boss.maxHp * 100) + '%'; }
-  else bw.style.display = 'none';
-}
-
 function updateMinimap(){
   if(!miniCtx || !player) return;
-  const ctx = miniCtx, W = 130, H = 130;
+  const ctx = miniCtx;
+  const W = 130, H = 130;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(5,10,20,0.85)'; ctx.fillRect(0, 0, W, H);
-  const scale = 0.65, cx = W/2, cz = H/2;
+  ctx.fillStyle = 'rgba(5,10,20,0.85)';
+  ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = 'rgba(200,150,50,0.5)';
-  ctx.fillRect(cx + (HOUSE.x - 4.5)*scale, cz + (HOUSE.z - 4.5)*scale, 9*scale, 9*scale);
-  ctx.fillStyle = 'rgba(250,200,50,0.5)';
-  ctx.fillRect(cx + (SHOP.x - 5)*scale, cz + (SHOP.z - 4)*scale, 10*scale, 8*scale);
-  ctx.fillStyle = 'rgba(50,200,50,0.5)';
-  ctx.fillRect(cx + (FARM.x - 5)*scale, cz + (FARM.z - 4)*scale, 10*scale, 8*scale);
-  ctx.fillStyle = 'rgba(50,150,200,0.5)';
-  ctx.beginPath(); ctx.arc(cx + LAKE.x*scale, cz + LAKE.z*scale, LAKE.r*scale, 0, Math.PI*2); ctx.fill();
+  const scale = (W / 2 - 8) / 82;
+  const cx = W / 2, cy = H / 2;
+  function toMini(x, z){ return [cx + x * scale, cy + z * scale]; }
+
+  const [hx, hy] = toMini(HOUSE.x, HOUSE.z);
+  ctx.fillStyle = 'rgba(255,210,77,0.4)';
+  ctx.fillRect(hx - 4.5*scale, hy - 4.5*scale, 9*scale, 9*scale);
+
+  const [sx, sy] = toMini(SHOP.x, SHOP.z);
+  ctx.fillStyle = 'rgba(239,68,68,0.4)';
+  ctx.fillRect(sx - 5*scale, sy - 4*scale, 10*scale, 8*scale);
+
+  const [fx, fy] = toMini(FARM.x, FARM.z);
+  ctx.fillStyle = 'rgba(34,197,94,0.3)';
+  ctx.fillRect(fx - 5*scale, fy - 4*scale, 10*scale, 8*scale);
+
+  const [lx, ly] = toMini(LAKE.x, LAKE.z);
+  ctx.fillStyle = 'rgba(56,189,248,0.35)';
+  ctx.beginPath(); ctx.arc(lx, ly, LAKE.r * scale, 0, Math.PI * 2); ctx.fill();
 
   for(const z of zombies){
     if(z.dead) continue;
+    const [zx, zy] = toMini(z.x, z.z);
     ctx.fillStyle = z.boss ? '#ff6600' : '#ff3333';
-    ctx.beginPath(); ctx.arc(cx + z.x*scale, cz + z.z*scale, z.boss ? 4 : 2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(zx, zy, z.boss ? 4 : 2, 0, Math.PI * 2); ctx.fill();
   }
+
+  for(const c of coins){
+    const [cxp, cyp] = toMini(c.x, c.z);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(cxp - 1.5, cyp - 1.5, 3, 3);
+  }
+
   for(const [id, rp] of remotePlayers){
-    ctx.fillStyle = '#4ade80';
-    ctx.beginPath(); ctx.arc(cx + rp.x*scale, cz + rp.z*scale, 3, 0, Math.PI*2); ctx.fill();
+    const [px, py] = toMini(rp.x, rp.z);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = '#ffd24d';
-  ctx.beginPath(); ctx.arc(cx + player.x*scale, cz + player.z*scale, 3, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#ffd24d'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cx + player.x*scale, cz + player.z*scale);
-  ctx.lineTo(cx + player.x*scale + Math.sin(player.angle)*8, cz + player.z*scale + Math.cos(player.angle)*8);
+
+  const [px, py] = toMini(player.x, player.z);
+  ctx.fillStyle = '#4ade80';
+  ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px, py);
+  ctx.lineTo(px + Math.sin(player.angle) * 6, py + Math.cos(player.angle) * 6);
   ctx.stroke();
 }
 
-function showBanner(title, color, sub){
-  const b = $('banner');
-  b.innerHTML = `<div class="bTitle" style="color:${color||'#fff'}">${title}</div>${sub ? `<div class="bSub">${sub}</div>` : ''}`;
-  b.classList.add('show');
-  bannerT = 2.5;
-}
-function updateBanner(dt){
-  if(bannerT > 0){ bannerT -= dt; if(bannerT <= 0) $('banner').classList.remove('show'); }
-}
-function addCombo(){
-  comboCount++; comboT = 3;
-  const c = $('comboTxt');
-  c.textContent = 'x' + comboCount + ' COMBO';
-  c.classList.add('show');
-}
+// ============================================================
+//  COMBO / FIREFLIES / LAKE / CAT
+// ============================================================
 function updateCombo(dt){
-  if(comboT > 0){ comboT -= dt; if(comboT <= 0){ comboCount = 0; $('comboTxt').classList.remove('show'); } }
+  if(comboT > 0){
+    comboT -= dt;
+    if(comboT <= 0){
+      comboCount = 0;
+      $('comboTxt').classList.remove('show');
+    }
+  }
 }
-function updateAimRing(){
-  if(!aimRing || !player) return;
-  const aim = getAimDirection();
-  aimRing.position.set(player.x + aim.x * 3, 0.05, player.z + aim.z * 3);
-  aimRing.visible = phase === 'playing' && !player.reloading;
+
+function updateFireflies(dt){
+  for(const f of fireflies){
+    f.t += dt * f.sp;
+    const nx = f.x + Math.cos(f.t) * 0.5;
+    const nz = f.z + Math.sin(f.t) * 0.5;
+    f.mesh.position.set(nx, f.y + Math.sin(f.t * 2) * 0.3, nz);
+    f.mesh.material.opacity = 0.85 * (1 - dayFactor * 0.9);
+  }
 }
-function updateDmgFlash(dt){
-  if(dmgFlashV > 0){ dmgFlashV -= dt * 3; $('dmgFlash').style.opacity = Math.max(0, dmgFlashV); }
-  else $('dmgFlash').style.opacity = '0';
+
+function updateLake(dt){
+  for(const f of fishRefs){
+    f.angle += dt * f.sp;
+    f.phase += dt * 2;
+    const x = LAKE.x + Math.cos(f.angle) * f.r;
+    const z = LAKE.z + Math.sin(f.angle) * f.r;
+    f.mesh.position.set(x, 0.15 + Math.sin(f.phase) * 0.05, z);
+    f.mesh.rotation.y = -f.angle + Math.PI/2;
+  }
 }
-function toast(msg){
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  toastT = 1.6;
+
+function updateCat(dt){
+  if(!cat) return;
+  cat.tailPhase += dt * 3;
+  cat.tail.rotation.z = Math.sin(cat.tailPhase) * 0.3;
+
+  if(player && player.alive){
+    const d = dist2D(player.x, player.z, cat.x, cat.z);
+    if(d < 3){ cat.targetX = player.x + 1; cat.targetZ = player.z; }
+  }
+
+  const dx = cat.targetX - cat.x, dz = cat.targetZ - cat.z;
+  const d = Math.hypot(dx, dz);
+  if(d > 1.5){
+    const sp = 2.5;
+    cat.x += dx/d * sp * dt; cat.z += dz/d * sp * dt;
+    cat.angle = Math.atan2(dx, dz);
+    cat.state = 'walking';
+  } else {
+    cat.state = 'idle';
+  }
+  cat.mesh.position.set(cat.x, 0, cat.z);
+  cat.mesh.rotation.y = cat.angle;
+
+  cat.meowT -= dt;
+  if(cat.meowT <= 0 && player){
+    cat.meowT = 8 + Math.random() * 6;
+    if(dist2D(player.x, player.z, cat.x, cat.z) < 12) SFX.meow();
+  }
 }
-function updateToast(dt){
-  if(toastT > 0){ toastT -= dt; if(toastT <= 0) $('toast').classList.remove('show'); }
+
+// ============================================================
+//  INTERACT
+// ============================================================
+function tryInteract(){
+  if(!player || phase !== 'playing' || !player.alive) return;
+
+  const dHouse = dist2D(player.x, player.z, HOUSE.x, HOUSE.z);
+  const dShop = dist2D(player.x, player.z, SHOP.x, SHOP.z);
+  const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
+  const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
+
+  if(dShop < 6){ openShop(); return; }
+
+  if(dHouse < 6.5 && door && !door.broken){
+    if(isAuthority()){
+      setDoorLocked(!door.locked);
+      toast(door.locked ? '🔒 Door locked' : '🔓 Door unlocked');
+    } else {
+      netPublish(T_ACTION, { type:'door_toggle', pid: myId });
+      toast('⏳ Syncing...');
+    }
+    return;
+  }
+
+  if(dFarm < 8){
+    for(const p of farmPlots){
+      if(p.ready && dist2D(player.x, player.z, p.x, p.z) < 2.5){
+        p.ready = false; p.timer = 45; p.sprout.visible = false;
+        player.inv.food.vegetable = (player.inv.food.vegetable || 0) + 1;
+        SFX.coin();
+        toast('+ 🥬 Vegetable');
+        updateHUD();
+        return;
+      }
+    }
+    toast('No ready plants');
+    return;
+  }
+
+  if(dLake < LAKE.r + 2){
+    if(Math.random() < 0.6){
+      player.inv.food.tuna = (player.inv.food.tuna || 0) + 1;
+      SFX.coin();
+      toast('+ 🐟 Tuna');
+      updateHUD();
+    } else {
+      toast('Missed!');
+    }
+    return;
+  }
+
+  if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2.5){
+    SFX.meow();
+    toast('🐱 Purrr...');
+    return;
+  }
 }
 
 // ============================================================
@@ -2518,127 +2403,190 @@ function updateToast(dt){
 // ============================================================
 function openShop(){
   if(!player) return;
-  phase = 'shop'; firing = false;
   $('shopModal').classList.add('show');
-  buildShopUI();
+  phase = 'shop';
+  renderShop();
 }
+
 function closeShop(){
   $('shopModal').classList.remove('show');
-  if(phase === 'shop') phase = 'playing';
+  phase = 'playing';
 }
 
-function buildShopUI(){
-  if(!player) return;
-  $('shopCoins').textContent = '$ ' + player.coins;
+function renderShop(){
   const list = $('shopList');
   list.innerHTML = '';
+  $('shopCoins').textContent = '$ ' + player.coins;
 
-  const wh = document.createElement('div'); wh.className = 'shopHeader'; wh.textContent = 'WEAPONS'; list.appendChild(wh);
-  for(const key of WKEYS){
-    const w = WEAPONS[key];
-    const owned = player.unlocked[key];
-    const btn = document.createElement('button');
-    btn.className = 'shopItem';
-    btn.disabled = owned || player.coins < w.cost;
-    btn.innerHTML = `<div><div>${w.name}</div><small>${w.dmg} dmg · ${w.mag} mag</small></div><div class="price">${owned ? 'OWNED' : '$' + w.cost}</div>`;
-    if(!owned) btn.addEventListener('click', () => { buyWeapon(key); });
-    list.appendChild(btn);
+  function header(text){
+    const h = document.createElement('div');
+    h.className = 'shopHeader'; h.textContent = text;
+    list.appendChild(h);
   }
 
-  const ah = document.createElement('div'); ah.className = 'shopHeader'; ah.textContent = 'AMMO'; list.appendChild(ah);
-  for(const key of WKEYS){
-    if(!player.unlocked[key]) continue;
-    const w = WEAPONS[key];
+  header('AMMO');
+  for(const k of WKEYS){
+    const w = WEAPONS[k];
+    if(!player.unlocked[k] && k !== 'pistol') continue;
     const btn = document.createElement('button');
     btn.className = 'shopItem';
+    btn.innerHTML = '<div>' + w.name + ' Ammo <small>+' + w.ammoPack + '</small></div><div class="price">$' + w.ammoPrice + '</div>';
     btn.disabled = player.coins < w.ammoPrice;
-    btn.innerHTML = `<div><div>${w.name} Ammo</div><small>+${w.ammoPack} rounds</small></div><div class="price">$${w.ammoPrice}</div>`;
-    btn.addEventListener('click', () => { buyAmmo(key); });
+    btn.onclick = () => {
+      if(player.coins >= w.ammoPrice){
+        player.coins -= w.ammoPrice;
+        player.reserveAmmo[k] += w.ammoPack;
+        SFX.buy(); renderShop(); updateHUD();
+      }
+    };
     list.appendChild(btn);
   }
 
-  const uh = document.createElement('div'); uh.className = 'shopHeader'; uh.textContent = 'UPGRADES'; list.appendChild(uh);
+  header('WEAPONS');
+  for(const k of WKEYS){
+    if(k === 'pistol' || player.unlocked[k]) continue;
+    const w = WEAPONS[k];
+    const btn = document.createElement('button');
+    btn.className = 'shopItem';
+    btn.innerHTML = '<div>' + w.name + ' <small>' + w.dmg + ' dmg · ' + w.rate + 's</small></div><div class="price">$' + w.cost + '</div>';
+    btn.disabled = player.coins < w.cost;
+    btn.onclick = () => {
+      if(player.coins >= w.cost){
+        player.coins -= w.cost;
+        player.unlocked[k] = true;
+        player.magAmmo[k] = w.mag;
+        player.reserveAmmo[k] = w.startReserve;
+        SFX.buy(); renderShop(); updateHUD();
+      }
+    };
+    list.appendChild(btn);
+  }
+
+  header('UPGRADES');
   for(const u of UPGRADES){
     const lv = upgLv[u.id] || 0;
-    const price = Math.floor(u.base * Math.pow(u.mult, lv));
+    const cost = Math.floor(u.base * Math.pow(u.mult, lv));
     const btn = document.createElement('button');
     btn.className = 'shopItem';
-    btn.disabled = player.coins < price;
-    btn.innerHTML = `<div><div>${u.name}</div><small>Lv ${lv}</small></div><div class="price">$${price}</div>`;
-    btn.addEventListener('click', () => { buyUpgrade(u); });
+    btn.innerHTML = '<div>' + u.name + ' <small>Lv ' + lv + '</small></div><div class="price">$' + cost + '</div>';
+    btn.disabled = player.coins < cost;
+    btn.onclick = () => {
+      if(player.coins >= cost){
+        player.coins -= cost;
+        upgLv[u.id] = lv + 1;
+        applyUpgrades();
+        SFX.buy(); renderShop(); updateHUD();
+      }
+    };
     list.appendChild(btn);
   }
 
-  const fh = document.createElement('div'); fh.className = 'shopHeader'; fh.textContent = 'FOOD → BACKPACK'; list.appendChild(fh);
-  for(const fid of FOOD_IDS){
-    const f = FOODS[fid];
+  header('FOOD');
+  for(const fk of FOOD_IDS){
+    const f = FOODS[fk];
     const btn = document.createElement('button');
     btn.className = 'shopItem';
+    btn.innerHTML = '<div>' + f.emoji + ' ' + f.name + ' <small>+' + f.heal + 'hp</small></div><div class="price">$' + f.price + '</div>';
     btn.disabled = player.coins < f.price;
-    btn.innerHTML = `<div><div>${f.emoji} ${f.name}</div><small>+${f.heal} HP</small></div><div class="price">$${f.price}</div>`;
-    btn.addEventListener('click', () => {
-      if(player.coins < f.price) return;
-      player.coins -= f.price;
-      player.inv.food[fid] = (player.inv.food[fid] || 0) + 1;
-      SFX.buy(); buildShopUI(); updateHUD();
-    });
+    btn.onclick = () => {
+      if(player.coins >= f.price){
+        player.coins -= f.price;
+        player.inv.food[fk] = (player.inv.food[fk] || 0) + 1;
+        SFX.buy(); renderShop(); updateHUD();
+      }
+    };
     list.appendChild(btn);
   }
 }
 
-function buyWeapon(key){
+function applyUpgrades(){
   if(!player) return;
-  const w = WEAPONS[key];
-  if(player.unlocked[key] || player.coins < w.cost) return;
-  player.coins -= w.cost;
-  player.unlocked[key] = true;
-  player.magAmmo[key] = w.mag;
-  player.reserveAmmo[key] = w.startReserve;
-  setPlayerWeapon(key);
-  SFX.buy(); buildShopUI();
-}
-
-function buyAmmo(key){
-  if(!player) return;
-  const w = WEAPONS[key];
-  if(!player.unlocked[key] || player.coins < w.ammoPrice) return;
-  player.coins -= w.ammoPrice;
-  player.reserveAmmo[key] += w.ammoPack;
-  SFX.buy(); buildShopUI(); updateHUD();
-}
-
-function buyUpgrade(u){
-  if(!player) return;
-  const lv = upgLv[u.id] || 0;
-  const price = Math.floor(u.base * Math.pow(u.mult, lv));
-  if(player.coins < price) return;
-  player.coins -= price;
-  upgLv[u.id] = lv + 1;
-  if(u.id === 'dmg') player.dmgMult += 0.15;
-  if(u.id === 'rate') player.rateMult += 0.12;
-  if(u.id === 'speed') player.speed *= 1.08;
-  if(u.id === 'hp'){ player.maxHp += 20; player.hp += 20; }
-  if(u.id === 'reload') player.reloadMult += 0.15;
-  if(u.id === 'mag') player.magMult += 0.25;
-  SFX.buy(); buildShopUI(); updateHUD();
+  const prevMaxHp = player.maxHp;
+  player.dmgMult = 1 + (upgLv.dmg || 0) * 0.15;
+  player.rateMult = 1 + (upgLv.rate || 0) * 0.12;
+  player.speed = 6.6 * (1 + (upgLv.speed || 0) * 0.08);
+  player.maxHp = 100 + (upgLv.hp || 0) * 20;
+  player.reloadMult = 1 + (upgLv.reload || 0) * 0.15;
+  player.magMult = 1 + (upgLv.mag || 0) * 0.25;
+  if(player.maxHp > prevMaxHp) player.hp += (player.maxHp - prevMaxHp);
 }
 
 // ============================================================
-//  GAME OVER
+//  BACKPACK
+// ============================================================
+function toggleBackpack(){
+  if(phase === 'backpack'){
+    $('invModal').classList.remove('show');
+    phase = 'playing';
+  } else if(phase === 'playing'){
+    $('invModal').classList.add('show');
+    phase = 'backpack';
+    renderBackpack();
+  }
+}
+
+function renderBackpack(){
+  const list = $('invList');
+  list.innerHTML = '';
+
+  if(player.inv.health > 0){
+    const row = document.createElement('div');
+    row.className = 'invRow';
+    row.innerHTML = '<div>❤️ Health Pack × ' + player.inv.health + '</div><div class="actions"><button class="invBtn use">USE</button></div>';
+    row.querySelector('.use').onclick = () => {
+      player.inv.health--;
+      player.hp = Math.min(player.maxHp, player.hp + 50);
+      SFX.coin(); renderBackpack(); updateHUD();
+    };
+    list.appendChild(row);
+  }
+
+  for(const fk of FOOD_IDS){
+    const n = player.inv.food[fk] || 0;
+    if(n <= 0) continue;
+    const f = FOODS[fk];
+    const row = document.createElement('div');
+    row.className = 'invRow';
+    row.innerHTML = '<div>' + f.emoji + ' ' + f.name + ' × ' + n + ' <small>+' + f.heal + 'hp</small></div><div class="actions"><button class="invBtn use">USE</button><button class="invBtn drop">DROP</button></div>';
+    row.querySelector('.use').onclick = () => {
+      player.inv.food[fk]--;
+      player.hp = Math.min(player.maxHp, player.hp + f.heal);
+      SFX.coin(); renderBackpack(); updateHUD();
+    };
+    row.querySelector('.drop').onclick = () => {
+      player.inv.food[fk]--;
+      renderBackpack(); updateHUD();
+    };
+    list.appendChild(row);
+  }
+
+  if(list.children.length === 0){
+    list.innerHTML = '<div style="color:#64748b;text-align:center;padding:20px">Bag is empty</div>';
+  }
+}
+
+// ============================================================
+//  GAME OVER / RESTART
 // ============================================================
 function gameOver(){
-  if(phase === 'gameover') return;
-  phase = 'gameover'; firing = false;
+  phase = 'over';
   SFX.gameover();
-  $('goStats').innerHTML = `Wave: ${wave}<br>Kills: ${kills}<br>Coins: ${player.coins}`;
   $('gameOver').classList.add('show');
+  $('goStats').innerHTML = 'Waves survived: ' + wave + '<br>Kills: ' + kills + '<br>Coins earned: $' + player.coins;
 }
+
 function restartGame(){
   $('gameOver').classList.remove('show');
-  $('shopModal').classList.remove('show');
-  resetGame();
-}
-function resetGame(){
+  $('menu').style.display = 'flex';
+  $('voiceBtn').style.display = 'none';
+  $('playerListPanel').classList.remove('show');
+  phase = 'menu';
+
+  netDisconnect();
+  Voice.shutdown();
+
+  if(playerMesh){ scene.remove(playerMesh); playerMesh = null; playerParts = null; }
+  if(aimRing) aimRing.visible = false;
   for(const z of zombies) scene.remove(z.mesh);
   zombies.length = 0;
   for(const c of coins) scene.remove(c.mesh);
@@ -2646,779 +2594,808 @@ function resetGame(){
   for(const p of pickups) scene.remove(p.mesh);
   pickups.length = 0;
   for(const h of herbNodes){ h.picked = false; h.mesh.visible = true; }
-  spawnList = [];
-  player = freshPlayer();
-  player.name = myName;
-  player.skin = mySkin.id;
-  wave = 1; kills = 0; comboCount = 0; comboT = 0; upgLv = {};
-  spawnTimer = 0; waveClearT = 0;
-  phase = 'playing'; firing = false;
-  if(door){
-    door.broken = false; door.locked = false; door.hp = door.maxHp;
-    door.targetAngle = -Math.PI * 0.55;
-    const dc = colliders.find(c => c.door === true);
-    if(dc) dc.disabled = false;
+  for(const p of farmPlots){ p.ready = true; p.timer = 0; p.sprout.visible = true; }
+
+  remotePlayers.forEach(rp => scene.remove(rp.mesh));
+  remotePlayers.clear();
+
+  if(door && door.broken){
+    door.broken = false; door.hp = door.maxHp; door.locked = true;
+    door.targetAngle = 0;
+    door.collider = { x: HOUSE.x, z: HOUSE.z - HOUSE.hw, hx: 1.5, hz: 0.3, door: true, disabled: false };
+    colliders.push(door.collider);
+  } else if(door){
+    door.hp = door.maxHp; door.locked = true;
+    door.targetAngle = 0;
+    if(door.collider) door.collider.disabled = false;
   }
-  updateHUD();
-  startWave();
+
+  isOnline = false; isSoloMode = false; isHost = false;
+  hostId = null;
+  player = null;
+  firing = false;
+  gameLoopStarted = false;
+  comboCount = 0; comboT = 0;
 }
 
 // ============================================================
-//  CAT & FIREFLIES
+//  NETWORKING (MQTT)
 // ============================================================
-function updateCat(dt){
-  if(!cat) return;
-  cat.tailPhase += dt * 3;
-  cat.tail.rotation.y = Math.sin(cat.tailPhase) * 0.45;
-  if(cat.petCd > 0) cat.petCd -= dt;
-  cat.meowT -= dt;
-
-  if(cat.state === 'idle'){
-    cat.idleT -= dt;
-    if(cat.idleT <= 0){
-      let tries = 0, ok = false, tx = cat.x, tz = cat.z;
-      while(tries < 12 && !ok){
-        tx = -1.6 + Math.random() * 4.4;
-        tz = (HOUSE.z - 3.0) + Math.random() * 4.5;
-        ok = true;
-        if(dist2D(tx, tz, HOUSE.x + 0.5, HOUSE.z + 2.0) < 1.4) ok = false;
-        if(dist2D(tx, tz, HOUSE.x + 3.8, HOUSE.z + 2.2) < 1.5) ok = false;
-        if(dist2D(tx, tz, HOUSE.x + 3.4, HOUSE.z - 3.6) < 1.4) ok = false;
-        if(dist2D(tx, tz, HOUSE.x, HOUSE.z - 3.5) < 1.2) ok = false;
-        tries++;
-      }
-      cat.targetX = tx; cat.targetZ = tz;
-      cat.state = 'walk';
-    }
-  } else {
-    const dx = cat.targetX - cat.x, dz = cat.targetZ - cat.z;
-    const d = Math.hypot(dx, dz);
-    if(d < 0.25){ cat.state = 'idle'; cat.idleT = 1.5 + Math.random() * 3.5; }
-    else {
-      const sp = 1.8;
-      cat.x = clamp(cat.x + dx/d * sp * dt, -1.9, 3.2);
-      cat.z = clamp(cat.z + dz/d * sp * dt, HOUSE.z - 3.6, HOUSE.z + 3.6);
-      cat.angle = Math.atan2(dx, dz);
-    }
-  }
-
-  if(player){
-    const pd = dist2D(cat.x, cat.z, player.x, player.z);
-    if(pd < 3 && inHouse(player.x, player.z)){
-      cat.angle = Math.atan2(player.x - cat.x, player.z - cat.z);
-      if(cat.meowT <= 0){ cat.meowT = 6 + Math.random() * 8; SFX.meow(); }
-    }
-  }
-
-  cat.mesh.position.set(cat.x, 0, cat.z);
-  cat.mesh.rotation.y = cat.angle;
-  const walking = cat.state === 'walk';
-  const gait = Math.sin(cat.tailPhase * 2) * (walking ? 0.5 : 0);
-  cat.legs.FL.rotation.x = gait;
-  cat.legs.FR.rotation.x = -gait;
-  cat.legs.BL.rotation.x = -gait;
-  cat.legs.BR.rotation.x = gait;
-}
-
-function updateFireflies(dt){
-  for(const f of fireflies){
-    f.t += dt * f.sp;
-    f.mesh.position.x = f.x + Math.sin(f.t * 0.6) * 3;
-    f.mesh.position.y = f.y + Math.sin(f.t * 1.3) * 0.6;
-    f.mesh.position.z = f.z + Math.cos(f.t * 0.8) * 3;
-    f.mesh.material.opacity = (0.4 + Math.sin(f.t * 3) * 0.4) * (1 - dayFactor * 0.8);
-  }
-}
-
-// ============================================================
-//  NETWORK
-// ============================================================
-function netConnect(onReady){
-  if(mqttClient) return;
-  $('waitingHint').textContent = 'Connecting to broker...';
-  try {
-    mqttClient = mqtt.connect(MQTT_BROKER, {
-      clientId: 'dz_' + myId,
-      clean: true,
-      reconnectPeriod: 3000,
-      connectTimeout: 8000
-    });
-  } catch(e){
-    $('waitingHint').textContent = 'Connect failed: ' + e.message;
-    return;
-  }
-
-  mqttClient.on('connect', () => {
-    $('waitingHint').textContent = 'Connected. Electing host...';
-    mqttClient.subscribe([T_HOST, T_LOBBY, T_ACTION, T_WORLD]);
-    setTimeout(() => netTryHostElection(onReady), 500);
-  });
-
-  mqttClient.on('message', (topic, payload) => {
+function netConnect(){
+  return new Promise((resolve, reject) => {
+    if(mqttClient && mqttClient.connected) return resolve();
     try {
-      const msg = JSON.parse(payload.toString());
-      netHandleMessage(topic, msg);
-    } catch(e){}
-  });
+      mqttClient = mqtt.connect(MQTT_BROKER, {
+        clientId: 'dz_' + myId + '_' + Date.now(),
+        clean: true, reconnectPeriod: 3000, connectTimeout: 10000
+      });
+    } catch(e){ return reject(e); }
 
-  mqttClient.on('error', (err) => {
-    console.error('MQTT:', err);
-    $('waitingHint').textContent = 'Error: ' + err.message;
+    mqttClient.on('connect', () => { resolve(); });
+    mqttClient.on('error', (e) => { reject(e); });
+
+    mqttClient.on('message', (topic, msg) => {
+      let data;
+      try { data = JSON.parse(msg.toString()); }
+      catch(e){ return; }
+      if(topic === T_HOST) onHostMsg(data);
+      else if(topic === T_LOBBY) onLobbyMsg(data);
+      else if(topic === T_WORLD) onWorldMsg(data);
+      else if(topic === T_ACTION) onActionMsg(data);
+    });
   });
 }
 
-let electionDone = false;
-let netReadyCb = null;
-
-function netTryHostElection(cb){
-  netReadyCb = cb;
-  if(electionDone) return;
-  const now = Date.now();
-  if(!hostId || now - hostTs > 6000){
-    mqttClient.publish(T_HOST, JSON.stringify({ id: myId, ts: now }), { retain: true });
-    hostId = myId; hostTs = now; isHost = true;
-    hostHeartbeatT = 0; electionDone = true;
-    $('waitingHint').textContent = 'You are HOST. Starting...';
-    setTimeout(() => { if(netReadyCb) { netReadyCb(); netReadyCb = null; } }, 300);
-  } else {
-    isHost = false;
-    $('waitingHint').textContent = 'Connected to host. Joining...';
-    electionDone = true;
-    setTimeout(() => { if(netReadyCb) { netReadyCb(); netReadyCb = null; } }, 300);
-  }
-  netPublish(T_LOBBY, { type:'join', pid: myId, name: myName, skin: mySkin.id });
+function netSubscribeAll(){
+  if(!mqttClient) return;
+  [T_HOST, T_LOBBY, T_WORLD, T_ACTION].forEach(t => {
+    mqttClient.subscribe(t, { qos: 0 }, err => {
+      if(err) console.error('sub:', t, err);
+    });
+  });
 }
 
-function netPublish(topic, obj){
+function netPublish(topic, data){
   if(!mqttClient || !mqttClient.connected) return;
-  try { mqttClient.publish(topic, JSON.stringify(obj)); } catch(e){}
+  try { mqttClient.publish(topic, JSON.stringify(data), { qos: 0 }); }
+  catch(e){ console.error('pub:', e); }
 }
 
-function netHandleMessage(topic, msg){
-  if(topic !== T_WORLD && topic !== T_HOST && msg.pid === myId) return;
-
-  if(topic === T_HOST){
-    if(msg.id && msg.ts){
-      hostId = msg.id; hostTs = msg.ts;
-      if(msg.id === myId) isHost = true;
-      else if(isHost){ isHost = false; hostHeartbeatT = 0; toast('⚠ Host transferred'); }
-    }
-    return;
+function netDisconnect(){
+  if(mqttClient){
+    try { mqttClient.end(true); } catch(e){}
+    mqttClient = null;
   }
+}
 
-  if(topic === T_LOBBY){
-    if(msg.type === 'join'){
-      if(msg.pid === myId) return;
-      if(isHost){
-        if(!remotePlayers.has(msg.pid) && remotePlayers.size < MAX_PLAYERS - 1){
-          addRemotePlayer(msg.pid, msg.name, msg.skin);
-          toast('👋 ' + msg.name + ' joined');
-          // Broadcast lobby list
-          const pl = [{ id: myId, name: myName, skin: mySkin.id }];
-          for(const [id, rp] of remotePlayers) pl.push({ id, name: rp.name, skin: rp.skin });
-          netPublish(T_LOBBY, { type:'lobby', pl });
-          // Try voice call if we already have voice on
-          if(Voice.enabled && Voice.peer && Voice.peer.open){
-            if(myId < msg.pid) Voice.callPeer(msg.pid);
-          }
-        }
-      }
-    } else if(msg.type === 'lobby'){
-      if(!isHost && Array.isArray(msg.pl)){
-        const hostP = msg.pl[0];
-        if(hostP && hostP.id !== myId && hostP.id !== hostId){
-          hostId = hostP.id;
-          hostTs = Date.now();
-        }
-        for(const p of msg.pl){
-          if(p.id === myId) continue;
-          if(!remotePlayers.has(p.id)) addRemotePlayer(p.id, p.name, p.skin);
-          else { const rp = remotePlayers.get(p.id); rp.name = p.name; }
-        }
-        updatePlayerList();
-        // Auto-call new peers if voice enabled
-        if(Voice.enabled && Voice.peer && Voice.peer.open){
-          for(const p of msg.pl){
-            if(p.id === myId) continue;
-            if(!Voice.calls.has(p.id) && myId < p.id) Voice.callPeer(p.id);
-          }
-        }
-      }
-    } else if(msg.type === 'leave'){
-      if(remotePlayers.has(msg.pid)){
-        const rp = remotePlayers.get(msg.pid);
-        if(rp.mesh) scene.remove(rp.mesh);
-        remotePlayers.delete(msg.pid);
-        Voice.disconnectPeer(msg.pid);
-        toast('👋 ' + rp.name + ' left');
-        updatePlayerList();
-      }
-    }
-    return;
-  }
+// ============================================================
+//  MESSAGE HANDLERS
+// ============================================================
+function onHostMsg(msg){
+  if(!msg || msg.pid === myId) return;
 
-  if(topic === T_WORLD){
-    if(isHost) return;
-    netHandleWorld(msg);
-    return;
-  }
-
-  if(topic === T_ACTION){
+  if(msg.type === 'who_host'){
     if(isHost){
-      if(msg.type === 'state'){
-        // Remote player position update
-        const rp = remotePlayers.get(msg.pid);
-        if(rp){
-          rp.targetX = msg.x; rp.targetZ = msg.z; rp.targetAngle = msg.a;
-          rp.hp = msg.hp; rp.coins = msg.c; rp.weapon = msg.w;
-          if(rp.hp <= 0) rp.x = 0;
-        }
-      } else {
-        netHandleActionAsHost(msg);
+      netPublish(T_HOST, { type:'host_here', pid: myId, name: myName, ts: Date.now() });
+    }
+    return;
+  }
+  if(msg.type === 'host_here'){
+    if(msg.ts >= hostTs){
+      hostId = msg.pid;
+      hostTs = msg.ts;
+      if(isHost && msg.pid !== myId){
+        isHost = false;
+        toast('👑 Host: ' + (msg.name || msg.pid));
+        // Clear own simulation state
+        zombies.forEach(z => scene.remove(z.mesh));
+        zombies.length = 0;
       }
     }
-    // Client-side: process messages targeted at me
-    if(msg.pid === myId){
-      if(msg.type === 'dmg') damagePlayer(msg.amt);
-      else if(msg.type === 'received'){ giveItemToPlayer(msg.k, msg.ft); toast('📦 from ' + (msg.fromName || 'friend')); }
+    return;
+  }
+  if(msg.type === 'host_leave' && msg.pid === hostId){
+    electNewHost();
+    return;
+  }
+  if(msg.type === 'hb' && msg.pid === hostId){
+    hostTs = Date.now();
+    return;
+  }
+}
+
+function onLobbyMsg(msg){
+  if(!msg || msg.pid === myId) return;
+
+  if(msg.type === 'join'){
+    if(isHost){
+      // Add remote player and sync state
+      addRemotePlayer(msg.pid, msg.name, msg.skin);
+      netPublish(T_WORLD, {
+        type:'state_sync', pid: msg.pid, wave, kills,
+        door: door ? { hp: door.hp, locked: door.locked, broken: door.broken } : null,
+        zombies: zombies.filter(z => !z.dead).map(z => ({ id:z.id, zt:z.type, x:z.x, z:z.z, hp:z.hp, r:z.radius, boss:z.boss })),
+        players: [myId, ...remotePlayers.keys()].map(id => {
+          if(id === myId) return { pid: myId, name: myName, skin: mySkin.id };
+          const rp = remotePlayers.get(id);
+          return rp ? { pid: id, name: rp.name, skin: rp.skinId } : null;
+        }).filter(Boolean)
+      });
+      netPublish(T_WORLD, { type:'player_join', pid: msg.pid, name: msg.name, skin: msg.skin });
+      toast('👋 ' + msg.name + ' joined');
+    } else if(hostId){
+      // Client — ask host to add this new player
+      netPublish(T_ACTION, { type:'new_player', pid: msg.pid, name: msg.name, skin: msg.skin });
     }
+    return;
+  }
+  if(msg.type === 'leave' && msg.pid !== myId){
+    removeRemotePlayer(msg.pid);
+    Voice.disconnectPeer(msg.pid);
+    updatePlayerList();
+    return;
+  }
+  if(msg.type === 'hello' && isHost){
+    netPublish(T_WORLD, {
+      type:'player_list', toPid: msg.pid,
+      players: [myId, ...remotePlayers.keys()].map(id => {
+        if(id === myId) return { pid: myId, name: myName, skin: mySkin.id };
+        const rp = remotePlayers.get(id);
+        return rp ? { pid: id, name: rp.name, skin: rp.skinId } : null;
+      }).filter(Boolean)
+    });
+    return;
   }
 }
 
-function addRemotePlayer(pid, name, skin){
-  const skinObj = SKINS.find(s => s.id === skin) || SKINS[0];
-  const parts = buildPlayer(skinObj.color, skinObj.accent);
-  const rp = {
-    id: pid, name, skin,
-    x: 0, z: 6, angle: 0,
-    targetX: 0, targetZ: 6, targetAngle: 0,
-    hp: 100, coins: 0, weapon: 'pistol',
-    mesh: parts.group, parts
-  };
-  scene.add(rp.mesh);
-  rp.mesh.position.set(0, 0, 6);
-  const tag = makeLabelSprite(name.slice(0, 12), '#ffffff', 1.8);
-  tag.position.y = 2.5;
-  rp.mesh.add(tag);
-  rp.tag = tag;
-  remotePlayers.set(pid, rp);
-  updatePlayerList();
-}
+function onWorldMsg(msg){
+  if(!msg) return;
 
-function netHandleWorld(msg){
-  switch(msg.type){
-    case 'z_spawn':
-      if(!zombies.find(z => z.id === msg.id)) addRemoteZombie(msg);
-      break;
-    case 'z_state':
-      if(Array.isArray(msg.zs)){
-        for(const zs of msg.zs){
-          let z = zombies.find(z => z.id === zs.id);
-          if(!z){
-            const md = buildZombieMesh(zs.zt || 'walker');
-            z = {
-              id: zs.id, type: zs.zt || 'walker',
-              x: zs.x, z: zs.z, targetX: zs.x, targetZ: zs.z,
-              hp: zs.hp, maxHp: zs.hp,
-              radius: zs.r || 0.6, speed: 2.5, dmg: 9,
-              boss: !!zs.boss, mesh: md.group, parts: md,
-              dead: false, deathT: 0, fallDir: 1,
-              flash: 0, attackT: 0, phase: 0, lunge: 0, targetAngle: zs.a || 0
-            };
-            z.mesh.position.set(zs.x, 0, zs.z);
-            scene.add(z.mesh);
-            zombies.push(z);
-          } else if(!z.dead){
-            z.targetX = zs.x; z.targetZ = zs.z;
-            z.targetAngle = zs.a || 0;
-            if(z.hp > zs.hp + 1){
-              z.hp = zs.hp; z.flash = 0.08;
-              for(const m of z.parts.mats){ m.emissive.setHex(0x881111); m.emissiveIntensity = 1; }
-            }
-          }
-        }
-        const ids = new Set(msg.zs.map(z => z.id));
-        for(let i = zombies.length - 1; i >= 0; i--){
-          const z = zombies[i];
-          if(z.dead) continue;
-          if(!ids.has(z.id)){
-            z.dead = true; z.deathT = 0;
-            kills++; addCombo(); SFX.death();
-          }
-        }
-        if(typeof msg.k === 'number') kills = msg.k;
+  if(msg.type === 'z_spawn'){
+    if(isHost) return;
+    if(!zombies.find(z => z.id === msg.id)){
+      const md = buildZombieMesh(msg.zt);
+      const z = {
+        id: msg.id, type: msg.zt, x: msg.x, z: msg.z,
+        targetX: msg.x, targetZ: msg.z, targetAngle: 0,
+        hp: msg.hp, maxHp: msg.hp,
+        radius: msg.r, boss: msg.boss, dead: false, deathT: 0,
+        fallDir: Math.random() < 0.5 ? 1 : -1, flash: 0,
+        attackT: 0, phase: 0, lunge: 0, mesh: md.group, parts: md
+      };
+      z.mesh.position.set(msg.x, 0, msg.z);
+      scene.add(z.mesh);
+      zombies.push(z);
+    }
+    return;
+  }
+
+  if(msg.type === 'z_pos'){
+    if(isHost) return;
+    for(const zp of msg.list){
+      const z = zombies.find(x => x.id === zp.id);
+      if(z){
+        z.targetX = zp.x; z.targetZ = zp.z; z.targetAngle = zp.a;
+        if(zp.hp !== undefined) z.hp = zp.hp;
+        if(zp.dead && !z.dead){ z.dead = true; z.deathT = 0; kills++; addCombo(); SFX.death(); }
       }
-      break;
-    case 'coin_spawn':
-      if(!coins.find(c => c.id === msg.id)) addCoinVisual(msg.id, msg.x, msg.z, msg.v);
-      break;
-    case 'coin_remove':
-      removeCoinById(msg.id);
-      if(msg.toPid === myId){ player.coins += msg.v; SFX.coin(); updateHUD(); }
-      break;
-    case 'pk_spawn':
-      if(!pickups.find(p => p.id === msg.id)) addPickupVisual(msg.id, msg.k, msg.ft, msg.x, msg.z);
-      break;
-    case 'pk_remove':
-      removePickupById(msg.id);
-      if(msg.toPid === myId && msg.k) giveItemToPlayer(msg.k, msg.ft);
-      break;
-    case 'door':
-      if(door){
-        if(msg.broken !== undefined) door.broken = msg.broken;
-        if(msg.locked !== undefined){ door.locked = msg.locked; door.targetAngle = msg.locked ? 0 : -Math.PI * 0.55; }
-        if(msg.hp !== undefined) door.hp = msg.hp;
+    }
+    return;
+  }
+
+  if(msg.type === 'z_kill'){
+    if(isHost) return;
+    const z = zombies.find(x => x.id === msg.id);
+    if(z && !z.dead){ z.dead = true; z.deathT = 0; kills++; addCombo(); SFX.death(); }
+    return;
+  }
+
+  if(msg.type === 'coin_spawn' && !isHost){
+    if(!coins.find(c => c.id === msg.id)) addCoinVisual(msg.id, msg.x, msg.z, msg.v);
+    return;
+  }
+  if(msg.type === 'coin_remove'){
+    removeCoinById(msg.id);
+    if(msg.toPid === myId && msg.v){
+      if(player){ player.coins += msg.v; SFX.coin(); updateHUD(); }
+    }
+    return;
+  }
+  if(msg.type === 'pk_spawn' && !isHost){
+    if(!pickups.find(p => p.id === msg.id)) addPickupVisual(msg.id, msg.k, msg.ft, msg.x, msg.z);
+    return;
+  }
+  if(msg.type === 'pk_remove'){
+    removePickupById(msg.id);
+    if(msg.toPid === myId && msg.k) giveItemToPlayer(msg.k, msg.ft);
+    return;
+  }
+  if(msg.type === 'player_pos'){
+    if(msg.pid === myId) return;
+    const rp = remotePlayers.get(msg.pid);
+    if(rp){
+      rp.x = msg.x; rp.z = msg.z; rp.angle = msg.a;
+      if(msg.hp !== undefined) rp.hp = msg.hp;
+      if(rp.mesh){
+        rp.mesh.position.set(rp.x, 0, rp.z);
+        rp.mesh.rotation.y = rp.angle;
       }
-      break;
-    case 'wave':
-      if(typeof msg.w === 'number') wave = msg.w;
-      if(typeof msg.k === 'number') kills = msg.k;
-      break;
+    }
+    return;
+  }
+  if(msg.type === 'player_join' && msg.pid !== myId){
+    addRemotePlayer(msg.pid, msg.name, msg.skin);
+    updatePlayerList();
+    return;
+  }
+  if(msg.type === 'player_leave' && msg.pid !== myId){
+    removeRemotePlayer(msg.pid);
+    Voice.disconnectPeer(msg.pid);
+    updatePlayerList();
+    return;
+  }
+  if(msg.type === 'player_list' && msg.toPid === myId){
+    for(const p of msg.players){
+      if(p.pid === myId) continue;
+      if(!remotePlayers.has(p.pid)) addRemotePlayer(p.pid, p.name, p.skin);
+    }
+    updatePlayerList();
+    return;
+  }
+  if(msg.type === 'state_sync' && msg.pid === myId){
+    wave = msg.wave;
+    kills = msg.kills;
+    if(msg.door && door){
+      door.hp = msg.door.hp; door.locked = msg.door.locked; door.broken = msg.door.broken;
+      door.targetAngle = msg.door.broken ? -Math.PI * 0.15 : (msg.door.locked ? 0 : -Math.PI * 0.55);
+      if(door.collider) door.collider.disabled = !msg.door.locked;
+    }
+    for(const z of msg.zombies){
+      if(!zombies.find(x => x.id === z.id)){
+        const md = buildZombieMesh(z.zt);
+        const zo = {
+          id: z.id, type: z.zt, x: z.x, z: z.z, targetX: z.x, targetZ: z.z, targetAngle: 0,
+          hp: z.hp, maxHp: z.hp, radius: z.r, boss: z.boss, dead: false, deathT: 0,
+          fallDir: 1, flash: 0, attackT: 0, phase: 0, lunge: 0, mesh: md.group, parts: md
+        };
+        zo.mesh.position.set(z.x, 0, z.z);
+        scene.add(zo.mesh);
+        zombies.push(zo);
+      }
+    }
+    if(msg.players){
+      for(const p of msg.players){
+        if(p.pid === myId) continue;
+        if(!remotePlayers.has(p.pid)) addRemotePlayer(p.pid, p.name, p.skin);
+      }
+    }
+    updatePlayerList();
+    return;
+  }
+  if(msg.type === 'door' && !isHost && door){
+    door.hp = msg.hp; door.locked = msg.locked; door.broken = msg.broken;
+    door.targetAngle = msg.broken ? -Math.PI * 0.15 : (msg.locked ? 0 : -Math.PI * 0.55);
+    if(msg.broken && door.collider){
+      const idx = colliders.indexOf(door.collider);
+      if(idx >= 0) colliders.splice(idx, 1);
+      door.collider = null;
+    } else if(door.collider){
+      door.collider.disabled = !msg.locked;
+    }
+    return;
   }
 }
 
-function netHandleActionAsHost(msg){
-  switch(msg.type){
-    case 'shoot':
-      if(msg.zid){
-        const z = zombies.find(z => z.id === msg.zid);
-        if(z && !z.dead) damageZombieHost(z, msg.dmg, msg.dx || 0, msg.dz || 0);
+function onActionMsg(msg){
+  if(!msg) return;
+
+  if(msg.type === 'shoot' && isHost){
+    // FIX: validate dmg
+    const z = zombies.find(x => x.id === msg.zid);
+    if(z && !z.dead){
+      const maxDmg = WEAPONS.rifle.dmg * 1.8;
+      const dmg = Math.min(msg.dmg || 0, maxDmg);
+      damageZombieHost(z, dmg, msg.dx, msg.dz);
+    }
+    return;
+  }
+
+  if(msg.type === 'coin' && isHost){
+    const c = coins.find(x => x.id === msg.id);
+    if(c){
+      const rp = remotePlayers.get(msg.pid);
+      if(rp && dist2D(rp.x, rp.z, c.x, c.z) < 3){
+        removeCoinById(c.id);
+        netPublish(T_WORLD, { type:'coin_remove', id: c.id, toPid: msg.pid, v: c.value });
       }
-      break;
-    case 'coin':
-      {
-        const c = coins.find(c => c.id === msg.id);
-        const rp = remotePlayers.get(msg.pid);
-        if(c && rp && dist2D(rp.x, rp.z, c.x, c.z) < 2.5){
-          const val = c.value;
-          removeCoinById(c.id);
-          netPublish(T_WORLD, { type:'coin_remove', id: c.id, toPid: msg.pid, v: val });
-        }
+    }
+    return;
+  }
+
+  if(msg.type === 'pickup' && isHost){
+    const p = pickups.find(x => x.id === msg.id);
+    if(p){
+      const rp = remotePlayers.get(msg.pid);
+      if(rp && dist2D(rp.x, rp.z, p.x, p.z) < 3){
+        scene.remove(p.mesh);
+        pickups.splice(pickups.indexOf(p), 1);
+        netPublish(T_WORLD, { type:'pk_remove', id: p.id, toPid: msg.pid, k: p.kind, ft: p.foodType });
       }
-      break;
-    case 'pickup':
-      {
-        const p = pickups.find(p => p.id === msg.id);
-        const rp = remotePlayers.get(msg.pid);
-        if(p && rp && dist2D(rp.x, rp.z, p.x, p.z) < 2.5){
-          scene.remove(p.mesh);
-          const idx = pickups.indexOf(p);
-          if(idx >= 0) pickups.splice(idx, 1);
-          netPublish(T_WORLD, { type:'pk_remove', id: p.id, toPid: msg.pid, k: p.kind, ft: p.foodType });
-        }
-      }
-      break;
-    case 'drop':
-      {
-        const rp = remotePlayers.get(msg.pid);
-        if(rp && msg.x !== undefined && msg.z !== undefined){
-          if(dist2D(msg.x, msg.z, rp.x, rp.z) < 3){
-            spawnPickupHost(msg.k, msg.ft, rp.x + Math.sin(rp.angle) * 1.5, rp.z + Math.cos(rp.angle) * 1.5);
-          }
-        }
-      }
-      break;
-    case 'give':
-      {
-        const from = remotePlayers.get(msg.pid);
-        const to = remotePlayers.get(msg.to);
-        if(from && to && dist2D(from.x, from.z, to.x, to.z) < 4){
-          netPublish(T_ACTION, { type:'received', pid: msg.to, k: msg.k, ft: msg.ft, fromName: from.name });
-        }
-      }
-      break;
-    case 'door':
-      if(door && !door.broken){
-        const rp = remotePlayers.get(msg.pid);
-        if(rp && dist2D(rp.x, rp.z, HOUSE.x, HOUSE.z - HOUSE.hw) < 3){
-          if(msg.action === 'lock'){ door.locked = true; door.targetAngle = 0; }
-          else { door.locked = false; door.targetAngle = -Math.PI * 0.55; }
-          netPublish(T_WORLD, { type:'door', locked: door.locked, broken: false, hp: door.hp });
-        }
-      }
-      break;
+    }
+    return;
+  }
+
+  if(msg.type === 'dmg'){
+    if(msg.pid === myId) damagePlayer(msg.amt || 0);
+    return;
+  }
+
+  if(msg.type === 'door_toggle' && isHost){
+    setDoorLocked(!door.locked);
+    return;
+  }
+
+  if(msg.type === 'new_player' && isHost){
+    addRemotePlayer(msg.pid, msg.name, msg.skin);
+    netPublish(T_WORLD, { type:'player_join', pid: msg.pid, name: msg.name, skin: msg.skin });
+    // Send new player state
+    netPublish(T_WORLD, {
+      type:'state_sync', pid: msg.pid, wave, kills,
+      door: door ? { hp: door.hp, locked: door.locked, broken: door.broken } : null,
+      zombies: zombies.filter(z => !z.dead).map(z => ({ id:z.id, zt:z.type, x:z.x, z:z.z, hp:z.hp, r:z.radius, boss:z.boss })),
+      players: [myId, ...remotePlayers.keys()].map(id => {
+        if(id === myId) return { pid: myId, name: myName, skin: mySkin.id };
+        const rp = remotePlayers.get(id);
+        return rp ? { pid: id, name: rp.name, skin: rp.skinId } : null;
+      }).filter(Boolean)
+    });
+    return;
   }
 }
 
-function addRemoteZombie(msg){
-  const st = zombieStats(msg.zt, wave);
-  const md = buildZombieMesh(msg.zt);
-  const z = {
-    id: msg.id, type: msg.zt,
-    x: msg.x, z: msg.z, targetX: msg.x, targetZ: msg.z,
-    hp: msg.hp, maxHp: st.hp,
-    speed: st.speed, radius: msg.r || st.radius, dmg: st.dmg,
-    boss: !!msg.boss, mesh: md.group, parts: md,
-    dead: false, deathT: 0, fallDir: 1,
-    flash: 0, attackT: 0, phase: 0, lunge: 0, targetAngle: 0
-  };
-  z.mesh.position.set(msg.x, 0, msg.z);
-  scene.add(z.mesh);
-  zombies.push(z);
+// ============================================================
+//  REMOTE PLAYER MANAGEMENT
+// ============================================================
+function addRemotePlayer(pid, name, skinId){
+  if(remotePlayers.has(pid) || pid === myId) return;
+  const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
+  const parts = buildPlayer(skin.color, skin.accent);
+  parts.group.position.set(0, 0, 0);
+  scene.add(parts.group);
+
+  const label = makeLabelSprite(name || 'Player', '#38bdf8', 1.6);
+  label.position.y = 2.6;
+  parts.group.add(label);
+
+  remotePlayers.set(pid, {
+    id: pid, name: name || '?', skinId,
+    x: 0, z: 0, angle: 0, hp: 100,
+    mesh: parts.group, parts, label
+  });
+
+  if(Voice.enabled) Voice.callPeer(pid);
 }
 
-function updatePlayerList(){
-  const container = $('plpItems');
-  container.innerHTML = '';
-  const selfDiv = document.createElement('div');
-  selfDiv.className = 'plp-item';
-  const selfColor = '#' + mySkin.color.toString(16).padStart(6, '0');
-  const selfMic = Voice.enabled && !Voice.muted ? '🎤' : (Voice.enabled ? '🔇' : '');
-  selfDiv.innerHTML = `<div class="dot" style="background:${selfColor}"></div><span>${escapeHtml(myName)}</span><span class="mic-tag">${selfMic}</span>` +
-    (isHost ? '<span class="host-tag">HOST</span>' : '<span class="you">YOU</span>');
-  container.appendChild(selfDiv);
-
-  for(const [id, rp] of remotePlayers){
-    const div = document.createElement('div');
-    div.className = 'plp-item';
-    const skin = SKINS.find(s => s.id === rp.skin) || SKINS[0];
-    const color = '#' + skin.color.toString(16).padStart(6, '0');
-    const inCall = Voice.calls.has(id) ? '🎤' : '';
-    div.innerHTML = `<div class="dot" style="background:${color}"></div><span>${escapeHtml(rp.name)}</span><span class="mic-tag">${inCall}</span>`;
-    container.appendChild(div);
+function removeRemotePlayer(pid){
+  const rp = remotePlayers.get(pid);
+  if(rp){
+    scene.remove(rp.mesh);
+    remotePlayers.delete(pid);
   }
 }
 
-function netTick(dt){
-  if(!isOnline || !mqttClient || !mqttClient.connected) return;
+function electNewHost(){
+  const candidates = [myId, ...remotePlayers.keys()].sort();
+  if(candidates[0] === myId){
+    isHost = true;
+    hostId = myId;
+    hostTs = Date.now();
+    toast('👑 You are now host');
+    netPublish(T_HOST, { type:'host_here', pid: myId, name: myName, ts: Date.now() });
+  } else {
+    hostId = candidates[0];
+    isHost = false;
+    toast('🔄 Reconnecting to new host...');
+  }
+}
+
+function updateNetSync(dt){
+  if(!isOnline) return;
 
   if(isHost){
-    hostHeartbeatT += dt;
-    if(hostHeartbeatT > 2){
-      hostHeartbeatT = 0;
-      mqttClient.publish(T_HOST, JSON.stringify({ id: myId, ts: Date.now() }), { retain: true });
-      hostTs = Date.now();
-    }
     lastHostBroadcastT += dt;
     if(lastHostBroadcastT > 0.1){
       lastHostBroadcastT = 0;
-      const zs = [];
-      for(const z of zombies){
-        if(z.dead) continue;
-        zs.push({ id: z.id, x: +z.x.toFixed(2), z: +z.z.toFixed(2), a: +z.mesh.rotation.y.toFixed(2), hp: Math.round(z.hp), zt: z.type, r: z.radius, boss: z.boss });
+      const alive = zombies.filter(z => !z.dead);
+      if(alive.length > 0 || remotePlayers.size > 0){
+        const msg = { type:'z_pos', list: alive.map(z => ({ id: z.id, x: z.x, z: z.z, a: z.mesh.rotation.y, hp: z.hp, dead: false })) };
+        netPublish(T_WORLD, msg);
       }
-      if(zs.length > 0 || zombies.length === 0) netPublish(T_WORLD, { type:'z_state', zs, k: kills });
+    }
+    hostHeartbeatT += dt;
+    if(hostHeartbeatT > 1.5){
+      hostHeartbeatT = 0;
+      netPublish(T_HOST, { type:'hb', pid: myId, ts: Date.now() });
     }
   } else {
-    hostCheckT += dt;
-    if(hostCheckT > 4){
-      hostCheckT = 0;
-      if(!hostId || Date.now() - hostTs > 8000){
-        mqttClient.publish(T_HOST, JSON.stringify({ id: myId, ts: Date.now() }), { retain: true });
-        setTimeout(() => {
-          if(hostId === myId){ isHost = true; hostHeartbeatT = 0; toast('👑 You are now HOST'); updatePlayerList(); }
-        }, 500);
+    lastNetSyncT += dt;
+    if(lastNetSyncT > 0.08 && player){
+      lastNetSyncT = 0;
+      netPublish(T_WORLD, { type:'player_pos', pid: myId, x: player.x, z: player.z, a: player.angle, hp: player.hp });
+    }
+    if(hostId){
+      hostCheckT += dt;
+      if(hostCheckT > 5 && Date.now() - hostTs > 5000){
+        hostCheckT = 0;
+        electNewHost();
       }
     }
-  }
-
-  lastNetSyncT += dt;
-  if(lastNetSyncT > 0.1 && player){
-    lastNetSyncT = 0;
-    netPublish(T_ACTION, {
-      type:'state', pid: myId,
-      x: +player.x.toFixed(2), z: +player.z.toFixed(2),
-      a: +player.angle.toFixed(2),
-      hp: Math.round(player.hp),
-      c: player.coins, w: player.weapon
-    });
   }
 }
 
 // ============================================================
-//  MAIN LOOP
+//  LOBBY / GAME START
 // ============================================================
-function gameLoop(){
-  requestAnimationFrame(gameLoop);
-  if(!clock) return;
-  const dt = Math.min(0.05, clock.getDelta());
-  time += dt;
+async function joinOnline(){
+  $('waitingBox').classList.add('show');
+  $('waitingTitle').textContent = 'اتصال به سرور...';
+  $('waitingHint').textContent = '';
 
-  if(phase === 'playing' || phase === 'shop'){
-    if(phase === 'playing'){
-      updatePlayer(dt);
-      updateZombies(dt);
-      updateCoins(dt);
-      updatePickups(dt);
-      updateHerbs(dt);
-      updateCat(dt);
-      updateFireflies(dt);
-      updateTracers(dt);
-      updateBlood(dt);
-      updateDmgNumbers(dt);
-      updateWave(dt);
-      updateCamera(dt);
-      updateAimRing();
-      updateMinimap();
-      updateBanner(dt);
-      updateCombo(dt);
-      updateDmgFlash(dt);
-      updateToast(dt);
-      updateDayNight(dt);
+  try {
+    await netConnect();
+    netSubscribeAll();
+    $('waitingTitle').textContent = 'در حال جستجوی هاست...';
 
-      for(const p of farmPlots){
-        if(!p.ready){
-          p.timer -= dt;
-          if(p.timer <= 0){ p.ready = true; p.sprout.visible = true; }
-        }
+    // Announce self
+    netPublish(T_LOBBY, { type:'hello', pid: myId, name: myName, skin: mySkin.id });
+    netPublish(T_HOST, { type:'who_host', pid: myId });
+
+    setTimeout(() => {
+      if(!hostId || !isHost){
+        // Become host
+        hostId = myId;
+        isHost = true;
+        hostTs = Date.now();
+        netPublish(T_HOST, { type:'host_here', pid: myId, name: myName, ts: Date.now() });
+        netPublish(T_LOBBY, { type:'join', pid: myId, name: myName, skin: mySkin.id });
+        toast('👑 You are the host');
+      } else {
+        netPublish(T_LOBBY, { type:'join', pid: myId, name: myName, skin: mySkin.id });
       }
-      for(const f of fishRefs){
-        f.angle += dt * f.sp; f.phase += dt * 3;
-        const fx = LAKE.x + Math.cos(f.angle) * f.r;
-        const fz = LAKE.z + Math.sin(f.angle) * f.r;
-        f.mesh.position.set(fx, 0.18 + Math.sin(f.phase) * 0.05, fz);
-        f.mesh.rotation.y = -f.angle + Math.PI / 2;
-      }
-
-      if(door){
-        const da = door.targetAngle - door.currentAngle;
-        if(Math.abs(da) > 0.001){
-          door.currentAngle += da * Math.min(1, dt * 6);
-          door.group.rotation.y = door.currentAngle;
-        }
-      }
-
-      if(Math.floor(time * 2) !== Math.floor((time - dt) * 2)) updateHUD();
-    }
-
-    // Remote player interpolation
-    for(const [id, rp] of remotePlayers){
-      if(rp.targetX === undefined) continue;
-      rp.x += (rp.targetX - rp.x) * Math.min(1, dt * 12);
-      rp.z += (rp.targetZ - rp.z) * Math.min(1, dt * 12);
-      if(rp.mesh){
-        rp.mesh.position.set(rp.x, 0, rp.z);
-        rp.mesh.rotation.y = rp.targetAngle || 0;
-      }
-      // Walk animation for remote players
-      if(rp.parts && rp.parts.legL){
-        const moved = Math.abs(rp.targetX - rp.x) + Math.abs(rp.targetZ - rp.z);
-        if(moved > 0.01){
-          rp._phase = (rp._phase || 0) + dt * 8;
-          const sw = Math.sin(rp._phase);
-          rp.parts.legL.rotation.x = sw * 0.5;
-          rp.parts.legR.rotation.x = -sw * 0.5;
-        }
-      }
-    }
-
-    netTick(dt);
+      isOnline = true;
+      startOnlineGame();
+    }, 2500);
+  } catch(e){
+    console.error('Online failed:', e);
+    $('status').textContent = '❌ اتصال ناموفق: ' + (e.message || e);
+    $('status').classList.add('show');
+    $('waitingBox').classList.remove('show');
   }
-
-  if(renderer && scene && camera) renderer.render(scene, camera);
 }
 
-// ============================================================
-//  START GAME
-// ============================================================
-function startGame(){
-  $('menu').style.display = 'none';
+function startSoloGame(){
+  isSoloMode = true;
+  isOnline = false;
+  isHost = true;
+  startGame();
+}
+
+function startOnlineGame(){
   $('waitingBox').classList.remove('show');
+  $('menu').style.display = 'none';
+  $('voiceBtn').style.display = 'block'; // FIX: show voice button
   $('playerListPanel').classList.add('show');
-  $('voiceBtn').style.display = isOnline ? 'block' : 'none';
-  Voice._updateBtn();
+  updatePlayerList();
+  startGame();
+}
+
+function startGame(){
+  initThree();
+  phase = 'playing';
+  $('menu').style.display = 'none';
+
   player = freshPlayer();
   player.name = myName;
   player.skin = mySkin.id;
-  player.x = 0; player.z = 6;
-  phase = 'playing';
+  player.alive = true;
+  player.id = myId;
+
+  upgLv = { dmg:0, rate:0, speed:0, hp:0, reload:0, mag:0 };
   wave = 1; kills = 0;
-  spawnList = []; spawnTimer = 0; waveClearT = 0;
+  spawnList = []; waveClearT = 0; spawnTimer = 0;
+  dayTimer = 0; dayFactor = 0;
+  comboCount = 0; comboT = 0;
+  hostHeartbeatT = 0; hostCheckT = 0;
+  lastNetSyncT = 0; lastHostBroadcastT = 0;
 
   if(playerMesh){
-    scene.remove(playerMesh);
-    playerParts = buildPlayer(mySkin.color, mySkin.accent);
-    playerMesh = playerParts.group;
-    scene.add(playerMesh);
+    playerMesh.position.set(player.x, 0, player.z);
   }
-  const tag = makeLabelSprite(myName.slice(0, 12), '#facc15', 1.8);
-  tag.position.y = 2.5;
-  playerMesh.add(tag);
 
-  updateHUD();
-  updatePlayerList();
-  if(isSoloMode || isHost) startWave();
+  // Reset world state
+  for(const z of zombies) scene.remove(z.mesh);
+  zombies.length = 0;
+  for(const c of coins) scene.remove(c.mesh);
+  coins.length = 0;
+  for(const p of pickups) scene.remove(p.mesh);
+  pickups.length = 0;
 
   if(!gameLoopStarted){
     gameLoopStarted = true;
-    gameLoop();
+    animate();
   }
+
+  if(isAuthority()) startWave();
+
+  updateHUD();
+  SFX.init(); SFX.resume();
 }
 
 // ============================================================
 //  INPUT
 // ============================================================
-function initKeyboard(){
-  document.addEventListener('keydown', e => {
+function setupInput(){
+  addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     keys[k] = true;
-    if(phase === 'playing'){
-      if(k === 'r') reloadWeapon();
-      if(k === 'q') swapWeapon();
-      if(k === ' ' || k === 'shift'){ e.preventDefault(); dashPlayer(); }
-      if(k === 'e') useAction();
-      if(k === 'i' || k === 'b'){ e.preventDefault(); openBackpack(); }
-      if(k === 'h') useHealthPack();
-      if(k === 'm') { if(Voice.enabled) Voice.toggleMute(); }
-      if(k === '1' && player.unlocked.pistol) setPlayerWeapon('pistol');
-      if(k === '2' && player.unlocked.smg) setPlayerWeapon('smg');
-      if(k === '3' && player.unlocked.shotgun) setPlayerWeapon('shotgun');
-      if(k === '4' && player.unlocked.rifle) setPlayerWeapon('rifle');
-    }
-    if((phase === 'shop' || phase === 'playing') && k === 'escape'){ closeShop(); closeBackpack(); }
-  });
-  document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-  window.addEventListener('blur', () => {
-    Object.keys(keys).forEach(k => keys[k] = false);
-    firing = false;
-  });
-}
 
-function initMouse(){
-  document.addEventListener('mousemove', e => {
+    if(k === 'r') reloadWeapon();
+    if(k === ' ' || k === 'shift'){ e.preventDefault(); dashPlayer(); }
+    if(k === 'q' || k === 'tab'){ e.preventDefault(); swapWeapon(); }
+    if(k === 'f' || k === 'e') tryInteract();
+    if(k === 'b') toggleBackpack();
+
+    if(k === 'escape'){
+      if(phase === 'shop') closeShop();
+      else if(phase === 'backpack') toggleBackpack();
+    }
+  });
+
+  addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  const canvas = $('game');
+  canvas.addEventListener('mousemove', e => {
     mouseNDC.x = (e.clientX / innerWidth) * 2 - 1;
     mouseNDC.y = -(e.clientY / innerHeight) * 2 + 1;
   });
-  $('game').addEventListener('mousedown', e => {
-    if(phase === 'playing' && e.button === 0){ firing = true; SFX.init(); SFX.resume(); }
+  canvas.addEventListener('mousedown', e => { if(e.button === 0 && phase === 'playing') firing = true; });
+  canvas.addEventListener('mouseup', e => { if(e.button === 0) firing = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('touchstart', e => { if(phase === 'playing') firing = true; }, { passive: true });
+  canvas.addEventListener('touchend', e => { firing = false; }, { passive: true });
+
+  if(isTouch) setupTouchControls();
+
+  $('btnFire').addEventListener('touchstart', e => { e.preventDefault(); firing = true; }, { passive: false });
+  $('btnFire').addEventListener('touchend', e => { e.preventDefault(); firing = false; }, { passive: false });
+  $('btnFire').addEventListener('mousedown', () => { firing = true; });
+  $('btnFire').addEventListener('mouseup', () => { firing = false; });
+  $('btnReload').addEventListener('click', reloadWeapon);
+  $('btnDash').addEventListener('click', dashPlayer);
+  $('btnSwap').addEventListener('click', swapWeapon);
+
+  $('voiceBtn').addEventListener('click', async () => {
+    if(!Voice.enabled){ await Voice.enable(); }
+    else { Voice.toggleMute(); }
   });
-  document.addEventListener('mouseup', e => { if(e.button === 0) firing = false; });
-  $('game').addEventListener('contextmenu', e => e.preventDefault());
 }
 
-function initTouch(){
-  if(!isTouch) return;
-  const joyBase = $('joyBase'), joyKnob = $('joyKnob');
+function setupTouchControls(){
+  const joyBase = $('joyBase');
+  const joyKnob = $('joyKnob');
+  let baseRect = joyBase.getBoundingClientRect();
+  joyBaseCX = baseRect.left + baseRect.width/2;
+  joyBaseCY = baseRect.top + baseRect.height/2;
 
-  document.addEventListener('touchstart', e => {
-    if(phase !== 'playing' || joyId !== null) return;
-    for(const t of e.changedTouches){
-      const rect = joyBase.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      const dx = t.clientX - cx, dy = t.clientY - cy;
-      if(Math.hypot(dx, dy) < rect.width * 1.2){
-        joyId = t.identifier; joyCX = cx; joyCY = cy;
-        joyActive = true;
-        joyKnob.style.opacity = '1';
-        joyKnob.style.left = (cx - 26) + 'px';
-        joyKnob.style.top = (cy - 26) + 'px';
-        break;
-      }
-    }
-  }, { passive: true });
+  function updateKnob(dx, dy){
+    joyKnob.style.left = (joyBaseCX + dx - 26) + 'px';
+    joyKnob.style.top = (joyBaseCY + dy - 26) + 'px';
+  }
 
+  function onStart(e){
+    const t = e.touches[0];
+    if(!t) return;
+    baseRect = joyBase.getBoundingClientRect();
+    joyBaseCX = baseRect.left + baseRect.width/2;
+    joyBaseCY = baseRect.top + baseRect.height/2;
+    joyActive = true;
+    joyKnob.style.opacity = '1';
+    onMove(e);
+  }
+  function onMove(e){
+    if(!joyActive) return;
+    const t = e.touches[0];
+    if(!t) return;
+    let dx = t.clientX - joyBaseCX;
+    let dy = t.clientY - joyBaseCY;
+    const d = Math.hypot(dx, dy);
+    if(d > joyMaxR){ dx = dx/d * joyMaxR; dy = dy/d * joyMaxR; }
+    joyX = dx / joyMaxR;
+    joyY = dy / joyMaxR;
+    updateKnob(dx, dy);
+  }
+  function onEnd(){
+    joyActive = false; joyX = 0; joyY = 0;
+    joyKnob.style.opacity = '0';
+  }
+
+  joyBase.addEventListener('touchstart', onStart, { passive: true });
   document.addEventListener('touchmove', e => {
-    if(joyId === null) return;
-    for(const t of e.changedTouches){
-      if(t.identifier === joyId){
-        const dx = t.clientX - joyCX, dy = t.clientY - joyCY;
-        const d = Math.hypot(dx, dy), max = 55;
-        const k = d > max ? max / d : 1;
-        joyX = (dx * k) / max; joyY = (dy * k) / max;
-        joyKnob.style.left = (joyCX + dx * k - 26) + 'px';
-        joyKnob.style.top = (joyCY + dy * k - 26) + 'px';
+    if(!joyActive) return;
+    for(const t of e.touches){
+      const r = joyBase.getBoundingClientRect();
+      if(t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom){
+        onMove(e); return;
       }
     }
+    onMove(e);
   }, { passive: true });
-
-  document.addEventListener('touchend', e => {
-    for(const t of e.changedTouches){
-      if(t.identifier === joyId){
-        joyId = null; joyActive = false; joyX = 0; joyY = 0;
-        joyKnob.style.opacity = '0';
-      }
-    }
-  }, { passive: true });
-
-  const btnFire = $('btnFire');
-  btnFire.addEventListener('touchstart', e => { e.preventDefault(); firing = true; SFX.init(); SFX.resume(); }, { passive: false });
-  btnFire.addEventListener('touchend', e => { e.preventDefault(); firing = false; }, { passive: false });
-  $('btnReload').addEventListener('touchstart', e => { e.preventDefault(); reloadWeapon(); }, { passive: false });
-  $('btnDash').addEventListener('touchstart', e => { e.preventDefault(); dashPlayer(); }, { passive: false });
-  $('btnSwap').addEventListener('touchstart', e => { e.preventDefault(); swapWeapon(); }, { passive: false });
-  $('btnAction').addEventListener('touchstart', e => { e.preventDefault(); useAction(); }, { passive: false });
+  document.addEventListener('touchend', onEnd, { passive: true });
+  document.addEventListener('touchcancel', onEnd, { passive: true });
 }
 
 // ============================================================
-//  INIT
+//  MENU SETUP
 // ============================================================
-function initSkins(){
-  const container = $('skins');
-  container.innerHTML = '';
-  for(const skin of SKINS){
-    const div = document.createElement('div');
-    div.className = 'skin' + (skin.id === mySkin.id ? ' active' : '');
-    div.innerHTML = `<div class="swatch" style="background:#${skin.color.toString(16).padStart(6,'0')}"></div><div class="name">${skin.name}</div>`;
-    div.addEventListener('click', () => {
-      mySkin = skin;
-      document.querySelectorAll('.skin').forEach(el => el.classList.remove('active'));
-      div.classList.add('active');
-    });
-    container.appendChild(div);
-  }
-}
+function setupMenu(){
+  const sc = $('skins');
+  SKINS.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'skin' + (i === 0 ? ' active' : '');
+    el.innerHTML = '<div class="swatch" style="background:#' + s.color.toString(16).padStart(6, '0') + '"></div><div class="name">' + s.name + '</div>';
+    el.onclick = () => {
+      document.querySelectorAll('.skin').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+      mySkin = s;
+    };
+    sc.appendChild(el);
+  });
 
-$('soloBtn').addEventListener('click', () => {
-  SFX.init(); SFX.resume();
-  myName = $('nameInput').value.trim() || 'بازمانده';
-  isSoloMode = true; isOnline = false; isHost = true;
-  initThree();
-  startGame();
-});
+  $('nameInput').addEventListener('input', e => {
+    myName = (e.target.value.trim() || 'بازمانده').slice(0, 16);
+  });
 
-$('onlineBtn').addEventListener('click', () => {
-  SFX.init(); SFX.resume();
-  myName = $('nameInput').value.trim() || 'بازمانده';
-  isSoloMode = false; isOnline = true; isHost = false;
-  initThree();
-  $('menu').style.display = 'none';
-  $('waitingBox').classList.add('show');
-  $('waitingTitle').textContent = 'در حال اتصال به سرور...';
-  netConnect(() => startGame());
-});
+  $('soloBtn').addEventListener('click', () => {
+    SFX.init(); SFX.resume();
+    startSoloGame();
+  });
 
-$('topShopBtn').addEventListener('click', () => { if(phase === 'playing') openShop(); });
-$('packBtn').addEventListener('click', () => { if(phase === 'playing') openBackpack(); });
-$('nextWaveBtn').addEventListener('click', () => closeShop());
-$('invCloseBtn').addEventListener('click', () => closeBackpack());
-$('restartBtn').addEventListener('click', () => restartGame());
+  $('onlineBtn').addEventListener('click', () => {
+    SFX.init(); SFX.resume();
+    joinOnline();
+  });
 
-// Voice button
-$('voiceBtn').addEventListener('click', async () => {
-  if(!Voice.enabled){
-    $('voiceBtn').textContent = '⏳ ASKING...';
-    $('voiceBtn').disabled = true;
-    const ok = await Voice.enable();
-    $('voiceBtn').disabled = false;
-    if(ok){
-      Voice._updateBtn();
-      toast('🎤 Microphone ready!');
-      updatePlayerList();
-    } else {
-      $('voiceBtn').textContent = '🎤 CLICK FOR MIC';
-    }
-  } else {
-    Voice.toggleMute();
-    updatePlayerList();
-  }
-});
+  $('topShopBtn').addEventListener('click', () => { if(phase === 'playing') openShop(); });
+  $('packBtn').addEventListener('click', toggleBackpack);
+  $('nextWaveBtn').addEventListener('click', closeShop);
+  $('invCloseBtn').addEventListener('click', () => {
+    $('invModal').classList.remove('show');
+    phase = 'playing';
+  });
+  $('restartBtn').addEventListener('click', restartGame);
 
-window.addEventListener('beforeunload', () => {
-  if(isOnline && mqttClient){
-    try {
+  addEventListener('beforeunload', () => {
+    if(isOnline && mqttClient && mqttClient.connected){
       netPublish(T_LOBBY, { type:'leave', pid: myId });
-      if(isHost) mqttClient.publish(T_HOST, '', { retain: true });
-    } catch(e){}
+      netPublish(T_HOST, { type:'host_leave', pid: myId });
+    }
+    Voice.shutdown();
+    netDisconnect();
+  });
+}
+
+function updatePlayerList(){
+  const panel = $('playerListPanel');
+  const items = $('plpItems');
+  if(!panel || !items) return;
+  if(!isOnline){ panel.classList.remove('show'); return; }
+  panel.classList.add('show');
+
+  let html = '';
+  const selfColor = '#' + mySkin.color.toString(16).padStart(6, '0');
+  html += '<div class="plp-item"><div class="dot" style="background:' + selfColor + '"></div>' + myName + (isHost ? '<span class="host-tag">👑</span>' : '') + '<span class="you">YOU</span></div>';
+
+  for(const [id, rp] of remotePlayers){
+    html += '<div class="plp-item"><div class="dot" style="background:#38bdf8"></div>' + rp.name + '</div>';
   }
-  Voice.shutdown();
-});
+  items.innerHTML = html;
+}
 
-initSkins();
-initKeyboard();
-initMouse();
-if(isTouch) initTouch();
+// ============================================================
+//  MAIN LOOP
+// ============================================================
+function animate(){
+  requestAnimationFrame(animate);
 
-console.log('DEAD ZONE v5 ready. Player ID:', myId);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  time += dt;
+
+  if(phase === 'playing' && player){
+    updatePlayer(dt);
+    updateZombies(dt);
+    updateCoins(dt);
+    updatePickups(dt);
+    updateHerbs(dt);
+    updateDmgNumbers(dt);
+    updateTracers(dt);
+    updateBlood(dt);
+    updateFireflies(dt);
+    updateLake(dt);
+    updateCat(dt);
+    updateWave(dt);
+    updateDayNight(dt);
+    updateCombo(dt);
+    updateCamera(dt);
+    updateMinimap();
+    updateNetSync(dt);
+    updateShopDoorState();
+    updatePrompt();
+
+    // Door animation
+    if(door){
+      door.currentAngle += (door.targetAngle - door.currentAngle) * Math.min(1, dt * 6);
+      door.group.rotation.y = door.currentAngle;
+    }
+
+    // Farm growth
+    for(const p of farmPlots){
+      if(!p.ready){
+        p.timer -= dt;
+        if(p.timer <= 0){ p.ready = true; p.sprout.visible = true; }
+      }
+    }
+
+    // Damage flash
+    $('dmgFlash').style.opacity = dmgFlashV;
+    if(dmgFlashV > 0) dmgFlashV -= dt * 3;
+  }
+
+  if(renderer && camera && scene){
+    renderer.render(scene, camera);
+  }
+}
+
+function updatePrompt(){
+  const el = $('promptTxt');
+  if(!player || phase !== 'playing'){ el.style.display = 'none'; return; }
+
+  const dShop = dist2D(player.x, player.z, SHOP.x, SHOP.z);
+  const dHouse = dist2D(player.x, player.z, HOUSE.x, HOUSE.z);
+  const dFarm = dist2D(player.x, player.z, FARM.x, FARM.z);
+  const dLake = dist2D(player.x, player.z, LAKE.x, LAKE.z);
+
+  let msg = '';
+  if(dShop < 6) msg = '🛒 Press F to shop';
+  else if(dHouse < 6.5 && door && !door.broken) msg = door.locked ? '🔒 Press F to unlock' : '🔓 Press F to lock';
+  else if(dFarm < 8) msg = '🌱 Press F to harvest';
+  else if(dLake < LAKE.r + 2) msg = '🎣 Press F to fish';
+  else if(cat && dist2D(player.x, player.z, cat.x, cat.z) < 2.5) msg = '🐱 Press F to pet';
+
+  if(msg){ el.textContent = msg; el.style.display = 'block'; }
+  else { el.style.display = 'none'; }
+}
+
+function updateShopDoorState(){
+  if(door){
+    $('doorTxt').style.display = inHouse(player.x, player.z) ? 'block' : 'none';
+    $('doorTxt').textContent = door.broken ? '💥 BROKEN' : (door.locked ? '🔒 ' + Math.ceil(door.hp) + '%' : '🔓 OPEN');
+    // Update house text
+    const houseTxt = $('houseTxt');
+    if(inHouse(player.x, player.z)){
+      houseTxt.style.display = 'block';
+      houseTxt.textContent = '🏠 HOME';
+    } else {
+      houseTxt.style.display = 'none';
+    }
+  }
+}
+
+// ============================================================
+//  BOOT
+// ============================================================
+setupMenu();
+setupInput();
+
 </script>
 </body>
   </html>
